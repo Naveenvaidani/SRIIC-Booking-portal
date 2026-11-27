@@ -43,13 +43,14 @@ function TrackingPortalContent() {
     setIsBookingModalOpen(true);
   };
 
-  // Trigger quick booking on the first available operational instrument
-  const handleQuickBook = () => {
-    const firstAvailable = instruments.find((i) => i.condition === 'Working');
-    if (firstAvailable) {
-      handleReserveClick(firstAvailable);
+  // Redirect and smoothly scroll user to the equipments inventory directory
+  const handleScrollToEquipments = () => {
+    if (activeView !== 'portal') {
+      setActiveView('portal');
+      setTimeout(() => {
+        document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
     } else {
-      // Scroll to inventory
       document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
     }
   };
@@ -105,7 +106,7 @@ function TrackingPortalContent() {
             setActiveView('print');
           }
         }}
-        onOpenQuickReserve={handleQuickBook}
+        onOpenQuickReserve={handleScrollToEquipments}
         onOpenManual={() => setIsGuideModalOpen(true)}
       />
 
@@ -134,7 +135,7 @@ function TrackingPortalContent() {
           {/* Hero Section: 40px grid background, yellow dot badge, massive Anton headline with rotated yellow highlight, quick search form */}
           <HeroSection
             onSearchSubmit={handleHeroSearch}
-            onQuickBookClick={handleQuickBook}
+            onQuickBookClick={handleScrollToEquipments}
             onOpenGuidelines={() => setIsGuideModalOpen(true)}
           />
 
@@ -152,7 +153,7 @@ function TrackingPortalContent() {
 
           {/* Final High-Energy CTA in #ffe17c with Anton overlays */}
           <FinalCTA
-            onQuickBookClick={handleQuickBook}
+            onQuickBookClick={handleScrollToEquipments}
             onOpenGuidelines={() => setIsGuideModalOpen(true)}
           />
         </main>
