@@ -1,0 +1,59 @@
+export type InstrumentCondition = 'Working' | 'Not Working';
+
+export type TimeSlotId = 'slot-1' | 'slot-2' | 'slot-3' | 'slot-4';
+
+export interface TimeSlot {
+  id: TimeSlotId;
+  label: string; // e.g., "09:00 – 11:00"
+  period: 'Morning I' | 'Morning II' | 'Afternoon I' | 'Afternoon II';
+}
+
+export const STANDARD_SLOTS: TimeSlot[] = [
+  { id: 'slot-1', label: '09:00 – 11:00', period: 'Morning I' },
+  { id: 'slot-2', label: '11:00 – 13:00', period: 'Morning II' },
+  { id: 'slot-3', label: '14:00 – 16:00', period: 'Afternoon I' },
+  { id: 'slot-4', label: '16:00 – 18:00', period: 'Afternoon II' },
+];
+
+export interface Instrument {
+  sNo: number;
+  name: string;
+  company: string;
+  condition: InstrumentCondition;
+  productCode: string; // "N/A" or code
+  maintenanceDate?: string; // e.g. "16-06-2026"
+  maintenanceReason?: string;
+  category: string;
+  labLocation: string;
+  specNotes?: string;
+  imageUrl: string; // Accurate laboratory equipment photo
+  safetyLevel?: 'BSL-1' | 'BSL-2' | 'General Analytical' | 'Cold Chain' | 'High Voltage';
+  sopSummary?: string;
+}
+
+export interface Booking {
+  id: string;
+  bookingRef: string; // e.g. "SRIIF-20261128-04"
+  instrumentId: number; // sNo
+  instrumentName: string;
+  productCode: string;
+  bookingDate: string; // YYYY-MM-DD
+  slotId: TimeSlotId;
+  slotLabel: string;
+  researcherName: string;
+  department: string;
+  contactEmail: string;
+  contactPhone: string;
+  experimentPurpose: string;
+  safetyAcknowledged: boolean;
+  createdAt: string; // ISO string
+}
+
+export interface SystemStats {
+  totalInstruments: number;
+  operationalCount: number;
+  outOfServiceCount: number;
+  tomorrowBookedSlots: number;
+  totalPossibleSlots: number;
+  utilizationRate: number;
+}

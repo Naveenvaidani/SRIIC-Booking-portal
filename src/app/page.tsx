@@ -1,0 +1,233 @@
+'use client';
+
+import React, { useState } from 'react';
+import { LabProvider, useLab } from '../context/LabContext';
+import { Navbar } from '../components/Navbar';
+import { HeroSection } from '../components/HeroSection';
+import { ProblemSolution } from '../components/ProblemSolution';
+import { BentoGrid } from '../components/BentoGrid';
+import { HowItWorks } from '../components/HowItWorks';
+import { FinalCTA } from '../components/FinalCTA';
+import { Footer } from '../components/Footer';
+import { TomorrowSchedule } from '../components/TomorrowSchedule';
+import { InstructionPage } from '../components/InstructionPage';
+import { InstructionGuideModal } from '../components/InstructionGuideModal';
+import { AdminControls } from '../components/AdminControls';
+import { PrintLedger } from '../components/PrintLedger';
+import { BookingDrawer } from '../components/BookingDrawer';
+import { BookingPassModal } from '../components/BookingPassModal';
+import { Instrument, Booking } from '../types';
+import { ArrowLeft, Sparkles, LayoutGrid } from 'lucide-react';
+
+function TrackingPortalContent() {
+  const {
+    instruments,
+    stats,
+    tomorrowFormatted,
+    selectedInstrument,
+    setSelectedInstrument,
+    isBookingModalOpen,
+    setIsBookingModalOpen,
+    activeBookingPass,
+    setActiveBookingPass,
+  } = useLab();
+
+  // Active view: 'portal' (default full Flux tracking experience) or dedicated sub-views
+  const [activeView, setActiveView] = useState<'portal' | 'schedule' | 'manual' | 'admin' | 'print'>('portal');
+  const [heroSearchQuery, setHeroSearchQuery] = useState('');
+  const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
+
+  // Trigger booking drawer for a specific instrument
+  const handleReserveClick = (instrument: Instrument) => {
+    setSelectedInstrument(instrument);
+    setIsBookingModalOpen(true);
+  };
+
+  // Trigger quick booking on the first available operational instrument
+  const handleQuickBook = () => {
+    const firstAvailable = instruments.find((i) => i.condition === 'Working');
+    if (firstAvailable) {
+      handleReserveClick(firstAvailable);
+    } else {
+      // Scroll to inventory
+      document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  // Handle successful reservation
+  const handleBookingSuccess = (booking: Booking) => {
+    setIsBookingModalOpen(false);
+    setActiveBookingPass(booking);
+  };
+
+  // Handle search from hero section
+  const handleHeroSearch = (query: string) => {
+    setHeroSearchQuery(query);
+    if (activeView !== 'portal') {
+      setActiveView('portal');
+    }
+    // Smooth scroll to inventory bento section
+    setTimeout(() => {
+      document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
+    }, 50);
+  };
+
+  // Dedicated Print Register View
+  if (activeView === 'print') {
+    return <PrintLedger onBack={() => setActiveView('portal')} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-white text-[#171e19] selection:bg-[#ffe17c] selection:text-[#171e19] font-satoshi overflow-x-hidden">
+      {/* 1. Fixed Flux Navbar with SRIIF Logo & Matching Blue Name */}
+      <Navbar
+        onNavigateTab={(tab) => {
+          if (tab === 'inventory') {
+            setActiveView('portal');
+            setTimeout(() => {
+              document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
+            }, 50);
+          } else if (tab === 'shift') {
+            setActiveView('portal');
+            setTimeout(() => {
+              document.getElementById('problem-solution')?.scrollIntoView({ behavior: 'smooth' });
+            }, 50);
+          } else if (tab === 'schedule') {
+            setActiveView('schedule');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else if (tab === 'manual') {
+            setActiveView('manual');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else if (tab === 'admin') {
+            setActiveView('admin');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else if (tab === 'print') {
+            setActiveView('print');
+          }
+        }}
+        onOpenQuickReserve={handleQuickBook}
+        onOpenManual={() => setIsGuideModalOpen(true)}
+      />
+
+      {/* If currently in a dedicated sub-view (Schedule, Manual, or Admin), render sub-view header */}
+      {activeView !== 'portal' && (
+        <div className="pt-24 pb-4 px-4 sm:px-6 lg:px-8 bg-[#f8f9fa] border-b border-[#171e19]/10">
+          <div className="max-w-7xl mx-auto flex items-center justify-between">
+            <button
+              onClick={() => setActiveView('portal')}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-[#171e19]/15 text-xs font-anton uppercase text-[#171e19] hover:bg-neutral-100 transition-colors shadow-xs"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Portal Overview</span>
+            </button>
+
+            <span className="font-mono-code text-xs font-bold text-[#171e19]/60 uppercase">
+              SRIIF CORE TRACKING SYSTEM • {activeView.toUpperCase()}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* 2. Main Body Display */}
+      {activeView === 'portal' ? (
+        <main>
+          {/* Hero Section: 40px grid background, yellow dot badge, massive Anton headline with rotated yellow highlight, quick search form */}
+          <HeroSection
+            onSearchSubmit={handleHeroSearch}
+            onQuickBookClick={handleQuickBook}
+            onOpenGuidelines={() => setIsGuideModalOpen(true)}
+          />
+
+          {/* Problem-Solution Contrast: The Old Way vs The Flux Track Way */}
+          <ProblemSolution />
+
+          {/* Bento Feature Grid: 30 Core Laboratory Instruments with photos, telemetry, slot bars, and reserve actions */}
+          <BentoGrid
+            onReserveClick={handleReserveClick}
+            externalSearchQuery={heroSearchQuery}
+          />
+
+          {/* How It Works: 1:2 ratio, sticky Anton title, 8xl numerals with hover opacity */}
+          <HowItWorks />
+
+          {/* Final High-Energy CTA in #ffe17c with Anton overlays */}
+          <FinalCTA
+            onQuickBookClick={handleQuickBook}
+            onOpenGuidelines={() => setIsGuideModalOpen(true)}
+          />
+        </main>
+      ) : activeView === 'schedule' ? (
+        <main className="py-8">
+          <TomorrowSchedule onGoToDirectory={() => setActiveView('portal')} />
+        </main>
+      ) : activeView === 'manual' ? (
+        <main className="py-8">
+          <InstructionPage
+            onGoToDirectory={() => setActiveView('portal')}
+            onGoToSchedule={() => setActiveView('schedule')}
+            onGoToDossier={() => setActiveView('portal')}
+          />
+        </main>
+      ) : activeView === 'admin' ? (
+        <main className="py-8">
+          <AdminControls />
+        </main>
+      ) : null}
+
+      {/* 3. Brutalist Dark Footer with SRIIF Logo and Matching Blue Name */}
+      <Footer
+        onNavigateTab={(tab) => {
+          if (tab === 'inventory') {
+            setActiveView('portal');
+            setTimeout(() => {
+              document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
+            }, 50);
+          } else {
+            setActiveView(tab);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        }}
+        onOpenManual={() => setIsGuideModalOpen(true)}
+      />
+
+      {/* 4. Slot Booking Drawer Component */}
+      <BookingDrawer
+        instrument={selectedInstrument}
+        isOpen={isBookingModalOpen}
+        onClose={() => setIsBookingModalOpen(false)}
+        onBookingSuccess={handleBookingSuccess}
+      />
+
+      {/* 5. Booking Pass Modal Slip */}
+      <BookingPassModal
+        booking={activeBookingPass}
+        isOpen={!!activeBookingPass}
+        onClose={() => setActiveBookingPass(null)}
+        onViewSchedule={() => {
+          setActiveBookingPass(null);
+          setActiveView('schedule');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+
+      {/* 6. Quick Guidelines Modal */}
+      <InstructionGuideModal
+        isOpen={isGuideModalOpen}
+        onClose={() => setIsGuideModalOpen(false)}
+        onNavigateToFullManual={() => {
+          setIsGuideModalOpen(false);
+          setActiveView('manual');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+    </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <LabProvider>
+      <TrackingPortalContent />
+    </LabProvider>
+  );
+}
