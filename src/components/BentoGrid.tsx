@@ -276,7 +276,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                       </div>
 
                       {/* Instrument Name */}
-                      <h3 className="font-anton text-2xl text-[#171e19] uppercase leading-tight line-clamp-2">
+                      <h3 className="font-satoshi font-bold text-lg sm:text-xl text-[#171e19] tracking-tight leading-snug line-clamp-2 min-h-[3.25rem]" title={inst.name}>
                         {inst.name}
                       </h3>
 
@@ -387,7 +387,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                 <span className="font-mono-code text-xs text-[#171e19]/60 font-bold uppercase">
                   APPARATUS #{String(inspectInstrument.sNo).padStart(2, '0')}
                 </span>
-                <h3 className="font-anton text-2xl uppercase text-[#171e19]">
+                <h3 className="font-satoshi font-bold text-xl sm:text-2xl text-[#171e19] tracking-tight leading-snug mt-0.5">
                   {inspectInstrument.name}
                 </h3>
               </div>

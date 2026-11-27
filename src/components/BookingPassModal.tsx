@@ -88,8 +88,8 @@ export const BookingPassModal: React.FC<BookingPassModalProps> = ({
                 <div className="font-mono-code text-[10px] uppercase text-[#171e19]/50 font-bold">
                   APPARATUS NAME & S.NO
                 </div>
-                <div className="font-anton text-base text-[#171e19] mt-0.5 tracking-wide">
-                  {booking.instrumentName} (#{String(booking.instrumentId).padStart(2, '0')})
+                <div className="font-satoshi font-bold text-base text-[#171e19] mt-0.5 tracking-tight">
+                  {booking.instrumentName} <span className="font-mono-code font-normal text-xs text-[#171e19]/60">(#{String(booking.instrumentId).padStart(2, '0')})</span>
                 </div>
               </div>
 

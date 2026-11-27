@@ -215,7 +215,7 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({ onGoToDirect
                         {b.slotLabel}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-anton text-base uppercase text-[#171e19]">
+                    <td className="py-3 px-4 font-satoshi font-bold text-sm text-[#171e19]">
                       {b.instrumentName}
                     </td>
                     <td className="py-3 px-4 font-bold text-[#171e19]">

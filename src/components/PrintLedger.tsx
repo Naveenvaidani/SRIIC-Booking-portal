@@ -120,7 +120,7 @@ export const PrintLedger: React.FC<PrintLedgerProps> = ({ onBack }) => {
                   <td className="py-2.5 px-2 border-r border-[#171e19] text-center font-mono-code font-bold">
                     #{String(inst.sNo).padStart(2, '0')}
                   </td>
-                  <td className="py-2.5 px-3 border-r border-[#171e19] font-bold font-anton uppercase text-xs">
+                  <td className="py-2.5 px-3 border-r border-[#171e19] font-satoshi font-bold text-xs text-[#171e19]">
                     {inst.name}
                   </td>
                   <td className="py-2.5 px-3 border-r border-[#171e19] text-[#171e19]/80">

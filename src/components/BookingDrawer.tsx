@@ -168,7 +168,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
               />
             </div>
             <div>
-              <h2 className="font-anton text-2xl sm:text-3xl uppercase text-[#171e19] leading-tight">
+              <h2 className="font-satoshi font-bold text-xl sm:text-2xl text-[#171e19] leading-tight tracking-tight">
                 {instrument.name}
               </h2>
               <div className="flex flex-wrap items-center gap-2 text-xs font-satoshi text-[#171e19]/70 mt-1">

@@ -220,7 +220,7 @@ export const AdminControls: React.FC = () => {
                       #{String(inst.sNo).padStart(2, '0')}
                     </td>
 
-                    <td className="py-3 px-4 font-bold text-[#171e19] font-anton uppercase text-sm">
+                    <td className="py-3 px-4 font-satoshi font-bold text-sm text-[#171e19]">
                       {inst.name}
                     </td>
 
@@ -303,7 +303,7 @@ export const AdminControls: React.FC = () => {
             </div>
 
             <p className="text-xs text-[#171e19]/70 mb-5">
-              Apparatus: <strong className="text-[#171e19] font-anton uppercase text-sm">#{editingInstrument.sNo} — {editingInstrument.name}</strong> ({editingInstrument.company})
+              Apparatus: <strong className="text-[#171e19] font-satoshi font-bold text-sm">#{editingInstrument.sNo} — {editingInstrument.name}</strong> ({editingInstrument.company})
             </p>
 
             <div className="space-y-4 text-xs font-satoshi">
