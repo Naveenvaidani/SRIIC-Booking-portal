@@ -77,12 +77,12 @@ export const InstructionGuideModal: React.FC<InstructionGuideModalProps> = ({
             </p>
           </div>
 
-          {/* Rule §4.2 Callout */}
+          {/* Facility Policy Callout */}
           <div className="bg-[#171e19] text-white p-5 rounded-xl border border-[#ffe17c]/40">
             <div className="flex items-center gap-2 mb-2">
               <ShieldAlert className="w-4 h-4 text-[#ffe17c]" />
               <span className="font-anton uppercase text-xs text-[#ffe17c] tracking-wider">
-                MANDATORY RULE §4.2: STRICT 24-HOUR PRIOR BOOKING
+                CENTRAL FACILITY POLICY: 24-HOUR ADVANCE BOOKING
               </span>
             </div>
             <p className="text-[#b7c6c2] leading-relaxed text-xs">

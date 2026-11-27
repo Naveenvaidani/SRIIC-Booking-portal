@@ -72,7 +72,7 @@ export const BookingPassModal: React.FC<BookingPassModalProps> = ({
               Official Apparatus Allocation Pass
             </h3>
             <div className="text-xs text-[#171e19]/60 mt-0.5 font-medium">
-              Form 404 Requisition Certificate • Rule §4.2 Automated Allocation
+              Official Requisition Certificate • 24-Hour Advance Allocation
             </div>
 
             {/* Reference Stamp */}

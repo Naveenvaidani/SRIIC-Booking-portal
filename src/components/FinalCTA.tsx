@@ -55,7 +55,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
 
         {/* Compact Micro Footer */}
         <div className="mt-3 text-[10px] font-mono-code text-[#171e19]/60 flex flex-wrap items-center justify-center gap-2.5">
-          <span>RULE §4.2 MANDATED</span>
+          <span>24-HR ADVANCE POLICY</span>
           <span>•</span>
           <span>INSTANT ALLOCATION PASS</span>
           <span>•</span>

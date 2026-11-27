@@ -157,7 +157,7 @@ export const Masthead: React.FC<MastheadProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold uppercase tracking-wider font-mono-code bg-[#0D0D0D] text-[#FAF9F6] px-2 py-0.5">
-                    MANDATORY RULE §4.2
+                    CENTRAL FACILITY POLICY
                   </span>
                   <span className="text-xs font-bold uppercase tracking-wide text-[#0D0D0D]">
                     STRICT 24-HOUR PRIOR BOOKING PROTOCOL

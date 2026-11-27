@@ -17,7 +17,7 @@ export const HowItWorks: React.FC = () => {
     },
     {
       num: '02',
-      title: 'ACTIVE 24-HR WINDOW (RULE §4.2)',
+      title: 'ACTIVE 24-HR BOOKING WINDOW',
       desc: `Open the reservation drawer locked to the verified 24-hour cycle (${tomorrowFormatted.split(',')[0]}). Speculative multi-day advance bookings are locked by system logic to guarantee benchtop availability.`,
       icon: <Lock className="w-4 h-4 text-[#155A95]" />,
       tag: 'SYSTEM LOCK',
@@ -92,7 +92,7 @@ export const HowItWorks: React.FC = () => {
 
               {/* Bottom Footer inside Box */}
               <div className="mt-5 pt-3.5 border-t border-[#171e19]/10 flex items-center justify-between text-xs font-mono-code text-[#171e19]/60">
-                <span>FACILITY RULE §4.2</span>
+                <span>FACILITY POLICY</span>
                 <span className="font-bold text-[#171e19] group-hover:text-[#155A95] flex items-center gap-1 transition-colors">
                   <span>Protocol Active</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -106,7 +106,7 @@ export const HowItWorks: React.FC = () => {
         <div className="mt-8 text-center">
           <span className="inline-flex items-center gap-2 text-xs font-mono-code text-[#171e19]/70 bg-[#f8f9fa] border border-[#171e19]/15 px-4 py-1.5 rounded-full">
             <span className="w-2 h-2 rounded-full bg-[#1E7E53]"></span>
-            RULE §4.2 PROTOCOL • AUTOMATED 24-HOUR ALLOCATION CYCLE ENFORCED
+            CENTRAL FACILITY POLICY • 24-HOUR ALLOCATION CYCLE ENFORCED
           </span>
         </div>
       </div>

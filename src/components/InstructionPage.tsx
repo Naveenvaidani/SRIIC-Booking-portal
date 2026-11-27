@@ -41,7 +41,7 @@ export const InstructionPage: React.FC<InstructionPageProps> = ({
   const faqs = [
     {
       q: 'Why does the portal strictly limit bookings to Tomorrow (24 hours prior)?',
-      a: 'Under Central Facility Rule §4.2, long-term speculative advance bookings caused a 38% "ghost slot" rate where apparatus was reserved weeks ahead but left idle. Locking reservations strictly to the rolling next-day window guarantees 100% active utilization and ensures that emergency samples or immediate experiment iterations receive equitable access across all doctoral candidates and visiting fellows.',
+      a: 'Under Central Facility 24-Hour Advance Booking Policy, long-term speculative advance bookings caused a 38% "ghost slot" rate where apparatus was reserved weeks ahead but left idle. Locking reservations strictly to the rolling next-day window guarantees 100% active utilization and ensures that emergency samples or immediate experiment iterations receive equitable access across all doctoral candidates and visiting fellows.',
     },
     {
       q: 'Can I book an instrument for Today (same-day use)?',
@@ -186,7 +186,7 @@ export const InstructionPage: React.FC<InstructionPageProps> = ({
                   Strict 24-Hour Day-Prior Lock
                 </h3>
                 <p className="text-xs text-[#444444] leading-relaxed">
-                  Enforces Rule §4.2: bookings are restricted strictly to <strong>Tomorrow ({tomorrowFormatted.split(',')[0]})</strong>. Prevents both same-day walk-in disputes and weeks-ahead hoarding, keeping all slots fluid and accessible.
+                  Enforces 24-hour advance booking: slots are restricted strictly to <strong>Tomorrow ({tomorrowFormatted.split(',')[0]})</strong>. Prevents both same-day walk-in disputes and weeks-ahead hoarding, keeping all slots fluid and accessible.
                 </p>
               </div>
               <div className="mt-4 pt-3 border-t border-[#0D0D0D]/20 text-[11px] font-mono-code text-[#D97706] font-bold">
@@ -305,7 +305,7 @@ export const InstructionPage: React.FC<InstructionPageProps> = ({
                   Open Next-Day Booking Drawer
                 </h4>
                 <p className="text-xs sm:text-sm text-[#444444] mt-1 leading-relaxed">
-                  Click the <strong>&quot;Book Slot&quot;</strong> button. The drawer automatically validates the booking target date: <span className="font-mono-code font-bold">{tomorrowFormatted}</span>. Notice that same-day or multi-day advance dates are locked in compliance with Rule §4.2.
+                  Click the <strong>&quot;Book Slot&quot;</strong> button. The drawer automatically validates the booking target date: <span className="font-mono-code font-bold">{tomorrowFormatted}</span>. Notice that same-day or multi-day advance dates are locked in compliance with Facility Policy.
                 </p>
               </div>
             </div>

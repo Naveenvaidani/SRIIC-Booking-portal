@@ -91,10 +91,10 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateTab, onOpenManual }) =
             </ul>
           </div>
 
-          {/* Col 3: Rule §4.2 Protocol */}
+          {/* Col 3: Facility Booking Policy */}
           <div>
             <h4 className="font-anton text-base uppercase text-[#ffe17c] tracking-wider mb-4">
-              MANDATORY RULE §4.2<span className="text-white">.</span>
+              24-HOUR BOOKING POLICY<span className="text-white">.</span>
             </h4>
             <p className="font-satoshi text-xs text-[#b7c6c2] leading-relaxed">
               Reservations strictly follow the rolling 24-hour apparatus booking policy. Multi-day advance bookings are locked to eliminate ghost slots and guarantee equal daily access across all research divisions.

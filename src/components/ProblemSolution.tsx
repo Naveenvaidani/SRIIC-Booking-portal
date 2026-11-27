@@ -93,7 +93,7 @@ export const ProblemSolution: React.FC = () => {
               <div className="flex items-start gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-[#ffe17c] shrink-0 mt-0.5" />
                 <div>
-                  <h4 className="font-bold text-white text-xs sm:text-sm">Mandatory 24-Hour Day-Prior Lock (Rule §4.2)</h4>
+                  <h4 className="font-bold text-white text-xs sm:text-sm">24-Hour Advance Booking Policy</h4>
                   <p className="text-[11px] text-[#b7c6c2] mt-0.5 leading-snug">
                     Reservations strictly follow the rolling 24-hour cycle to eliminate slot hoarding and ensure active utilization.
                   </p>
@@ -133,7 +133,7 @@ export const ProblemSolution: React.FC = () => {
           </div>
 
           <div className="mt-6 pt-3.5 border-t border-white/10 text-[10px] font-mono-code text-[#ffe17c] flex items-center justify-between">
-            <span>RULE §4.2 ACTIVE PROTOCOL</span>
+            <span>CENTRAL FACILITY POLICY</span>
             <span className="font-bold">100% CONFLICT-FREE</span>
           </div>
         </div>
