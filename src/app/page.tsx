@@ -112,19 +112,25 @@ function TrackingPortalContent() {
 
       {/* If currently in a dedicated sub-view (Schedule, Manual, or Admin), render sub-view header */}
       {activeView !== 'portal' && (
-        <div className="pt-24 pb-4 px-4 sm:px-6 lg:px-8 bg-[#f8f9fa] border-b border-[#171e19]/10">
+        <div className="pt-24 pb-4 px-4 sm:px-6 lg:px-8 bg-white border-b border-[#171e19]/10">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <button
-              onClick={() => setActiveView('portal')}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-[#171e19]/15 text-xs font-anton uppercase text-[#171e19] hover:bg-neutral-100 transition-colors shadow-xs"
+              onClick={() => {
+                setActiveView('portal');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] text-xs font-anton uppercase tracking-wider transition-all shadow-xs"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Portal Overview</span>
             </button>
 
-            <span className="font-mono-code text-xs font-bold text-[#171e19]/60 uppercase">
-              SRIIF CORE TRACKING SYSTEM • {activeView.toUpperCase()}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#1E7E53] animate-pulse"></span>
+              <span className="font-mono-code text-xs font-bold text-[#171e19]/70 uppercase tracking-wider">
+                SRIIF LIVE SYSTEM • {activeView === 'manual' ? 'SOP & PROTOCOL' : activeView === 'schedule' ? 'SLOT TIMETABLE' : 'SUPERINTENDENT CONTROLS'}
+              </span>
+            </div>
           </div>
         </div>
       )}

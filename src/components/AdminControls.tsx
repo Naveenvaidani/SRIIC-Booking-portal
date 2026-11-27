@@ -15,6 +15,9 @@ import {
   FileEdit,
   Building,
   Info,
+  Search,
+  X,
+  Calendar,
 } from 'lucide-react';
 
 export const AdminControls: React.FC = () => {
@@ -79,23 +82,23 @@ export const AdminControls: React.FC = () => {
   );
 
   return (
-    <div className="bg-[#FAF9F6]">
-      {/* Header */}
-      <div className="border-b-2 border-[#0D0D0D] p-4 sm:p-6 bg-[#FAF9F6]">
+    <div className="bg-white min-h-[70vh] font-satoshi max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Header Bar */}
+      <div className="border-b border-[#171e19]/10 bg-white pb-6 pt-2">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono-code text-[11px] font-bold uppercase tracking-widest bg-[#0D0D0D] text-[#FAF9F6] px-2 py-0.5">
-                SECTION III • FACILITY SUPERVISION
+              <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#171e19] text-[#ffe17c] px-2.5 py-0.5 rounded-md">
+                FACILITY SUPERVISION
               </span>
-              <span className="text-xs text-[#555555] font-mono-code">
+              <span className="text-xs text-[#171e19]/60 font-mono-code">
                 ROLE: CHIEF LAB SUPERINTENDENT
               </span>
             </div>
-            <h2 className="font-anton text-3xl sm:text-4xl text-[#171e19] uppercase mt-1 tracking-tight">
+            <h2 className="font-anton text-3xl sm:text-5xl text-[#171e19] uppercase mt-1 tracking-tight">
               Admin Inventory & Maintenance Controls
             </h2>
-            <p className="text-xs sm:text-sm text-[#171e19]/70 mt-0.5 font-satoshi">
+            <p className="text-sm text-[#171e19]/70 mt-1 font-satoshi">
               Override instrument operating conditions, log equipment breakdown, and simulate reservation dates
             </p>
           </div>
@@ -107,45 +110,45 @@ export const AdminControls: React.FC = () => {
                   resetDemoData();
                 }
               }}
-              className="px-4 py-2 text-xs font-mono-code font-bold uppercase tracking-wider bg-[#FDF1F0] text-[#C83E3B] border-2 border-[#C83E3B] hover:bg-[#C83E3B] hover:text-white transition-colors flex items-center gap-1.5 shadow-[2px_2px_0px_#C83E3B]"
+              className="px-4 py-2.5 text-xs font-anton uppercase tracking-wider bg-red-50 text-[#C83E3B] border border-[#C83E3B]/30 hover:bg-[#C83E3B] hover:text-white rounded-xl transition-all flex items-center gap-1.5 shadow-xs"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Demo State</span>
+              <span>Reset Factory State</span>
             </button>
           </div>
         </div>
 
         {/* Date Simulation Control Box */}
-        <div className="mt-5 border-2 border-[#0D0D0D] bg-[#FFFFFF] p-4 shadow-[3px_3px_0px_#0D0D0D]">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="mt-6 border border-[#ffe17c]/40 bg-[#171e19] text-white p-5 rounded-2xl shadow-md">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#0D0D0D]" />
-                <span className="font-mono-code text-xs font-bold uppercase tracking-wider text-[#0D0D0D]">
-                  VIRTUAL TIME-WARP ENGINE (TEST 24-HR DAY-PRIOR POLICY)
+                <Clock className="w-4 h-4 text-[#ffe17c]" />
+                <span className="font-anton text-xs uppercase tracking-wider text-[#ffe17c]">
+                  VIRTUAL TIME-WARP ENGINE (TEST 24-HR ADVANCE POLICY)
                 </span>
                 {virtualDaysOffset !== 0 && (
-                  <span className="bg-[#C83E3B] text-white text-[10px] font-mono-code font-bold px-1.5 py-0.2">
-                    ACTIVE (+{virtualDaysOffset} DAYS)
+                  <span className="bg-[#C83E3B] text-white text-[10px] font-mono-code font-bold px-2 py-0.5 rounded-md">
+                    +{virtualDaysOffset} DAYS AHEAD
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[#555555] mt-1 font-editorial-sans">
-                Simulated Today: <strong className="text-[#0D0D0D]">{todayStr}</strong> | Tomorrow&apos;s Window: <strong className="text-[#1E7E53]">{tomorrowFormatted}</strong>
+              <p className="text-xs text-[#b7c6c2] mt-1 font-satoshi">
+                Simulated Today: <strong className="text-white font-mono-code">{todayStr}</strong> &nbsp;|&nbsp; Tomorrow&apos;s Window: <strong className="text-[#ffe17c] font-mono-code">{tomorrowFormatted}</strong>
               </p>
             </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 onClick={() => setVirtualDateOffset(virtualDaysOffset + 1)}
-                className="px-3 py-1.5 bg-[#FAF9F6] border border-[#0D0D0D] text-xs font-mono-code font-bold uppercase hover:bg-neutral-200 transition-colors"
+                className="px-3.5 py-2 bg-white/10 hover:bg-[#ffe17c] hover:text-[#171e19] text-white border border-white/20 text-xs font-anton uppercase tracking-wider rounded-xl transition-all"
                 title="Advance virtual clock by 1 day"
               >
                 +1 Day Forward
               </button>
               <button
                 onClick={() => setVirtualDateOffset(virtualDaysOffset + 7)}
-                className="px-3 py-1.5 bg-[#FAF9F6] border border-[#0D0D0D] text-xs font-mono-code font-bold uppercase hover:bg-neutral-200 transition-colors"
+                className="px-3.5 py-2 bg-white/10 hover:bg-[#ffe17c] hover:text-[#171e19] text-white border border-white/20 text-xs font-anton uppercase tracking-wider rounded-xl transition-all"
                 title="Advance virtual clock by 1 week"
               >
                 +1 Week Forward
@@ -153,7 +156,7 @@ export const AdminControls: React.FC = () => {
               {virtualDaysOffset !== 0 && (
                 <button
                   onClick={resetVirtualDate}
-                  className="px-3 py-1.5 bg-[#0D0D0D] text-[#FAF9F6] border border-[#0D0D0D] text-xs font-mono-code font-bold uppercase hover:bg-neutral-800 transition-colors"
+                  className="px-3.5 py-2 bg-[#ffe17c] text-[#171e19] font-anton text-xs uppercase tracking-wider rounded-xl hover:bg-[#fad866] transition-all"
                   title="Reset to real device system clock"
                 >
                   Reset Clock
@@ -165,98 +168,106 @@ export const AdminControls: React.FC = () => {
       </div>
 
       {/* Instruments Inventory Table with Toggles */}
-      <div className="p-4 sm:p-6 border-b-2 border-[#0D0D0D] bg-[#FAF9F6]">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <h3 className="font-serif-display text-xl font-bold uppercase text-[#0D0D0D]">
-            Apparatus Condition Overrides (30 Total)
-          </h3>
+      <div className="py-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="font-anton text-xl sm:text-2xl uppercase text-[#171e19]">
+              Apparatus Operational Status Overrides (30 Total)
+            </h3>
+            <p className="text-xs text-[#171e19]/60 font-satoshi">
+              Switch apparatus between Operational and Maintenance Hold to dynamically update booking availability.
+            </p>
+          </div>
 
-          <div className="w-full sm:w-72">
+          <div className="w-full sm:w-80 relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#171e19]/40">
+              <Search className="w-4 h-4" />
+            </div>
             <input
               type="text"
               value={filterSearch}
               onChange={(e) => setFilterSearch(e.target.value)}
               placeholder="Filter instrument to modify..."
-              className="w-full px-3 py-1.5 bg-white border-2 border-[#0D0D0D] text-xs font-mono-code focus:outline-none"
+              className="w-full pl-9 pr-4 py-2 bg-[#f8f9fa] border border-[#171e19]/15 rounded-xl text-xs font-satoshi text-[#171e19] focus:outline-none focus:border-[#171e19]"
             />
           </div>
         </div>
 
-        <div className="overflow-x-auto border-2 border-[#0D0D0D] bg-white">
-          <table className="w-full text-left border-collapse">
+        <div className="overflow-x-auto border border-[#171e19]/15 rounded-2xl bg-white shadow-xs">
+          <table className="w-full text-left border-collapse text-xs font-satoshi">
             <thead>
-              <tr className="bg-[#F0EFEA] border-b-2 border-[#0D0D0D] text-[11px] font-mono-code uppercase tracking-wider text-[#0D0D0D]">
-                <th className="py-2.5 px-3 border-r border-[#0D0D0D] w-12 text-center">S.NO</th>
-                <th className="py-2.5 px-4 border-r border-[#0D0D0D] min-w-[200px]">INSTRUMENT NAME</th>
-                <th className="py-2.5 px-3 border-r border-[#0D0D0D] min-w-[130px]">MAKER</th>
-                <th className="py-2.5 px-3 border-r border-[#0D0D0D] min-w-[110px] text-center">CODE</th>
-                <th className="py-2.5 px-3 border-r border-[#0D0D0D] min-w-[150px]">CURRENT CONDITION</th>
-                <th className="py-2.5 px-4 border-r border-[#0D0D0D] min-w-[220px]">MAINTENANCE LOG NOTES</th>
-                <th className="py-2.5 px-3 min-w-[140px] text-center">TOGGLE CONDITION</th>
+              <tr className="bg-[#f8f9fa] border-b border-[#171e19]/15 text-[11px] font-mono-code uppercase tracking-wider text-[#171e19]/80">
+                <th className="py-3 px-3 text-center w-14">S.NO</th>
+                <th className="py-3 px-4 min-w-[200px]">INSTRUMENT NAME</th>
+                <th className="py-3 px-3 min-w-[130px]">MAKER</th>
+                <th className="py-3 px-3 min-w-[110px] text-center">CODE</th>
+                <th className="py-3 px-3 min-w-[150px]">CURRENT CONDITION</th>
+                <th className="py-3 px-4 min-w-[220px]">MAINTENANCE LOG NOTES</th>
+                <th className="py-3 px-3 min-w-[160px] text-center">OVERRIDE STATUS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#0D0D0D] font-editorial-sans text-xs">
+            <tbody className="divide-y divide-[#171e19]/10">
               {filtered.map((inst) => {
                 const isWorking = inst.condition === 'Working';
                 return (
                   <tr
                     key={inst.sNo}
-                    className={`hover:bg-[#FAF9F6] transition-colors ${
+                    className={`hover:bg-[#f8f9fa] transition-colors ${
                       !isWorking ? 'bg-[#FDF1F0]/40' : ''
                     }`}
                   >
-                    <td className="py-2.5 px-3 border-r border-[#0D0D0D] text-center font-mono-code font-bold text-[#555555]">
+                    <td className="py-3 px-3 text-center font-mono-code font-bold text-[#171e19]/60">
                       #{String(inst.sNo).padStart(2, '0')}
                     </td>
 
-                    <td className="py-2.5 px-4 border-r border-[#0D0D0D] font-bold text-[#0D0D0D]">
+                    <td className="py-3 px-4 font-bold text-[#171e19] font-anton uppercase text-sm">
                       {inst.name}
                     </td>
 
-                    <td className="py-2.5 px-3 border-r border-[#0D0D0D] text-[#555555]">
+                    <td className="py-3 px-3 text-[#171e19]/70">
                       {inst.company}
                     </td>
 
-                    <td className="py-2.5 px-3 border-r border-[#0D0D0D] text-center font-mono-code">
+                    <td className="py-3 px-3 text-center font-mono-code">
                       {inst.productCode !== 'N/A' ? (
-                        <span className="font-bold bg-[#0D0D0D] text-[#FAF9F6] px-1.5 py-0.2 text-[10px]">
+                        <span className="font-bold bg-[#171e19] text-[#ffe17c] px-2 py-0.5 rounded text-[10px]">
                           {inst.productCode}
                         </span>
                       ) : (
-                        <span className="text-[#888888]">N/A</span>
+                        <span className="text-[#171e19]/40">N/A</span>
                       )}
                     </td>
 
-                    <td className="py-2.5 px-3 border-r border-[#0D0D0D]">
+                    <td className="py-3 px-3">
                       {isWorking ? (
-                        <span className="inline-flex items-center gap-1 text-[#1E7E53] font-mono-code font-bold uppercase text-[11px]">
+                        <span className="inline-flex items-center gap-1.5 text-[#1E7E53] font-mono-code font-bold uppercase text-[11px] bg-[#EAF5EE] px-2.5 py-1 rounded-md">
                           <CheckCircle2 className="w-3.5 h-3.5" /> Working
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[#C83E3B] font-mono-code font-bold uppercase text-[11px]">
+                        <span className="inline-flex items-center gap-1.5 text-[#C83E3B] font-mono-code font-bold uppercase text-[11px] bg-[#FDF1F0] px-2.5 py-1 rounded-md">
                           <AlertTriangle className="w-3.5 h-3.5" /> Not Working
                         </span>
                       )}
                     </td>
 
-                    <td className="py-2.5 px-4 border-r border-[#0D0D0D] text-[11px] text-[#666666]">
+                    <td className="py-3 px-4 text-[11px] text-[#171e19]/70">
                       {inst.maintenanceDate ? (
                         <div>
                           <span className="font-mono-code font-bold text-[#C83E3B]">Since: {inst.maintenanceDate}</span>
-                          <span className="block italic truncate">{inst.maintenanceReason}</span>
+                          <span className="block italic truncate text-neutral-500">{inst.maintenanceReason}</span>
                         </div>
                       ) : (
-                        <span className="text-neutral-400 font-mono-code">Normal operation; no fault logged.</span>
+                        <span className="text-neutral-400 font-mono-code">Normal operation; zero faults.</span>
                       )}
                     </td>
 
-                    <td className="py-2.5 px-3 text-center">
+                    <td className="py-3 px-3 text-center">
                       <button
                         onClick={() => handleQuickToggle(inst)}
-                        className={`w-full py-1.5 px-2 text-[11px] font-mono-code uppercase font-bold border transition-colors ${
+                        className={`w-full py-1.5 px-3 text-[11px] font-anton uppercase tracking-wider rounded-xl transition-all shadow-xs ${
                           isWorking
-                            ? 'bg-[#FDF1F0] text-[#C83E3B] border-[#C83E3B] hover:bg-[#C83E3B] hover:text-white'
-                            : 'bg-[#EAF5EE] text-[#1E7E53] border-[#1E7E53] hover:bg-[#1E7E53] hover:text-white'
+                            ? 'bg-[#FDF1F0] text-[#C83E3B] border border-[#C83E3B]/30 hover:bg-[#C83E3B] hover:text-white'
+                            : 'bg-[#EAF5EE] text-[#1E7E53] border border-[#1E7E53]/30 hover:bg-[#1E7E53] hover:text-white'
                         }`}
                       >
                         {isWorking ? 'Mark Not Working' : 'Restore to Working'}
@@ -272,62 +283,67 @@ export const AdminControls: React.FC = () => {
 
       {/* Modal for setting maintenance date & reason */}
       {editingInstrument && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="w-full max-w-lg bg-[#FAF9F6] border-2 border-[#0D0D0D] shadow-[6px_6px_0px_#0D0D0D] p-6">
-            <div className="flex items-center justify-between border-b-2 border-[#0D0D0D] pb-3 mb-4">
-              <h3 className="font-serif-display text-xl font-bold uppercase text-[#0D0D0D]">
-                Record Maintenance Breakdown
-              </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-satoshi animate-in fade-in duration-150">
+          <div className="w-full max-w-lg bg-white rounded-2xl border-2 border-[#171e19] shadow-2xl p-6 sm:p-8">
+            <div className="flex items-center justify-between border-b border-[#171e19]/10 pb-4 mb-4">
+              <div>
+                <span className="text-[10px] font-mono-code uppercase font-bold text-[#C83E3B] tracking-wider block">
+                  SAFETY OVERRIDE ACTION
+                </span>
+                <h3 className="font-anton text-2xl uppercase text-[#171e19]">
+                  Record Maintenance Breakdown
+                </h3>
+              </div>
               <button
                 onClick={() => setEditingInstrument(null)}
-                className="font-mono-code text-xs font-bold border border-[#0D0D0D] px-2 py-1 hover:bg-[#0D0D0D] hover:text-white"
+                className="p-1.5 border border-[#171e19]/15 rounded-lg hover:bg-neutral-100 transition-colors"
               >
-                ESC
+                <X className="w-5 h-5 text-[#171e19]" />
               </button>
             </div>
 
-            <p className="text-xs text-[#555555] mb-4">
-              Apparatus: <strong className="text-[#0D0D0D]">#{editingInstrument.sNo} — {editingInstrument.name}</strong> ({editingInstrument.company})
+            <p className="text-xs text-[#171e19]/70 mb-5">
+              Apparatus: <strong className="text-[#171e19] font-anton uppercase text-sm">#{editingInstrument.sNo} — {editingInstrument.name}</strong> ({editingInstrument.company})
             </p>
 
-            <div className="space-y-4 text-xs font-mono-code">
+            <div className="space-y-4 text-xs font-satoshi">
               <div>
-                <label className="block uppercase font-bold mb-1 text-[#0D0D0D]">
-                  Downtime Date Stamp:
+                <label className="block uppercase font-bold mb-1.5 text-[#171e19] font-mono-code">
+                  Downtime Inception Date:
                 </label>
                 <input
                   type="text"
                   value={maintenanceDateInput}
                   onChange={(e) => setMaintenanceDateInput(e.target.value)}
                   placeholder="DD-MM-YYYY (e.g. 27-11-2026)"
-                  className="w-full px-3 py-2 bg-white border-2 border-[#0D0D0D] text-sm focus:outline-none"
+                  className="w-full px-4 py-2.5 bg-[#f8f9fa] border border-[#171e19]/20 rounded-xl text-sm font-satoshi focus:outline-none focus:border-[#171e19]"
                 />
               </div>
 
               <div>
-                <label className="block uppercase font-bold mb-1 text-[#0D0D0D]">
+                <label className="block uppercase font-bold mb-1.5 text-[#171e19] font-mono-code">
                   Fault Diagnosis / Maintenance Reason:
                 </label>
                 <textarea
                   rows={3}
                   value={maintenanceReasonInput}
                   onChange={(e) => setMaintenanceReasonInput(e.target.value)}
-                  placeholder="Describe technical issue, required parts, or service request..."
-                  className="w-full px-3 py-2 bg-white border-2 border-[#0D0D0D] text-sm font-sans focus:outline-none"
+                  placeholder="Describe technical issue, required parts, or service ticket number..."
+                  className="w-full px-4 py-2.5 bg-[#f8f9fa] border border-[#171e19]/20 rounded-xl text-sm font-satoshi focus:outline-none focus:border-[#171e19]"
                 />
               </div>
             </div>
 
-            <div className="mt-6 pt-4 border-t-2 border-[#0D0D0D] flex items-center justify-end gap-2">
+            <div className="mt-6 pt-4 border-t border-[#171e19]/10 flex items-center justify-end gap-2.5">
               <button
                 onClick={() => setEditingInstrument(null)}
-                className="px-4 py-2 border border-[#0D0D0D] bg-white text-xs font-mono-code uppercase font-bold"
+                className="px-4 py-2.5 border border-[#171e19]/20 rounded-xl bg-white text-xs font-anton uppercase tracking-wider hover:bg-neutral-100 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSaveCondition}
-                className="px-5 py-2 bg-[#C83E3B] text-white border-2 border-[#C83E3B] text-xs font-mono-code uppercase font-bold hover:bg-red-700"
+                className="px-5 py-2.5 bg-[#C83E3B] text-white rounded-xl text-xs font-anton uppercase tracking-wider hover:bg-red-700 transition-colors shadow-xs"
               >
                 Confirm Downtime Lockdown
               </button>
