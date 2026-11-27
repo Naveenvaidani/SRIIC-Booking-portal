@@ -47,6 +47,24 @@ Visit [http://localhost:3000](http://localhost:3000) to view the portal.
 
 ---
 
+### Docker Deployment
+
+You can run the entire portal in a lightweight Docker container (~25MB Alpine Nginx) with one command:
+
+```bash
+# Build and run with Docker Compose
+docker compose up --build -d
+```
+
+Open [http://localhost:3000](http://localhost:3000) to access the application.
+
+To stop the container:
+```bash
+docker compose down
+```
+
+---
+
 ### GitHub Pages Deployment
 
 The repository is configured for automated deployment to GitHub Pages via GitHub Actions (`.github/workflows/deploy.yml`).

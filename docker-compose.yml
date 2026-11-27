@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  sriif-booking-portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sriif-booking-portal:latest
+    container_name: sriif-booking-portal
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
