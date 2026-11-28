@@ -79,7 +79,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
               <span className="w-2 h-2 rounded-full bg-[#1b60b1]"></span>
               LIVE INSTRUMENT FLEET • 30 ASSETS
             </div>
-            <h2 className="font-anton text-4xl sm:text-6xl text-[#0a1630] uppercase leading-[0.95] tracking-normal">
+            <h2 className="font-anton text-3xl sm:text-4xl md:text-5xl text-[#0a1630] uppercase leading-tight tracking-tight">
               CORE APPARATUS BENTO DIRECTORY<span className="text-[#1b60b1]">.</span>
             </h2>
             <p className="mt-3 font-satoshi text-base text-[#0a1630]/70 max-w-xl">
@@ -267,7 +267,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                       <div className="flex items-center justify-between text-xs font-mono-code mb-2">
                         <span className="text-[#0a1630]/50 uppercase font-semibold">CODE:</span>
                         {inst.productCode !== 'N/A' ? (
-                          <span className="font-bold bg-[#0a1630] text-[#1b60b1] px-2 py-0.5 rounded-xs">
+                          <span className="font-bold bg-[#eef4fb] text-[#1b60b1] border border-[#1b60b1]/30 px-2 py-0.5 rounded-md">
                             {inst.productCode}
                           </span>
                         ) : (

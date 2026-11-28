@@ -38,7 +38,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         </div>
 
         {/* Display Headline in Bricolage / Anton with modern brand highlight */}
-        <h1 className="font-anton text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-[#0a1630] uppercase leading-[0.98] tracking-tight max-w-4xl mx-auto">
+        <h1 className="font-anton text-3xl sm:text-4xl md:text-5xl lg:text-5xl text-[#0a1630] uppercase leading-[1.08] sm:leading-tight tracking-tight max-w-4xl mx-auto">
           CORE LAB INSTRUMENTS.{' '}
           <span className="block sm:inline">
             RESERVE YOUR{' '}
@@ -59,7 +59,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         </h1>
 
         {/* Subheadline in Plus Jakarta Sans */}
-        <p className="mt-6 sm:mt-8 font-satoshi text-base sm:text-xl text-[#45556c] max-w-2xl mx-auto leading-relaxed">
+        <p className="mt-6 sm:mt-8 font-satoshi text-sm sm:text-base md:text-lg text-[#45556c] max-w-2xl mx-auto leading-relaxed">
           The verified digital ledger for all <strong>30 Core Research Instruments</strong> at Sri Ramachandra Innovation Incubation Foundation (SRIIF · BioNEST). Instant conflict lockout, real-time telemetry, and certified apparatus allocation.
         </p>
 
@@ -91,7 +91,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         {/* Real-time Metric Counter Strip matching sriif-web card styling */}
         <div className="mt-12 sm:mt-16 grid grid-cols-2 lg:grid-cols-4 gap-4 max-w-4xl mx-auto text-left">
           {/* Card 1: Total Fleet */}
-          <div className="bg-white border border-[#d3dde8] rounded-2xl p-4 sm:p-5 shadow-xs transition-card hover:-translate-y-1 hover:border-[#1b60b1]/50">
+          <div className="bg-white border border-[#d3dde8] rounded-2xl p-4 sm:p-5 shadow-xs transition-card hover:-translate-y-1 hover:border-[#1b60b1]/50 flex flex-col justify-between min-h-[125px]">
             <div className="flex items-center justify-between text-xs font-satoshi uppercase tracking-wider text-[#62748e] font-bold">
               <span>TOTAL INVENTORY</span>
               <Database className="w-4 h-4 text-[#1b60b1]" />
@@ -105,7 +105,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </div>
 
           {/* Card 2: Operational Ready */}
-          <div className="bg-white border border-[#d3dde8] rounded-2xl p-4 sm:p-5 shadow-xs transition-card hover:-translate-y-1 hover:border-[#009767]/50">
+          <div className="bg-white border border-[#d3dde8] rounded-2xl p-4 sm:p-5 shadow-xs transition-card hover:-translate-y-1 hover:border-[#009767]/50 flex flex-col justify-between min-h-[125px]">
             <div className="flex items-center justify-between text-xs font-satoshi uppercase tracking-wider text-[#009767] font-bold">
               <span>READY TO BOOK</span>
               <CheckCircle2 className="w-4 h-4 text-[#009767]" />
@@ -119,7 +119,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </div>
 
           {/* Card 3: In Maintenance */}
-          <div className="bg-white border border-[#d3dde8] rounded-2xl p-4 sm:p-5 shadow-xs transition-card hover:-translate-y-1 hover:border-[#c0202a]/50">
+          <div className="bg-white border border-[#d3dde8] rounded-2xl p-4 sm:p-5 shadow-xs transition-card hover:-translate-y-1 hover:border-[#c0202a]/50 flex flex-col justify-between min-h-[125px]">
             <div className="flex items-center justify-between text-xs font-satoshi uppercase tracking-wider text-[#c0202a] font-bold">
               <span>MAINTENANCE HOLD</span>
               <Wrench className="w-4 h-4 text-[#c0202a]" />
@@ -133,12 +133,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </div>
 
           {/* Card 4: Daily Schedule */}
-          <div className="bg-[#0a1630] text-white border border-[#0a1630] rounded-2xl p-4 sm:p-5 shadow-xs transition-card hover:-translate-y-1">
+          <div className="bg-[#0a1630] text-white border border-[#0a1630] rounded-2xl p-4 sm:p-5 shadow-xs transition-card hover:-translate-y-1 flex flex-col justify-between min-h-[125px]">
             <div className="flex items-center justify-between text-xs font-satoshi uppercase tracking-wider text-[#eef4fb] font-bold">
               <span>DAILY SCHEDULE</span>
               <span className="w-2 h-2 rounded-full bg-[#3d7fd6] animate-pulse"></span>
             </div>
-            <div className="mt-2 font-anton text-2xl sm:text-3xl text-white truncate">
+            <div className="mt-2 font-anton text-3xl sm:text-4xl text-white truncate">
               OPEN
             </div>
             <div className="mt-1 text-xs text-[#3d7fd6] font-medium">
