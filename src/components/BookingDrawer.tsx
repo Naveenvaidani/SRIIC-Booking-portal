@@ -167,7 +167,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         code
       );
       if (!emailRes.success) {
-        setFormError(`Failed to dispatch OTP: ${emailRes.message}. Please configure your email provider credentials in Admin Supervision Tab 7.`);
+        console.error('[Booking OTP Dispatch Error]', emailRes.message);
+        setFormError('Unable to transmit authorization passcode to this email address. Please verify your address or contact the instrument supervisor.');
         return;
       }
       setOtpNotice(`6-digit authorization passcode dispatched to ${contactEmail.trim()}. Please check your email inbox.`);

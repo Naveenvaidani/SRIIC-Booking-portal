@@ -307,9 +307,9 @@ export default {
       return new Response(
         JSON.stringify({
           success: false,
-          error: 'No active email provider credentials configured. Please set your Gmail App Password, Brevo API Key, or Resend API Key in Admin Supervision Tab 7 or Cloudflare Secrets.',
+          error: 'Institutional mail dispatch gateway is temporarily unavailable. Please retry shortly.',
         }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     } catch (err) {
       return new Response(

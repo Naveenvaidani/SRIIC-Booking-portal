@@ -138,13 +138,15 @@ export const AuthModal: React.FC = () => {
       try {
         const emailRes = await sendRegistrationOtpEmail(fullName.trim(), email.trim(), code);
         if (!emailRes.success) {
-          setErrorMsg(`Failed to send verification email: ${emailRes.message}. Please configure your email provider credentials in Admin Supervision Tab 7.`);
+          console.error('[Mail Gateway Error]', emailRes.message);
+          setErrorMsg('Unable to dispatch verification passcode to this email address. Please verify your address or contact the facility administration.');
           return;
         }
         setOtpNotice(`Verification passcode dispatched to ${email.trim()}. Please check your inbox.`);
         setRegStep('otp_verify');
       } catch (err: any) {
-        setErrorMsg('Failed to send registration OTP email. Please try again.');
+        console.error('[Registration OTP Exception]', err);
+        setErrorMsg('Unable to dispatch verification passcode. Please try again shortly.');
       } finally {
         setIsLoading(false);
       }
