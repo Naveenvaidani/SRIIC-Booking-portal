@@ -23,6 +23,7 @@ export interface Instrument {
   productCode: string; // "N/A" or code
   maintenanceDate?: string; // e.g. "16-06-2026"
   maintenanceReason?: string;
+  calibrationDueDate?: string; // e.g. "2026-12-15"
   category: string;
   labLocation: string;
   specNotes?: string;
@@ -47,6 +48,30 @@ export interface Booking {
   experimentPurpose: string;
   safetyAcknowledged: boolean;
   createdAt: string; // ISO string
+  scholarId?: string;
+  supervisingPi?: string;
+  checkOutStatus?: 'Reserved' | 'Completed' | 'Incident' | 'No-Show';
+  checkOutOutcome?: 'Clean & Ready' | 'Hardware Issue Flagged';
+  runNotes?: string;
+  incidentNotes?: string;
+  checkedOutAt?: string;
+}
+
+export interface IncidentTicket {
+  id: string;
+  bookingId: string;
+  bookingRef: string;
+  instrumentId: number;
+  instrumentName: string;
+  scholarName: string;
+  scholarEmail: string;
+  scholarId?: string;
+  department: string;
+  dateLogged: string;
+  incidentNotes: string;
+  status: 'Open' | 'Under Inspection' | 'Resolved';
+  resolutionNotes?: string;
+  resolvedAt?: string;
 }
 
 export interface SystemStats {
@@ -56,4 +81,16 @@ export interface SystemStats {
   tomorrowBookedSlots: number;
   totalPossibleSlots: number;
   utilizationRate: number;
+}
+
+export interface AuditFilterParams {
+  startDate: string;
+  endDate: string;
+  departmentFilter: string;
+  instrumentFilter: number | 'ALL';
+  statusFilter: 'ALL' | 'Completed' | 'Incident' | 'No-Show';
+  scholarEmailFilter?: string; // Scopes report strictly to a single scholar
+  scholarName?: string;
+  scholarId?: string;
+  supervisingPi?: string;
 }

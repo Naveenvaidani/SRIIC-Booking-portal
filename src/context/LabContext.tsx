@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
-import { Instrument, Booking, InstrumentCondition, STANDARD_SLOTS, SystemStats, TimeSlotId } from '../types';
+import { Instrument, Booking, IncidentTicket, InstrumentCondition, STANDARD_SLOTS, SystemStats, TimeSlotId } from '../types';
 import { INITIAL_INSTRUMENTS, getInitialBookings } from '../data/instruments';
 import {
   getTomorrowDateStr,
@@ -11,9 +11,11 @@ import {
   generateBookingReference,
 } from '../utils/dateUtils';
 
-const STORAGE_KEY_INSTRUMENTS = 'sriif_instruments_v1';
-const STORAGE_KEY_BOOKINGS = 'sriif_bookings_v1';
-const STORAGE_KEY_CUSTOM_DATE = 'sriif_virtual_date_v1';
+const STORAGE_KEY_INSTRUMENTS = 'sriif_instruments_v2';
+const STORAGE_KEY_BOOKINGS = 'sriif_bookings_v2';
+const STORAGE_KEY_CUSTOM_DATE = 'sriif_virtual_date_v2';
+const STORAGE_KEY_COOLDOWNS = 'sriif_cooldowns_v2';
+const STORAGE_KEY_INCIDENTS = 'sriif_incidents_v2';
 
 interface SlotStatusInfo {
   slotId: TimeSlotId;
@@ -25,6 +27,7 @@ interface SlotStatusInfo {
 interface LabContextType {
   instruments: Instrument[];
   bookings: Booking[];
+  incidentTickets: IncidentTicket[];
   currentDate: Date;
   todayStr: string;
   tomorrowStr: string;
@@ -41,9 +44,22 @@ interface LabContextType {
   createBooking: (bookingData: Omit<Booking, 'id' | 'bookingRef' | 'createdAt'>) => { success: boolean; error?: string; booking?: Booking };
   cancelBooking: (bookingId: string) => void;
   toggleCondition: (sNo: number, condition: InstrumentCondition, date?: string, reason?: string) => void;
+  updateInstrumentCalibration: (sNo: number, dueDate: string) => void;
   resetDemoData: () => void;
   getInstrumentSlotsTomorrow: (sNo: number) => SlotStatusInfo[];
   
+  // Post-Session Check-Out & Governance
+  completeCheckOut: (
+    bookingId: string,
+    outcome: 'Clean & Ready' | 'Hardware Issue Flagged',
+    runNotes: string,
+    incidentNotes?: string
+  ) => { success: boolean; error?: string };
+  markBookingNoShow: (bookingId: string) => void;
+  resolveIncidentTicket: (ticketId: string, notes: string) => void;
+  isUserInCooldown: (email: string) => boolean;
+  setCooldownForEmail: (email: string, active: boolean) => void;
+
   // Virtual Date Simulation (for live policy evaluation)
   setVirtualDateOffset: (daysOffset: number) => void;
   resetVirtualDate: () => void;
@@ -51,6 +67,23 @@ interface LabContextType {
 }
 
 const LabContext = createContext<LabContextType | undefined>(undefined);
+
+const SEED_INCIDENTS: IncidentTicket[] = [
+  {
+    id: 'inc-01',
+    bookingId: 'demo-kavita-01',
+    bookingRef: 'SRIIF-2026-1201',
+    instrumentId: 9,
+    instrumentName: 'Immucor Gamma',
+    scholarName: 'Dr. Kavita Narayanan',
+    scholarEmail: 'scholar.kavita@gmail.com',
+    scholarId: 'PDF-2026-12',
+    department: 'Department of Human Genetics',
+    dateLogged: '2026-11-27',
+    incidentNotes: 'Filter turret jammed on position 3; optical read error E-41 displayed. Inspection ticket logged.',
+    status: 'Open',
+  },
+];
 
 export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Live ticking clock
@@ -61,6 +94,8 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Persistent instruments & bookings state initialized safely for SSR
   const [instruments, setInstruments] = useState<Instrument[]>(INITIAL_INSTRUMENTS);
   const [bookings, setBookings] = useState<Booking[]>(() => getInitialBookings(getTomorrowDateStr(new Date())));
+  const [incidentTickets, setIncidentTickets] = useState<IncidentTicket[]>(SEED_INCIDENTS);
+  const [cooldownEmails, setCooldownEmails] = useState<string[]>([]);
 
   // UI Drawer / Modal states
   const [selectedInstrument, setSelectedInstrument] = useState<Instrument | null>(null);
@@ -81,7 +116,9 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         // Ensure imageUrl always uses the local downloaded image paths
         const updated = parsed.map((item) => {
           const fresh = INITIAL_INSTRUMENTS.find((i) => i.sNo === item.sNo);
-          return fresh ? { ...item, imageUrl: fresh.imageUrl } : item;
+          return fresh
+            ? { ...item, imageUrl: fresh.imageUrl, calibrationDueDate: item.calibrationDueDate || fresh.calibrationDueDate || '2026-12-31' }
+            : item;
         });
         setInstruments(updated);
       }
@@ -89,6 +126,16 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const storedBookings = localStorage.getItem(STORAGE_KEY_BOOKINGS);
       if (storedBookings) {
         setBookings(JSON.parse(storedBookings));
+      }
+
+      const storedIncidents = localStorage.getItem(STORAGE_KEY_INCIDENTS);
+      if (storedIncidents) {
+        setIncidentTickets(JSON.parse(storedIncidents));
+      }
+
+      const storedCooldowns = localStorage.getItem(STORAGE_KEY_COOLDOWNS);
+      if (storedCooldowns) {
+        setCooldownEmails(JSON.parse(storedCooldowns));
       }
     } catch (e) {
       console.error('Failed to load from localStorage', e);
@@ -138,6 +185,15 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (!isClientLoaded) return;
     try {
+      localStorage.setItem(STORAGE_KEY_INCIDENTS, JSON.stringify(incidentTickets));
+    } catch (e) {
+      console.error('Error saving incident tickets', e);
+    }
+  }, [incidentTickets, isClientLoaded]);
+
+  useEffect(() => {
+    if (!isClientLoaded) return;
+    try {
       localStorage.setItem(STORAGE_KEY_CUSTOM_DATE, String(virtualDaysOffset));
     } catch (e) {
       console.error('Error saving virtual date', e);
@@ -182,8 +238,33 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const isUserInCooldown = (email: string): boolean => {
+    return cooldownEmails.includes(email.trim().toLowerCase());
+  };
+
+  const setCooldownForEmail = (email: string, active: boolean) => {
+    const clean = email.trim().toLowerCase();
+    setCooldownEmails((prev) => {
+      const next = active
+        ? Array.from(new Set([...prev, clean]))
+        : prev.filter((e) => e !== clean);
+      try {
+        localStorage.setItem(STORAGE_KEY_COOLDOWNS, JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
+  };
+
   // Strict Booking creation with comprehensive business rules
   const createBooking = (bookingData: Omit<Booking, 'id' | 'bookingRef' | 'createdAt'>): { success: boolean; error?: string; booking?: Booking } => {
+    // 0. Cooldown check
+    if (isUserInCooldown(bookingData.contactEmail)) {
+      return {
+        success: false,
+        error: 'SOP Policy Lock: Your scholar credentials are on an administrative cooldown due to an unresolved check-out incident. Please consult the Facility Superintendent.',
+      };
+    }
+
     // 1. Strict Day-Prior Rule: Date MUST equal Tomorrow
     if (!isStrictlyTomorrow(bookingData.bookingDate, currentDate)) {
       return {
@@ -242,11 +323,104 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       id: `booking-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
       bookingRef: generateBookingReference(bookingData.instrumentId, bookingData.slotId),
       createdAt: new Date().toISOString(),
+      checkOutStatus: 'Reserved',
     };
 
     setBookings((prev) => [newBooking, ...prev]);
     setActiveBookingPass(newBooking);
     return { success: true, booking: newBooking };
+  };
+
+  // Complete session check-out
+  const completeCheckOut = (
+    bookingId: string,
+    outcome: 'Clean & Ready' | 'Hardware Issue Flagged',
+    runNotes: string,
+    incidentNotes?: string
+  ): { success: boolean; error?: string } => {
+    let affectedBooking: Booking | undefined;
+    setBookings((prev) =>
+      prev.map((b) => {
+        if (b.id === bookingId) {
+          affectedBooking = b;
+          return {
+            ...b,
+            checkOutStatus: outcome === 'Hardware Issue Flagged' ? 'Incident' : 'Completed',
+            checkOutOutcome: outcome,
+            runNotes,
+            incidentNotes: outcome === 'Hardware Issue Flagged' ? incidentNotes : undefined,
+            checkedOutAt: new Date().toISOString(),
+          };
+        }
+        return b;
+      })
+    );
+
+    // If hardware issue flagged, create incident ticket for Admin
+    if (outcome === 'Hardware Issue Flagged' && affectedBooking) {
+      const newTicket: IncidentTicket = {
+        id: `inc-${Date.now()}`,
+        bookingId: affectedBooking.id,
+        bookingRef: affectedBooking.bookingRef,
+        instrumentId: affectedBooking.instrumentId,
+        instrumentName: affectedBooking.instrumentName,
+        scholarName: affectedBooking.researcherName,
+        scholarEmail: affectedBooking.contactEmail,
+        scholarId: affectedBooking.scholarId,
+        department: affectedBooking.department,
+        dateLogged: new Date().toISOString().split('T')[0],
+        incidentNotes: incidentNotes || 'Hardware malfunction or abnormal behavior reported.',
+        status: 'Open',
+      };
+      setIncidentTickets((prev) => [newTicket, ...prev]);
+    }
+
+    return { success: true };
+  };
+
+  // Mark reservation as No-Show (Admin)
+  const markBookingNoShow = (bookingId: string) => {
+    setBookings((prev) =>
+      prev.map((b) => {
+        if (b.id === bookingId) {
+          return {
+            ...b,
+            checkOutStatus: 'No-Show',
+            runNotes: 'Scholar failed to appear for reserved allocation window without prior notice.',
+          };
+        }
+        return b;
+      })
+    );
+  };
+
+  // Resolve incident ticket (Admin)
+  const resolveIncidentTicket = (ticketId: string, notes: string) => {
+    setIncidentTickets((prev) =>
+      prev.map((t) => {
+        if (t.id === ticketId) {
+          return {
+            ...t,
+            status: 'Resolved',
+            resolutionNotes: notes,
+            resolvedAt: new Date().toISOString(),
+          };
+        }
+        return t;
+      })
+    );
+  };
+
+  // Update calibration due date
+  const updateInstrumentCalibration = (sNo: number, dueDate: string) => {
+    setInstruments((prev) =>
+      prev.map((i) => {
+        if (i.sNo === sNo) {
+          return { ...i, calibrationDueDate: dueDate };
+        }
+        return i;
+      })
+    );
   };
 
   // Cancel booking
@@ -281,12 +455,16 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     try {
       localStorage.removeItem(STORAGE_KEY_INSTRUMENTS);
       localStorage.removeItem(STORAGE_KEY_BOOKINGS);
+      localStorage.removeItem(STORAGE_KEY_INCIDENTS);
       localStorage.removeItem(STORAGE_KEY_CUSTOM_DATE);
+      localStorage.removeItem(STORAGE_KEY_COOLDOWNS);
     } catch (e) {
       console.error(e);
     }
     setInstruments(INITIAL_INSTRUMENTS);
     setBookings(getInitialBookings(getTomorrowDateStr(new Date())));
+    setIncidentTickets(SEED_INCIDENTS);
+    setCooldownEmails([]);
     setVirtualDaysOffset(0);
   };
 
@@ -303,6 +481,7 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       value={{
         instruments,
         bookings,
+        incidentTickets,
         currentDate,
         todayStr,
         tomorrowStr,
@@ -317,8 +496,14 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createBooking,
         cancelBooking,
         toggleCondition,
+        updateInstrumentCalibration,
         resetDemoData,
         getInstrumentSlotsTomorrow,
+        completeCheckOut,
+        markBookingNoShow,
+        resolveIncidentTicket,
+        isUserInCooldown,
+        setCooldownForEmail,
         setVirtualDateOffset,
         resetVirtualDate,
         virtualDaysOffset,

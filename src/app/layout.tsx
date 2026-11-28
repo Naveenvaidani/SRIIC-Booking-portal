@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import DevIndicatorSuppression from '../components/DevIndicatorSuppression';
 
 export const metadata: Metadata = {
   title: 'SRIIF — Core Laboratory Instrument Tracking & Slot Booking Portal',
@@ -38,6 +39,7 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-[#ffffff] text-[#171e19] font-satoshi antialiased selection:bg-[#ffe17c] selection:text-[#171e19] overflow-x-hidden">
+        <DevIndicatorSuppression />
         {children}
       </body>
     </html>

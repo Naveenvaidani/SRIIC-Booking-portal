@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useLab } from '../context/LabContext';
-import { Instrument, InstrumentCondition, Booking } from '../types';
+import { useAuth } from '../context/AuthContext';
+import { Instrument, InstrumentCondition, Booking, IncidentTicket } from '../types';
 import {
   Settings,
   Wrench,
@@ -26,6 +27,13 @@ import {
   ExternalLink,
   Trash2,
   Lock,
+  FileText,
+  AlertOctagon,
+  CalendarDays,
+  Download,
+  Users,
+  Eye,
+  CheckCircle,
 } from 'lucide-react';
 import {
   getCustomWorkerUrl,
@@ -35,35 +43,13 @@ import {
   EmailDispatchResult,
 } from '../services/emailService';
 import { EmailPreviewModal } from './EmailPreviewModal';
-
-const STORAGE_KEY_ADMIN_AUTH = 'sriif_admin_session_v1';
-
-// Official Google G Icon
-const GoogleGIcon = () => (
-  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-    <path
-      fill="#4285F4"
-      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-    />
-    <path
-      fill="#34A853"
-      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-    />
-    <path
-      fill="#FBBC05"
-      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-    />
-    <path
-      fill="#EA4335"
-      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-    />
-  </svg>
-);
+import ArchivalLedgerGenerator from './ArchivalLedgerGenerator';
 
 export const AdminPortal: React.FC = () => {
   const {
     instruments,
     toggleCondition,
+    updateInstrumentCalibration,
     resetDemoData,
     setVirtualDateOffset,
     resetVirtualDate,
@@ -73,22 +59,36 @@ export const AdminPortal: React.FC = () => {
     tomorrowStr,
     bookings,
     cancelBooking,
+    incidentTickets,
+    resolveIncidentTicket,
+    markBookingNoShow,
+    isUserInCooldown,
+    setCooldownForEmail,
   } = useLab();
 
-  // Authentication State
-  const [adminUser, setAdminUser] = useState<string | null>(null);
-  const [authInputEmail, setAuthInputEmail] = useState('');
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [isAuthenticating, setIsAuthenticating] = useState(false);
+  const { user, isAuthenticated, logout, switchAccount, seedAccounts, openAuthModal } = useAuth();
 
-  // Active Admin Tab: 'instruments' | 'timewarp' | 'bookings' | 'smtp'
-  const [activeTab, setActiveTab] = useState<'instruments' | 'timewarp' | 'bookings' | 'smtp'>('instruments');
+  // Active Admin Tab:
+  // 'instruments' | 'incidents' | 'bookings' | 'timewarp' | 'archival' | 'smtp' | 'registry'
+  const [activeTab, setActiveTab] = useState<
+    'instruments' | 'incidents' | 'bookings' | 'timewarp' | 'archival' | 'smtp' | 'registry'
+  >('instruments');
 
-  // Condition Override State
+  // Condition Override Modal State
   const [editingInstrument, setEditingInstrument] = useState<Instrument | null>(null);
   const [maintenanceDateInput, setMaintenanceDateInput] = useState('');
   const [maintenanceReasonInput, setMaintenanceReasonInput] = useState('');
+  const [calibrationDueDateInput, setCalibrationDueDateInput] = useState('');
   const [filterSearch, setFilterSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Working' | 'Not Working'>('ALL');
+
+  // Incident Resolution Modal State
+  const [resolvingTicket, setResolvingTicket] = useState<IncidentTicket | null>(null);
+  const [resolutionNotesInput, setResolutionNotesInput] = useState('');
+
+  // Cooldown Manage State
+  const [cooldownTargetEmail, setCooldownTargetEmail] = useState('');
+  const [cooldownSuccessMsg, setCooldownSuccessMsg] = useState<string | null>(null);
 
   // SMTP Settings & Test Mail State
   const [workerUrlInput, setWorkerUrlInput] = useState('');
@@ -99,13 +99,9 @@ export const AdminPortal: React.FC = () => {
   const [emailLogs, setEmailLogs] = useState<EmailDispatchResult[]>([]);
   const [previewBooking, setPreviewBooking] = useState<Booking | null>(null);
 
-  // Restore session
+  // Restore worker url & logs
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(STORAGE_KEY_ADMIN_AUTH);
-      if (stored) {
-        setAdminUser(stored);
-      }
       setWorkerUrlInput(getCustomWorkerUrl());
       setEmailLogs(getEmailDeliveryLogs());
     } catch (e) {
@@ -113,91 +109,88 @@ export const AdminPortal: React.FC = () => {
     }
   }, []);
 
-  // Validate Gmail / Academic domain
-  const validateGmailOrAcademic = (email: string): boolean => {
-    const trimmed = email.trim().toLowerCase();
-    const isEmailValid = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(trimmed);
-    if (!isEmailValid) return false;
+  const isAdmin = isAuthenticated && user?.role === 'admin';
 
-    return (
-      trimmed.endsWith('@gmail.com') ||
-      trimmed.endsWith('@googlemail.com') ||
-      trimmed.includes('.ac.in') ||
-      trimmed.includes('.edu') ||
-      trimmed.includes('sriif') ||
-      trimmed.includes('sriher')
+  // Maintenance handlers
+  const openMaintenanceModal = (inst: Instrument) => {
+    setEditingInstrument(inst);
+    setMaintenanceDateInput(inst.maintenanceDate || new Date().toLocaleDateString('en-GB'));
+    setMaintenanceReasonInput(
+      inst.maintenanceReason || 'Scheduled calibration and preventative maintenance.'
     );
+    setCalibrationDueDateInput(inst.calibrationDueDate || '2026-12-31');
   };
 
-  const handleGoogleSignIn = (targetEmail?: string) => {
-    setAuthError(null);
-    setIsAuthenticating(true);
+  const handleSaveCondition = () => {
+    if (!editingInstrument) return;
+    const newCondition: InstrumentCondition =
+      editingInstrument.condition === 'Working' ? 'Not Working' : 'Working';
 
-    const emailToUse = targetEmail || authInputEmail.trim();
-
-    if (!emailToUse) {
-      setAuthError('Please enter a valid Gmail address or click Continue with Google.');
-      setIsAuthenticating(false);
-      return;
+    toggleCondition(
+      editingInstrument.sNo,
+      newCondition,
+      maintenanceDateInput,
+      maintenanceReasonInput
+    );
+    if (calibrationDueDateInput) {
+      updateInstrumentCalibration(editingInstrument.sNo, calibrationDueDateInput);
     }
-
-    if (!validateGmailOrAcademic(emailToUse)) {
-      setAuthError('Access restricted: Only authorized @gmail.com or institutional academic accounts are permitted.');
-      setIsAuthenticating(false);
-      return;
-    }
-
-    // Simulate verified Google OAuth token verification
-    setTimeout(() => {
-      setAdminUser(emailToUse);
-      try {
-        localStorage.setItem(STORAGE_KEY_ADMIN_AUTH, emailToUse);
-      } catch (e) {
-        // ignore
-      }
-      setIsAuthenticating(false);
-    }, 400);
+    setEditingInstrument(null);
   };
 
-  const handleSignOut = () => {
-    setAdminUser(null);
-    try {
-      localStorage.removeItem(STORAGE_KEY_ADMIN_AUTH);
-    } catch (e) {
-      // ignore
+  const handleQuickToggle = (inst: Instrument) => {
+    if (inst.condition === 'Working') {
+      openMaintenanceModal(inst);
+    } else {
+      toggleCondition(inst.sNo, 'Working');
     }
   };
 
+  const handleResolveSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resolvingTicket) return;
+    resolveIncidentTicket(resolvingTicket.id, resolutionNotesInput.trim() || 'Inspected and certified operational by Directorate engineer.');
+    setResolvingTicket(null);
+    setResolutionNotesInput('');
+  };
+
+  const handleToggleCooldown = (email: string) => {
+    const currentlyInCooldown = isUserInCooldown(email);
+    setCooldownForEmail(email, !currentlyInCooldown);
+    setCooldownSuccessMsg(
+      !currentlyInCooldown
+        ? `7-Day Administrative Cooldown Applied to ${email}.`
+        : `Cooldown Lifted for ${email}. Requisition privileges restored.`
+    );
+    setTimeout(() => setCooldownSuccessMsg(null), 3000);
+  };
+
+  // SMTP Settings
   const handleSaveWorkerUrl = () => {
-    setCustomWorkerUrl(workerUrlInput);
+    setCustomWorkerUrl(workerUrlInput.trim());
     setWorkerUrlSaved(true);
-    setTimeout(() => setWorkerUrlSaved(false), 2000);
+    setTimeout(() => setWorkerUrlSaved(false), 2500);
   };
 
-  const handleSendTestMail = async () => {
-    if (!testRecipientEmail || !validateGmailOrAcademic(testRecipientEmail)) {
-      setTestMailStatus('Please enter a valid recipient Gmail address (@gmail.com).');
-      return;
-    }
-
+  const handleSendTestEmail = async () => {
+    const target = testRecipientEmail.trim() || user?.email || 'admin.superintendent@gmail.com';
     setIsSendingTest(true);
-    setTestMailStatus('Dispatching sample Form 404 pass via SMTP...');
+    setTestMailStatus(null);
 
-    // Generate test sample booking
     const sampleBooking: Booking = {
-      id: 'test-disp-' + Date.now(),
-      bookingRef: 'SRIIF-TEST-' + Math.floor(1000 + Math.random() * 9000),
-      instrumentId: 1,
-      instrumentName: 'Freezer 5°C (Celfrost Sample)',
-      productCode: 'SRIIF-DEMO-01',
+      id: 'test-admin-' + Date.now(),
+      bookingRef: 'SRIIF-TEST-ADMIN',
+      instrumentId: 3,
+      instrumentName: 'Nano Spectrophotometer',
+      productCode: 'IMPLEN-ANALYTICAL',
       bookingDate: tomorrowStr,
       slotId: 'slot-1',
-      slotLabel: '09:00 - 11:00',
-      researcherName: 'Admin Test Dispatcher',
-      department: 'Central Facility Quality Division',
-      contactEmail: testRecipientEmail.trim(),
-      contactPhone: '+91 98765 43210',
-      experimentPurpose: 'SMTP Verification and HTML Email Dispatch Check',
+      slotLabel: '09:00 – 11:00',
+      researcherName: user?.name || 'Dr. K. Rajasekaran',
+      department: user?.department || 'Central Directorate',
+      contactEmail: target,
+      contactPhone: '+91 94440 12345',
+      experimentPurpose: 'SMTP Verification and Form 404 HTML Pass Dispatch Check',
       safetyAcknowledged: true,
       createdAt: new Date().toISOString(),
     };
@@ -213,155 +206,76 @@ export const AdminPortal: React.FC = () => {
     }
   };
 
-  // Maintenance handlers
-  const openMaintenanceModal = (inst: Instrument) => {
-    setEditingInstrument(inst);
-    setMaintenanceDateInput(inst.maintenanceDate || new Date().toLocaleDateString('en-GB'));
-    setMaintenanceReasonInput(
-      inst.maintenanceReason || 'Scheduled calibration and preventative maintenance.'
-    );
-  };
-
-  const handleSaveCondition = () => {
-    if (!editingInstrument) return;
-    const newCondition: InstrumentCondition =
-      editingInstrument.condition === 'Working' ? 'Not Working' : 'Working';
-
-    toggleCondition(
-      editingInstrument.sNo,
-      newCondition,
-      maintenanceDateInput,
-      maintenanceReasonInput
-    );
-    setEditingInstrument(null);
-  };
-
-  const handleQuickToggle = (inst: Instrument) => {
-    if (inst.condition === 'Working') {
-      openMaintenanceModal(inst);
-    } else {
-      toggleCondition(inst.sNo, 'Working');
+  const filtered = instruments.filter((i) => {
+    if (statusFilter !== 'ALL' && i.condition !== statusFilter) return false;
+    if (filterSearch.trim()) {
+      const q = filterSearch.toLowerCase().trim();
+      return (
+        i.name.toLowerCase().includes(q) ||
+        i.company.toLowerCase().includes(q) ||
+        i.productCode.toLowerCase().includes(q) ||
+        i.labLocation.toLowerCase().includes(q) ||
+        String(i.sNo).includes(q)
+      );
     }
-  };
+    return true;
+  });
 
-  const filtered = instruments.filter(
-    (i) =>
-      i.name.toLowerCase().includes(filterSearch.toLowerCase()) ||
-      i.company.toLowerCase().includes(filterSearch.toLowerCase()) ||
-      i.productCode.toLowerCase().includes(filterSearch.toLowerCase()) ||
-      String(i.sNo).includes(filterSearch)
-  );
+  const operationalCount = instruments.filter((i) => i.condition === 'Working').length;
+  const maintenanceCount = instruments.filter((i) => i.condition === 'Not Working').length;
 
   const tomorrowBookings = bookings.filter((b) => b.bookingDate === tomorrowStr);
+  const openIncidents = incidentTickets.filter((t) => t.status === 'Open');
 
   // -------------------------------------------------------------
-  // VIEW 1: ADMIN LOGIN SCREEN (IF NOT AUTHENTICATED)
+  // ACCESS GATE: IF NOT AUTHENTICATED AS FACILITY ADMIN
   // -------------------------------------------------------------
-  if (!adminUser) {
+  if (!isAdmin) {
     return (
       <div className="bg-white min-h-[75vh] font-satoshi max-w-4xl mx-auto px-4 py-8">
-        <div className="border border-[#171e19]/15 rounded-3xl p-6 sm:p-12 bg-[#f8f9fa] shadow-sm relative overflow-hidden">
-          {/* Subtle 40px grid background accent */}
-          <div className="absolute inset-0 bg-grid-pattern opacity-40 pointer-events-none" />
+        <div className="border border-[#171e19]/15 rounded-3xl p-6 sm:p-12 bg-[#f8f9fa] shadow-sm relative overflow-hidden text-center">
+          <div className="inline-flex items-center gap-2 border border-[#171e19]/15 bg-white px-3.5 py-1 rounded-full text-xs font-mono-code font-bold uppercase tracking-wider mb-4 shadow-xs">
+            <Lock className="w-3.5 h-3.5 text-[#BA2026]" />
+            <span>RESTRICTED DIRECTORATE ACCESS GATE</span>
+          </div>
 
-          <div className="relative z-10 max-w-md mx-auto text-center">
-            {/* Top Badge */}
-            <div className="inline-flex items-center gap-2 border border-[#171e19]/15 bg-white px-3.5 py-1 rounded-full text-xs font-mono-code font-bold uppercase tracking-wider mb-4 shadow-xs">
-              <Lock className="w-3.5 h-3.5 text-[#155A95]" />
-              <span>SUPERINTENDENT ACCESS GATE</span>
-            </div>
+          <h1 className="font-anton text-4xl sm:text-5xl uppercase tracking-tight text-[#171e19] leading-tight">
+            Superintendent Authorization Required<span className="text-[#ffe17c]">.</span>
+          </h1>
 
-            <h1 className="font-anton text-4xl sm:text-5xl uppercase tracking-tight text-[#171e19] leading-tight">
-              SRIIF Admin Portal<span className="text-[#ffe17c]">.</span>
-            </h1>
+          <p className="text-sm sm:text-base text-[#171e19]/70 mt-2 mb-8 font-satoshi max-w-xl mx-auto leading-relaxed">
+            This module contains executive administrative controls governing equipment operational states, post-session incident resolution, time-warp simulations, and institutional PDF audit reports.
+          </p>
 
-            <p className="text-sm text-[#171e19]/70 mt-2 mb-8 font-satoshi">
-              Secure authentication for Facility Directors, Chief Superintendents, and Biosafety Officers to manage instrument operational states and email notifications.
-            </p>
-
-            {/* Error Message */}
-            {authError && (
-              <div className="mb-5 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-satoshi text-left flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{authError}</span>
-              </div>
-            )}
-
-            {/* Google Sign In Button */}
-            <div className="space-y-4">
-              <button
-                onClick={() => handleGoogleSignIn('admin.superintendent@gmail.com')}
-                disabled={isAuthenticating}
-                className="w-full py-3.5 px-4 bg-white hover:bg-neutral-50 text-[#171e19] border-2 border-[#171e19] rounded-2xl font-anton text-sm uppercase tracking-wider flex items-center justify-center gap-3 transition-all shadow-xs hover:shadow-md"
-              >
-                <GoogleGIcon />
-                <span>{isAuthenticating ? 'Verifying with Google...' : 'Continue with Gmail'}</span>
-              </button>
-
-              <div className="relative flex py-2 items-center">
-                <div className="flex-grow border-t border-[#171e19]/15"></div>
-                <span className="flex-shrink mx-3 text-xs font-mono-code uppercase text-[#171e19]/50">
-                  Or Sign In with Authorized Email
+          <div className="max-w-md mx-auto space-y-3">
+            <div className="p-4 bg-white border border-[#171e19]/15 rounded-2xl text-left space-y-2 shadow-xs">
+              <div className="flex items-center justify-between">
+                <span className="font-mono-code text-[10px] font-bold uppercase tracking-wider text-[#171e19]/60">
+                  DESIGNATED CHIEF SUPERINTENDENT
                 </span>
-                <div className="flex-grow border-t border-[#171e19]/15"></div>
+                <span className="text-[9px] font-mono-code font-bold bg-[#BA2026]/10 text-[#BA2026] px-2 py-0.5 rounded-full border border-[#BA2026]/20">
+                  DIR-SRIIF-01
+                </span>
               </div>
-
-              {/* Email Form */}
-              <div className="text-left space-y-2">
-                <label className="block text-xs font-mono-code uppercase font-bold text-[#171e19]/70">
-                  Gmail / Academic Address:
-                </label>
-                <input
-                  type="email"
-                  value={authInputEmail}
-                  onChange={(e) => setAuthInputEmail(e.target.value)}
-                  placeholder="superintendent@gmail.com"
-                  className="w-full px-4 py-2.5 bg-white border border-[#171e19]/20 rounded-xl text-sm font-satoshi focus:outline-none focus:border-[#171e19]"
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleGoogleSignIn();
-                  }}
-                />
-                {authInputEmail.trim() && (
-                  <div className="text-[11px] font-mono-code">
-                    {validateGmailOrAcademic(authInputEmail) ? (
-                      <span className="text-[#1E7E53] font-bold">✓ Valid Gmail or institutional domain</span>
-                    ) : (
-                      <span className="text-amber-600">ⓘ Address must end with @gmail.com or authorized university domain</span>
-                    )}
-                  </div>
-                )}
+              <div className="font-anton text-lg uppercase text-[#171e19]">
+                Dr. K. Rajasekaran
               </div>
-
-              <button
-                onClick={() => handleGoogleSignIn()}
-                disabled={isAuthenticating}
-                className="w-full py-3 px-4 bg-[#171e19] hover:bg-[#ffe17c] hover:text-[#171e19] text-white rounded-xl font-anton text-xs uppercase tracking-wider transition-all shadow-xs"
-              >
-                Authorize Admin Access &rarr;
-              </button>
+              <div className="text-xs text-[#171e19]/70 font-satoshi">
+                Central Research Instrumentation Directorate • BioNEST Block Suite 201
+              </div>
+              <div className="text-[11px] font-mono-code text-[#171e19]/50">
+                admin.superintendent@gmail.com
+              </div>
             </div>
 
-            {/* Quick Demo Credentials */}
-            <div className="mt-8 pt-6 border-t border-[#171e19]/10 text-xs font-satoshi">
-              <span className="text-[#171e19]/50 block mb-2 font-mono-code uppercase text-[10px]">
-                One-Click Quick Authentication (Demo):
-              </span>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <button
-                  onClick={() => handleGoogleSignIn('admin.superintendent@gmail.com')}
-                  className="px-3 py-1.5 bg-white border border-[#171e19]/15 rounded-lg text-xs font-mono-code hover:bg-neutral-100 flex items-center gap-1.5"
-                >
-                  <GoogleGIcon />
-                  <span>admin.superintendent@gmail.com</span>
-                </button>
-                <button
-                  onClick={() => handleGoogleSignIn('safety.officer@sriif-research.ac.in')}
-                  className="px-3 py-1.5 bg-white border border-[#171e19]/15 rounded-lg text-xs font-mono-code hover:bg-neutral-100 flex items-center gap-1.5"
-                >
-                  <Shield className="w-3.5 h-3.5 text-[#155A95]" />
-                  <span>safety.officer@sriif-research.ac.in</span>
-                </button>
-              </div>
+            <div className="pt-2">
+              <button
+                onClick={() => openAuthModal('admin')}
+                className="w-full py-3.5 bg-[#171e19] text-[#ffe17c] hover:bg-neutral-800 rounded-xl font-anton text-sm uppercase tracking-wider transition-all shadow-xs cursor-pointer flex items-center justify-center gap-2"
+              >
+                <Shield className="w-4 h-4 text-[#ffe17c]" />
+                <span>Authenticate Directorate Credentials &rarr;</span>
+              </button>
             </div>
           </div>
         </div>
@@ -370,48 +284,56 @@ export const AdminPortal: React.FC = () => {
   }
 
   // -------------------------------------------------------------
-  // VIEW 2: AUTHENTICATED ADMIN DASHBOARD
+  // AUTHENTICATED CHIEF SUPERINTENDENT DIRECTORATE PORTAL
   // -------------------------------------------------------------
   return (
-    <div className="bg-white min-h-[75vh] font-satoshi max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      {/* Admin Session Header Bar */}
-      <div className="border-b border-[#171e19]/10 bg-white pb-6 pt-2">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#171e19] text-[#ffe17c] px-2.5 py-0.5 rounded-md">
-                SUPERINTENDENT SESSION ACTIVE
-              </span>
-              <div className="flex items-center gap-1.5 bg-[#f8f9fa] border border-[#171e19]/15 px-2.5 py-0.5 rounded-md text-xs font-mono-code text-[#171e19]">
-                <GoogleGIcon />
-                <span>{adminUser}</span>
-              </div>
+    <div className="bg-white min-h-[80vh] font-satoshi max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      {/* 1. Superintendent Verified Identity Card */}
+      <div className="border border-[#171e19]/15 rounded-3xl p-6 bg-[#f8f9fa] shadow-xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex items-start sm:items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-[#171e19] text-[#ffe17c] flex items-center justify-center font-anton text-2xl uppercase shrink-0 shadow-xs border border-[#ffe17c]/40">
+              {user.name[0]}
             </div>
 
-            <h2 className="font-anton text-3xl sm:text-5xl text-[#171e19] uppercase mt-2 tracking-tight">
-              Central Facility Administration
-            </h2>
-            <p className="text-sm text-[#171e19]/70 mt-1 font-satoshi">
-              Full control over apparatus availability, 24-hr advance policies, booking records, and SMTP mail dispatches.
-            </p>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap mb-1">
+                <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#BA2026] text-white px-2.5 py-0.5 rounded-md">
+                  SUPERINTENDENT ACCESS: ACTIVE
+                </span>
+                <span className="font-mono-code text-xs text-[#171e19] bg-white border border-[#171e19]/15 px-2.5 py-0.5 rounded-md font-semibold">
+                  EMP-ID: {user.scholarId || 'DIR-SRIIF-01'}
+                </span>
+                <span className="font-mono-code text-xs text-[#1E7E53] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-md font-semibold">
+                  {user.accessLevel || 'Level 5 Unrestricted'}
+                </span>
+              </div>
+
+              <h2 className="font-anton text-3xl sm:text-4xl uppercase tracking-tight text-[#171e19] leading-tight">
+                {user.name}
+              </h2>
+              <p className="text-xs sm:text-sm text-[#171e19]/70 font-satoshi">
+                {user.title || 'Facility Director'} &nbsp;•&nbsp; {user.department} &nbsp;•&nbsp; {user.officeLocation || 'Directorate Suite 201'}
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-2.5 self-start lg:self-auto flex-wrap">
             <button
               onClick={() => {
-                if (window.confirm('Reset all bookings and inventory conditions back to original factory demo state?')) {
+                if (window.confirm('Reset all bookings, incidents, and equipment conditions back to original factory demo state?')) {
                   resetDemoData();
                 }
               }}
-              className="px-3.5 py-2 text-xs font-anton uppercase tracking-wider bg-red-50 text-[#C83E3B] border border-[#C83E3B]/30 hover:bg-[#C83E3B] hover:text-white rounded-xl transition-all flex items-center gap-1.5 shadow-xs"
+              className="px-3.5 py-2 text-xs font-anton uppercase tracking-wider bg-red-50 text-[#C83E3B] border border-[#C83E3B]/30 hover:bg-[#C83E3B] hover:text-white rounded-xl transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset State</span>
             </button>
 
             <button
-              onClick={handleSignOut}
-              className="px-4 py-2 text-xs font-anton uppercase tracking-wider bg-[#171e19] text-white hover:bg-neutral-800 rounded-xl transition-all flex items-center gap-1.5 shadow-xs"
+              onClick={logout}
+              className="px-4 py-2 text-xs font-anton uppercase tracking-wider bg-[#171e19] text-white hover:bg-neutral-800 rounded-xl transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5 text-[#ffe17c]" />
               <span>Sign Out</span>
@@ -419,159 +341,211 @@ export const AdminPortal: React.FC = () => {
           </div>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="mt-6 flex border border-[#171e19]/15 rounded-xl bg-[#f8f9fa] p-1 overflow-x-auto">
-          <button
-            onClick={() => setActiveTab('instruments')}
-            className={`flex-1 py-2 px-3 text-xs font-anton uppercase tracking-wider rounded-lg transition-all text-center whitespace-nowrap ${
-              activeTab === 'instruments'
-                ? 'bg-[#171e19] text-[#ffe17c] shadow-xs'
-                : 'text-[#171e19]/70 hover:bg-neutral-200'
-            }`}
-          >
-            1. Equipment Overrides ({instruments.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('timewarp')}
-            className={`flex-1 py-2 px-3 text-xs font-anton uppercase tracking-wider rounded-lg transition-all text-center whitespace-nowrap ${
-              activeTab === 'timewarp'
-                ? 'bg-[#171e19] text-[#ffe17c] shadow-xs'
-                : 'text-[#171e19]/70 hover:bg-neutral-200'
-            }`}
-          >
-            2. Time-Warp Engine {virtualDaysOffset !== 0 && `(+${virtualDaysOffset}d)`}
-          </button>
-          <button
-            onClick={() => setActiveTab('bookings')}
-            className={`flex-1 py-2 px-3 text-xs font-anton uppercase tracking-wider rounded-lg transition-all text-center whitespace-nowrap ${
-              activeTab === 'bookings'
-                ? 'bg-[#171e19] text-[#ffe17c] shadow-xs'
-                : 'text-[#171e19]/70 hover:bg-neutral-200'
-            }`}
-          >
-            3. Tomorrow Bookings ({tomorrowBookings.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('smtp')}
-            className={`flex-1 py-2 px-3 text-xs font-anton uppercase tracking-wider rounded-lg transition-all text-center whitespace-nowrap ${
-              activeTab === 'smtp'
-                ? 'bg-[#171e19] text-[#ffe17c] shadow-xs'
-                : 'text-[#171e19]/70 hover:bg-neutral-200'
-            }`}
-          >
-            4. SMTP & Email Dispatch Logs
-          </button>
+        {/* Cooldown feedback banner */}
+        {cooldownSuccessMsg && (
+          <div className="mt-4 p-3 bg-emerald-50 border border-emerald-200 text-[#1E7E53] rounded-xl text-xs font-mono-code font-bold">
+            {cooldownSuccessMsg}
+          </div>
+        )}
+
+        {/* Navigation Tabs */}
+        <div className="mt-6 flex border border-[#171e19]/15 rounded-2xl bg-white p-1.5 overflow-x-auto gap-1">
+          {[
+            { id: 'instruments', label: `1. Fleet (${instruments.length})` },
+            { id: 'incidents', label: `2. Incidents (${openIncidents.length})` },
+            { id: 'bookings', label: `3. Bookings (${bookings.length})` },
+            { id: 'timewarp', label: `4. Time-Warp (${virtualDaysOffset !== 0 ? `+${virtualDaysOffset}d` : 'Real-Time'})` },
+            { id: 'archival', label: '5. Archival PDF' },
+            { id: 'smtp', label: '6. SMTP Gateway' },
+            { id: 'registry', label: '7. Roster' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`py-2 px-3 text-xs font-anton uppercase tracking-wider rounded-xl transition-all text-center whitespace-nowrap cursor-pointer ${
+                activeTab === tab.id
+                  ? 'bg-[#171e19] text-[#ffe17c] shadow-xs'
+                  : 'text-[#171e19]/70 hover:bg-neutral-100'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
 
       {/* ------------------------------------------------------------- */}
-      {/* TAB 1: EQUIPMENT OVERRIDES */}
+      {/* TAB 1: FLEET OPERATIONAL OVERRIDES & CALIBRATION TRACKER */}
       {/* ------------------------------------------------------------- */}
       {activeTab === 'instruments' && (
-        <div className="py-6 space-y-4">
+        <div className="py-2 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="font-anton text-xl sm:text-2xl uppercase text-[#171e19]">
-                Apparatus Operating Condition Overrides (30 Fleet)
+                Fleet Operations & Health Overrides ({filtered.length}/{instruments.length})
               </h3>
               <p className="text-xs text-[#171e19]/60 font-satoshi">
-                Toggle machinery between Operational Ready and Maintenance Hold to instantly update researcher booking availability.
+                Manage operational states, downtime records, and calibration dates in compact viewport view.
               </p>
             </div>
 
-            <div className="w-full sm:w-80 relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#171e19]/40">
-                <Search className="w-4 h-4" />
+            {/* Quick Status Filters & Search */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center bg-[#f8f9fa] border border-[#171e19]/15 rounded-xl p-1 text-[11px] font-mono-code font-bold">
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('ALL')}
+                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    statusFilter === 'ALL'
+                      ? 'bg-[#171e19] text-[#ffe17c] shadow-xs'
+                      : 'text-[#171e19]/60 hover:text-[#171e19]'
+                  }`}
+                >
+                  All ({instruments.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('Working')}
+                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    statusFilter === 'Working'
+                      ? 'bg-[#1E7E53] text-white shadow-xs'
+                      : 'text-[#1E7E53] hover:bg-emerald-50'
+                  }`}
+                >
+                  Operational ({operationalCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter('Not Working')}
+                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    statusFilter === 'Not Working'
+                      ? 'bg-[#C83E3B] text-white shadow-xs'
+                      : 'text-[#C83E3B] hover:bg-red-50'
+                  }`}
+                >
+                  Hold ({maintenanceCount})
+                </button>
               </div>
-              <input
-                type="text"
-                value={filterSearch}
-                onChange={(e) => setFilterSearch(e.target.value)}
-                placeholder="Filter apparatus by maker or name..."
-                className="w-full pl-9 pr-4 py-2 bg-[#f8f9fa] border border-[#171e19]/15 rounded-xl text-xs font-satoshi text-[#171e19] focus:outline-none focus:border-[#171e19]"
-              />
+
+              <div className="w-full sm:w-64 relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#171e19]/40">
+                  <Search className="w-3.5 h-3.5" />
+                </div>
+                <input
+                  type="text"
+                  value={filterSearch}
+                  onChange={(e) => setFilterSearch(e.target.value)}
+                  placeholder="Search apparatus..."
+                  className="w-full pl-8 pr-3 py-1.5 bg-[#f8f9fa] border border-[#171e19]/15 rounded-xl text-xs font-satoshi text-[#171e19] focus:outline-none focus:border-[#171e19]"
+                />
+              </div>
             </div>
           </div>
 
-          <div className="overflow-x-auto border border-[#171e19]/15 rounded-2xl bg-white shadow-xs">
+          {/* Viewport-Contained Scrollable Table with Sticky Header */}
+          <div className="max-h-[500px] overflow-y-auto border border-[#171e19]/15 rounded-2xl bg-white shadow-xs">
             <table className="w-full text-left border-collapse text-xs font-satoshi">
-              <thead>
-                <tr className="bg-[#f8f9fa] border-b border-[#171e19]/15 text-[11px] font-mono-code uppercase tracking-wider text-[#171e19]/80">
-                  <th className="py-3 px-3 text-center w-14">S.NO</th>
-                  <th className="py-3 px-4 min-w-[200px]">INSTRUMENT NAME</th>
-                  <th className="py-3 px-3 min-w-[130px]">MAKER</th>
-                  <th className="py-3 px-3 min-w-[110px] text-center">CODE</th>
-                  <th className="py-3 px-3 min-w-[150px]">CURRENT CONDITION</th>
-                  <th className="py-3 px-4 min-w-[220px]">MAINTENANCE LOG NOTES</th>
-                  <th className="py-3 px-3 min-w-[160px] text-center">OVERRIDE STATUS</th>
+              <thead className="sticky top-0 z-10 bg-[#f8f9fa] border-b border-[#171e19]/15 shadow-xs">
+                <tr className="text-[10px] font-mono-code uppercase tracking-wider text-[#171e19]/80">
+                  <th className="py-2.5 px-3 w-12 text-center">#</th>
+                  <th className="py-2.5 px-4 min-w-[200px]">Apparatus & Maker</th>
+                  <th className="py-2.5 px-3 min-w-[130px]">Status & PM</th>
+                  <th className="py-2.5 px-3 min-w-[180px]">Maintenance Log</th>
+                  <th className="py-2.5 px-3 min-w-[120px] text-right">Directorate Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#171e19]/10">
                 {filtered.map((inst) => {
                   const isWorking = inst.condition === 'Working';
+                  const isCalibDue = inst.calibrationDueDate && inst.calibrationDueDate < todayStr;
+
                   return (
                     <tr
                       key={inst.sNo}
                       className={`hover:bg-[#f8f9fa] transition-colors ${
-                        !isWorking ? 'bg-[#FDF1F0]/40' : ''
+                        !isWorking ? 'bg-red-50/20' : ''
                       }`}
                     >
-                      <td className="py-3 px-3 text-center font-mono-code font-bold text-[#171e19]/60">
-                        #{String(inst.sNo).padStart(2, '0')}
+                      <td className="py-2.5 px-3 text-center font-mono-code font-bold text-[#171e19]/60">
+                        {String(inst.sNo).padStart(2, '0')}
                       </td>
 
-                      <td className="py-3 px-4 font-satoshi font-bold text-sm text-[#171e19]">
-                        {inst.name}
-                      </td>
-
-                      <td className="py-3 px-3 text-[#171e19]/70">
-                        {inst.company}
-                      </td>
-
-                      <td className="py-3 px-3 text-center font-mono-code">
-                        {inst.productCode !== 'N/A' ? (
-                          <span className="font-bold bg-[#171e19] text-[#ffe17c] px-2 py-0.5 rounded text-[10px]">
-                            {inst.productCode}
+                      <td className="py-2.5 px-4">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-anton uppercase text-sm text-[#171e19] leading-tight">
+                            {inst.name}
                           </span>
-                        ) : (
-                          <span className="text-[#171e19]/40">N/A</span>
-                        )}
+                          {inst.productCode && inst.productCode !== 'N/A' && (
+                            <span className="font-mono-code text-[9px] font-bold bg-[#171e19] text-[#ffe17c] px-1.5 py-0.5 rounded-xs">
+                              {inst.productCode}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-[#171e19]/60 font-satoshi mt-0.5">
+                          <span className="font-semibold text-[#171e19]/80">{inst.company}</span>
+                          &nbsp;•&nbsp;
+                          <span>{inst.labLocation}</span>
+                        </div>
                       </td>
 
-                      <td className="py-3 px-3">
+                      <td className="py-2.5 px-3">
                         {isWorking ? (
-                          <span className="inline-flex items-center gap-1.5 text-[#1E7E53] font-mono-code font-bold uppercase text-[11px] bg-[#EAF5EE] px-2.5 py-1 rounded-md">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Working
+                          <span className="inline-flex items-center gap-1 text-[#1E7E53] font-mono-code font-bold uppercase text-[9px] bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                            <CheckCircle2 className="w-3 h-3" /> Operational
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-[#C83E3B] font-mono-code font-bold uppercase text-[11px] bg-[#FDF1F0] px-2.5 py-1 rounded-md">
-                            <AlertTriangle className="w-3.5 h-3.5" /> Not Working
+                          <span className="inline-flex items-center gap-1 text-[#C83E3B] font-mono-code font-bold uppercase text-[9px] bg-red-50 border border-red-200 px-2 py-0.5 rounded-md">
+                            <AlertTriangle className="w-3 h-3" /> Maintenance Hold
                           </span>
                         )}
+                        <div className="text-[10px] font-mono-code mt-1 text-[#171e19]/60">
+                          {isCalibDue ? (
+                            <span className="text-amber-700 font-bold bg-amber-50 border border-amber-200 px-1 py-0.5 rounded text-[9px]">
+                              Due: {inst.calibrationDueDate}
+                            </span>
+                          ) : (
+                            <span>Due: {inst.calibrationDueDate || '2026-12-31'}</span>
+                          )}
+                        </div>
                       </td>
 
-                      <td className="py-3 px-4 text-[11px] text-[#171e19]/70">
+                      <td className="py-2.5 px-3">
                         {inst.maintenanceDate ? (
-                          <div>
-                            <span className="font-mono-code font-bold text-[#C83E3B]">Since: {inst.maintenanceDate}</span>
-                            <span className="block italic truncate text-neutral-500">{inst.maintenanceReason}</span>
+                          <div className="max-w-xs">
+                            <span className="font-mono-code font-bold text-[#C83E3B] text-[10px] block">
+                              Down Since: {inst.maintenanceDate}
+                            </span>
+                            <span className="text-[11px] text-neutral-600 italic line-clamp-1" title={inst.maintenanceReason}>
+                              {inst.maintenanceReason}
+                            </span>
                           </div>
                         ) : (
-                          <span className="text-neutral-400 font-mono-code">Normal operation; zero faults.</span>
+                          <span className="text-neutral-400 font-mono-code text-[10px]">
+                            Operational; zero faults logged.
+                          </span>
                         )}
                       </td>
 
-                      <td className="py-3 px-3 text-center">
-                        <button
-                          onClick={() => handleQuickToggle(inst)}
-                          className={`w-full py-1.5 px-3 text-[11px] font-anton uppercase tracking-wider rounded-xl transition-all shadow-xs ${
-                            isWorking
-                              ? 'bg-[#FDF1F0] text-[#C83E3B] border border-[#C83E3B]/30 hover:bg-[#C83E3B] hover:text-white'
-                              : 'bg-[#EAF5EE] text-[#1E7E53] border border-[#1E7E53]/30 hover:bg-[#1E7E53] hover:text-white'
-                          }`}
-                        >
-                          {isWorking ? 'Mark Not Working' : 'Restore to Working'}
-                        </button>
+                      <td className="py-2.5 px-3 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => openMaintenanceModal(inst)}
+                            className="p-1.5 text-[#171e19]/60 hover:text-[#171e19] hover:bg-neutral-100 rounded-lg transition-colors cursor-pointer"
+                            title="Edit PM & Calibration"
+                          >
+                            <Settings className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleQuickToggle(inst)}
+                            className={`py-1 px-2.5 text-[10px] font-anton uppercase tracking-wider rounded-lg transition-all shadow-xs cursor-pointer ${
+                              isWorking
+                                ? 'bg-red-50 text-[#C83E3B] border border-[#C83E3B]/30 hover:bg-[#C83E3B] hover:text-white'
+                                : 'bg-emerald-50 text-[#1E7E53] border border-[#1E7E53]/30 hover:bg-[#1E7E53] hover:text-white'
+                            }`}
+                          >
+                            {isWorking ? 'Hold' : 'Restore'}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -583,11 +557,206 @@ export const AdminPortal: React.FC = () => {
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* TAB 2: TIME-WARP ENGINE */}
+      {/* TAB 2: POST-SESSION INCIDENT QUEUE & SCHOLAR GOVERNANCE */}
+      {/* ------------------------------------------------------------- */}
+      {activeTab === 'incidents' && (
+        <div className="py-2 space-y-6">
+          <div>
+            <h3 className="font-anton text-2xl uppercase text-[#171e19]">
+              Post-Session Hardware Incident Queue & Scholar Governance
+            </h3>
+            <p className="text-xs text-[#171e19]/60 font-satoshi">
+              Review scholar-declared hardware faults, resolve maintenance tickets, and enforce 7-day administrative cooldowns for SOP non-compliance.
+            </p>
+          </div>
+
+          {/* Incident Tickets */}
+          <div className="space-y-3">
+            <h4 className="font-anton text-lg uppercase text-[#171e19]">
+              Active Incident Tickets ({incidentTickets.length})
+            </h4>
+
+            {incidentTickets.length === 0 ? (
+              <div className="p-8 text-center bg-[#f8f9fa] border border-[#171e19]/15 rounded-2xl text-xs font-mono-code text-[#171e19]/60">
+                Zero open incident tickets. All analytical instruments running smoothly.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {incidentTickets.map((ticket) => {
+                  const isResolved = ticket.status === 'Resolved';
+                  const inCooldown = isUserInCooldown(ticket.scholarEmail);
+
+                  return (
+                    <div
+                      key={ticket.id}
+                      className="p-5 bg-[#f8f9fa] border border-[#171e19]/15 rounded-2xl flex flex-col justify-between shadow-xs"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-mono-code font-bold text-xs bg-white border border-[#171e19]/10 px-2.5 py-0.5 rounded-md">
+                            Ref: {ticket.bookingRef}
+                          </span>
+                          <span
+                            className={`font-mono-code text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+                              isResolved
+                                ? 'bg-emerald-50 border-emerald-200 text-[#1E7E53]'
+                                : 'bg-red-50 border-red-200 text-[#C83E3B]'
+                            }`}
+                          >
+                            {ticket.status}
+                          </span>
+                        </div>
+
+                        <h5 className="font-anton text-lg uppercase text-[#171e19]">
+                          {ticket.instrumentName}
+                        </h5>
+                        <div className="text-xs text-[#171e19]/70 font-satoshi mt-0.5">
+                          Reported by: <strong>{ticket.scholarName}</strong> ({ticket.department})
+                        </div>
+
+                        <div className="mt-3 p-3 bg-white border border-[#171e19]/10 rounded-xl text-xs font-satoshi text-red-800 bg-red-50/50">
+                          <strong>Fault Details:</strong> {ticket.incidentNotes}
+                        </div>
+
+                        {ticket.resolutionNotes && (
+                          <div className="mt-2 p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-satoshi">
+                            <strong>Superintendent Resolution:</strong> {ticket.resolutionNotes}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-[#171e19]/10 flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => handleToggleCooldown(ticket.scholarEmail)}
+                            className={`px-3 py-1.5 text-xs font-anton uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer ${
+                              inCooldown
+                                ? 'bg-emerald-50 text-[#1E7E53] border border-emerald-300'
+                                : 'bg-red-50 text-[#C83E3B] border border-red-300 hover:bg-[#C83E3B] hover:text-white'
+                            }`}
+                          >
+                            {inCooldown ? 'Lift Cooldown' : 'Apply 7-Day Hold'}
+                          </button>
+                        </div>
+
+                        {!isResolved && (
+                          <button
+                            onClick={() => setResolvingTicket(ticket)}
+                            className="px-3.5 py-1.5 bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] text-xs font-anton uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
+                          >
+                            Sign-Off & Resolve
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* TAB 3: MASTER BOOKINGS & SUPERINTENDENT REVOCATION ROSTER */}
+      {/* ------------------------------------------------------------- */}
+      {activeTab === 'bookings' && (
+        <div className="py-2 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="font-anton text-2xl uppercase text-[#171e19]">
+                Master Requisitions & Superintendent Revocation Roster ({bookings.length})
+              </h3>
+              <p className="text-xs text-[#171e19]/60 font-satoshi">
+                Full authority to audit, verify check-out statuses, mark no-shows, or revoke any slot allocation.
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto max-h-[500px] overflow-y-auto border border-[#171e19]/15 rounded-2xl bg-white shadow-xs">
+            <table className="w-full text-left border-collapse text-xs font-satoshi">
+              <thead className="sticky top-0 z-10 bg-[#f8f9fa] border-b border-[#171e19]/15 shadow-xs">
+                <tr className="bg-[#f8f9fa] text-[11px] font-mono-code uppercase tracking-wider text-[#171e19]/80">
+                  <th className="py-3 px-3">PASS REF</th>
+                  <th className="py-3 px-3">DATE & SLOT</th>
+                  <th className="py-3 px-3 min-w-[180px]">APPARATUS</th>
+                  <th className="py-3 px-3 min-w-[160px]">RESEARCH SCHOLAR</th>
+                  <th className="py-3 px-3 min-w-[140px]">DEPARTMENT</th>
+                  <th className="py-3 px-3 text-center">CHECK-OUT</th>
+                  <th className="py-3 px-3 text-center min-w-[120px]">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#171e19]/10">
+                {bookings.map((b) => (
+                  <tr key={b.id} className="hover:bg-[#f8f9fa] transition-colors">
+                    <td className="py-3 px-3 font-mono-code font-bold text-[#171e19]">
+                      {b.bookingRef}
+                    </td>
+                    <td className="py-3 px-3 font-mono-code">
+                      {b.bookingDate} <br />
+                      <span className="text-[10px] text-[#171e19]/60">{b.slotLabel}</span>
+                    </td>
+                    <td className="py-3 px-3 font-bold text-[#171e19]">
+                      {b.instrumentName}
+                    </td>
+                    <td className="py-3 px-3">
+                      <span className="font-medium text-[#171e19]">{b.researcherName}</span>
+                      <span className="block text-[10px] font-mono-code text-[#171e19]/60">{b.contactEmail}</span>
+                    </td>
+                    <td className="py-3 px-3 text-[#171e19]/80">
+                      {b.department}
+                    </td>
+                    <td className="py-3 px-3 text-center">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-mono-code font-bold uppercase border ${
+                          b.checkOutStatus === 'Incident'
+                            ? 'bg-red-50 border-red-200 text-[#C83E3B]'
+                            : b.checkOutStatus === 'Completed'
+                            ? 'bg-emerald-50 border-emerald-200 text-[#1E7E53]'
+                            : b.checkOutStatus === 'No-Show'
+                            ? 'bg-amber-50 border-amber-200 text-amber-700'
+                            : 'bg-neutral-100 border-neutral-200 text-neutral-600'
+                        }`}
+                      >
+                        {b.checkOutStatus || 'Reserved'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-center space-x-1 whitespace-nowrap">
+                      {b.checkOutStatus !== 'No-Show' && (
+                        <button
+                          onClick={() => markBookingNoShow(b.id)}
+                          className="px-2 py-1 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 rounded-lg text-[10px] font-mono-code uppercase cursor-pointer"
+                          title="Mark Scholar as No-Show"
+                        >
+                          No-Show
+                        </button>
+                      )}
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Directorate Revocation: Cancel reservation ${b.bookingRef} for ${b.instrumentName}?`)) {
+                            cancelBooking(b.id);
+                          }
+                        }}
+                        className="px-2 py-1 bg-red-50 text-[#C83E3B] border border-red-200 hover:bg-red-600 hover:text-white rounded-lg text-[10px] font-mono-code uppercase cursor-pointer"
+                        title="Revoke Slot"
+                      >
+                        Revoke
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* TAB 4: VIRTUAL TIME-WARP ENGINE */}
       {/* ------------------------------------------------------------- */}
       {activeTab === 'timewarp' && (
-        <div className="py-6 max-w-4xl space-y-6">
-          <div className="border border-[#ffe17c]/40 bg-[#171e19] text-white p-6 sm:p-8 rounded-2xl shadow-md">
+        <div className="py-2 max-w-4xl space-y-6">
+          <div className="border border-[#ffe17c]/40 bg-[#171e19] text-white p-6 sm:p-8 rounded-3xl shadow-md">
             <div className="flex items-center gap-2 mb-3">
               <Clock className="w-5 h-5 text-[#ffe17c]" />
               <span className="font-anton text-sm uppercase tracking-wider text-[#ffe17c]">
@@ -596,39 +765,46 @@ export const AdminPortal: React.FC = () => {
             </div>
 
             <p className="text-sm text-[#b7c6c2] leading-relaxed font-satoshi mb-6">
-              Because the SRIIF portal strictly enforces that bookings can ONLY be made for <strong>Tomorrow</strong>, this time-warp engine allows facility superintendents to simulate advancing time to verify that past bookings expire automatically and new slots unlock properly.
+              Because the SRIIF portal strictly enforces that bookings can ONLY be made for <strong>Tomorrow ({tomorrowFormatted})</strong>, this time-warp engine allows facility superintendents to advance time forward to verify that past bookings expire automatically and new slots unlock properly.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white/10 p-4 rounded-xl border border-white/15 mb-6 text-xs font-mono-code">
-              <div>
-                <span className="text-[#b7c6c2] block uppercase text-[10px]">Simulated Current Date:</span>
-                <span className="text-lg font-bold text-white mt-1 block">{todayStr}</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono-code mb-6">
+              <div className="bg-white/10 p-4 rounded-xl border border-white/10">
+                <span className="text-neutral-400 block mb-1">Simulated Current Date:</span>
+                <span className="text-xl font-anton text-[#ffe17c]">{todayStr}</span>
+                <span className="text-neutral-400 block text-[11px] mt-1">
+                  Virtual offset: +{virtualDaysOffset} day(s)
+                </span>
               </div>
-              <div>
-                <span className="text-[#ffe17c] block uppercase text-[10px]">Active Booking Target Window:</span>
-                <span className="text-lg font-bold text-[#ffe17c] mt-1 block">{tomorrowFormatted}</span>
+              <div className="bg-white/10 p-4 rounded-xl border border-white/10">
+                <span className="text-neutral-400 block mb-1">Active Booking Horizon:</span>
+                <span className="text-xl font-anton text-white">{tomorrowFormatted}</span>
+                <span className="text-neutral-400 block text-[11px] mt-1">
+                  Strict Day-Prior Atomic Window
+                </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex flex-wrap gap-3">
               <button
                 onClick={() => setVirtualDateOffset(virtualDaysOffset + 1)}
-                className="px-4 py-2.5 bg-white/10 hover:bg-[#ffe17c] hover:text-[#171e19] text-white border border-white/20 text-xs font-anton uppercase tracking-wider rounded-xl transition-all"
+                className="px-5 py-2.5 bg-[#ffe17c] text-[#171e19] hover:bg-[#fad866] font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
               >
-                +1 Day Forward
+                Advance +1 Day
               </button>
               <button
                 onClick={() => setVirtualDateOffset(virtualDaysOffset + 7)}
-                className="px-4 py-2.5 bg-white/10 hover:bg-[#ffe17c] hover:text-[#171e19] text-white border border-white/20 text-xs font-anton uppercase tracking-wider rounded-xl transition-all"
+                className="px-5 py-2.5 bg-white text-[#171e19] hover:bg-neutral-100 font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
               >
-                +1 Week Forward
+                Advance +1 Week
               </button>
               {virtualDaysOffset !== 0 && (
                 <button
-                  onClick={resetVirtualDate}
-                  className="px-4 py-2.5 bg-[#ffe17c] text-[#171e19] font-anton text-xs uppercase tracking-wider rounded-xl hover:bg-[#fad866] transition-all"
+                  onClick={() => resetVirtualDate()}
+                  className="px-5 py-2.5 bg-red-600 text-white hover:bg-red-700 font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer flex items-center gap-2"
                 >
-                  Reset Clock to Real Time
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset to Real Time</span>
                 </button>
               )}
             </div>
@@ -637,288 +813,323 @@ export const AdminPortal: React.FC = () => {
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* TAB 3: TOMORROW BOOKINGS */}
+      {/* TAB 5: ARCHIVAL USAGE LEDGER PDF GENERATOR */}
       {/* ------------------------------------------------------------- */}
-      {activeTab === 'bookings' && (
-        <div className="py-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-anton text-xl sm:text-2xl uppercase text-[#171e19]">
-                Upcoming Next-Day Reservations ({tomorrowFormatted})
-              </h3>
-              <p className="text-xs text-[#171e19]/60 font-satoshi">
-                Superintendent oversight: Cancel invalid reservations or preview researcher allocation slips.
-              </p>
-            </div>
-          </div>
-
-          {tomorrowBookings.length === 0 ? (
-            <div className="p-8 text-center bg-[#f8f9fa] border border-[#171e19]/15 rounded-2xl">
-              <span className="font-anton text-lg uppercase text-[#171e19]/60">
-                No bookings registered for tomorrow yet.
-              </span>
-            </div>
-          ) : (
-            <div className="overflow-x-auto border border-[#171e19]/15 rounded-2xl bg-white shadow-xs">
-              <table className="w-full text-left border-collapse text-xs font-satoshi">
-                <thead>
-                  <tr className="bg-[#f8f9fa] border-b border-[#171e19]/15 text-[11px] font-mono-code uppercase tracking-wider text-[#171e19]/80">
-                    <th className="py-3 px-4">REF</th>
-                    <th className="py-3 px-4">SLOT</th>
-                    <th className="py-3 px-4">INSTRUMENT</th>
-                    <th className="py-3 px-4">RESEARCHER</th>
-                    <th className="py-3 px-4">EMAIL</th>
-                    <th className="py-3 px-4 text-center">PASS / ACTIONS</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#171e19]/10">
-                  {tomorrowBookings.map((b) => (
-                    <tr key={b.id} className="hover:bg-[#f8f9fa] transition-colors">
-                      <td className="py-3 px-4 font-mono-code font-bold text-[#155A95]">
-                        {b.bookingRef}
-                      </td>
-                      <td className="py-3 px-4 font-mono-code font-bold text-[#171e19]">
-                        {b.slotLabel}
-                      </td>
-                      <td className="py-3 px-4 font-satoshi font-bold text-sm text-[#171e19]">
-                        {b.instrumentName}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="font-bold text-[#171e19]">{b.researcherName}</span>
-                        <span className="block text-[11px] text-[#171e19]/60">{b.department}</span>
-                      </td>
-                      <td className="py-3 px-4 font-mono-code text-[11px] text-[#171e19]/70">
-                        {b.contactEmail}
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => setPreviewBooking(b)}
-                            className="px-2.5 py-1 bg-white border border-[#171e19]/20 hover:bg-neutral-100 rounded-lg text-[11px] font-anton uppercase text-[#171e19] flex items-center gap-1"
-                          >
-                            <Mail className="w-3.5 h-3.5 text-[#155A95]" />
-                            <span>HTML Mail</span>
-                          </button>
-                          <button
-                            onClick={() => {
-                              if (window.confirm(`Revoke booking ${b.bookingRef} for ${b.researcherName}?`)) {
-                                cancelBooking(b.id);
-                              }
-                            }}
-                            className="p-1 text-neutral-400 hover:text-red-600 rounded-lg"
-                            title="Cancel Reservation"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+      {activeTab === 'archival' && (
+        <div className="py-2">
+          <ArchivalLedgerGenerator />
         </div>
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* TAB 4: SMTP SETTINGS & DISPATCH LOGS */}
+      {/* TAB 6: SMTP & CLOUDFLARE WORKER GATEWAY */}
       {/* ------------------------------------------------------------- */}
       {activeTab === 'smtp' && (
-        <div className="py-6 space-y-6 max-w-4xl">
-          {/* Cloudflare Worker Webhook Configuration */}
-          <div className="border border-[#171e19]/15 rounded-2xl p-6 bg-[#f8f9fa]">
-            <div className="flex items-center gap-2 mb-2">
-              <Mail className="w-4 h-4 text-[#155A95]" />
-              <h3 className="font-anton text-xl uppercase text-[#171e19]">
-                Cloudflare Worker & SMTP Dispatch Endpoint
+        <div className="py-2 max-w-4xl space-y-6">
+          <div className="border border-[#171e19]/15 rounded-3xl p-6 bg-[#f8f9fa] space-y-5">
+            <div>
+              <h3 className="font-anton text-2xl uppercase text-[#171e19]">
+                Cloudflare Worker SMTP Dispatch Gateway
               </h3>
+              <p className="text-xs text-[#171e19]/70 font-satoshi mt-1">
+                Configure your Cloudflare Worker URL to dispatch official Form 404 HTML reservation passes to scholar Gmail addresses.
+              </p>
             </div>
-            <p className="text-xs text-[#171e19]/70 leading-relaxed font-satoshi mb-4">
-              Enter your deployed <strong>Cloudflare Worker URL</strong> or Cloudflare Pages Function endpoint. The worker securely stores your Gmail SMTP credentials as encrypted environment variables and dispatches confirmation emails.
-            </p>
 
-            <div className="space-y-3">
+            <div className="space-y-2">
+              <label className="block text-xs font-mono-code uppercase font-bold text-[#171e19]/80">
+                Custom Worker Webhook Endpoint:
+              </label>
               <div className="flex gap-2">
                 <input
-                  type="text"
+                  type="url"
                   value={workerUrlInput}
                   onChange={(e) => setWorkerUrlInput(e.target.value)}
-                  placeholder="https://sriif-mailer.your-subdomain.workers.dev/api/send-confirmation"
-                  className="flex-1 px-4 py-2.5 bg-white border border-[#171e19]/20 rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#171e19]"
+                  placeholder="https://sriif-booking-emailer.<your-subdomain>.workers.dev"
+                  className="flex-1 px-4 py-2 bg-white border border-[#171e19]/20 rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#171e19]"
                 />
                 <button
                   onClick={handleSaveWorkerUrl}
-                  className="px-5 py-2.5 bg-[#171e19] hover:bg-[#ffe17c] hover:text-[#171e19] text-white text-xs font-anton uppercase tracking-wider rounded-xl transition-all shadow-xs"
+                  className="px-5 py-2 bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs"
                 >
-                  {workerUrlSaved ? 'Saved!' : 'Save Endpoint'}
+                  {workerUrlSaved ? 'Saved!' : 'Save URL'}
                 </button>
               </div>
-              <div className="text-[11px] text-[#171e19]/60 font-mono-code">
-                Default relative endpoint: <span className="font-bold text-[#171e19]">/api/send-confirmation</span> (Auto-active on Cloudflare Pages)
-              </div>
-            </div>
-          </div>
-
-          {/* Test Email Dispatch Box */}
-          <div className="border border-[#171e19]/15 rounded-2xl p-6 bg-white shadow-xs">
-            <h4 className="font-anton text-lg uppercase text-[#171e19] mb-1">
-              Send Test Form 404 HTML Email Pass
-            </h4>
-            <p className="text-xs text-[#171e19]/70 mb-4">
-              Send an authenticated test booking pass to any Gmail address to verify SMTP delivery and HTML styling.
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-2.5">
-              <input
-                type="email"
-                value={testRecipientEmail}
-                onChange={(e) => setTestRecipientEmail(e.target.value)}
-                placeholder="recipient@gmail.com"
-                className="flex-1 px-4 py-2.5 bg-[#f8f9fa] border border-[#171e19]/20 rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#171e19]"
-              />
-              <button
-                onClick={handleSendTestMail}
-                disabled={isSendingTest}
-                className="px-6 py-2.5 bg-[#171e19] hover:bg-[#ffe17c] hover:text-[#171e19] text-white font-anton text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
-              >
-                <Send className="w-3.5 h-3.5" />
-                <span>{isSendingTest ? 'Dispatching...' : 'Dispatch Test Pass'}</span>
-              </button>
             </div>
 
-            {testMailStatus && (
-              <div className="mt-3 p-3 rounded-xl bg-[#f8f9fa] border border-[#171e19]/15 text-xs font-mono-code text-[#171e19]">
-                {testMailStatus}
+            {/* Test Mail Section */}
+            <div className="pt-4 border-t border-[#171e19]/10 space-y-3">
+              <label className="block text-xs font-mono-code uppercase font-bold text-[#171e19]/80">
+                Dispatch Live HTML Pass Test:
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="email"
+                  value={testRecipientEmail}
+                  onChange={(e) => setTestRecipientEmail(e.target.value)}
+                  placeholder="Enter recipient Gmail address..."
+                  className="flex-1 px-4 py-2 bg-white border border-[#171e19]/20 rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#171e19]"
+                />
+                <button
+                  onClick={handleSendTestEmail}
+                  disabled={isSendingTest}
+                  className="px-5 py-2 bg-[#ffe17c] text-[#171e19] hover:bg-[#fad866] rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs disabled:opacity-50 flex items-center gap-2"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{isSendingTest ? 'Dispatching...' : 'Send Form 404 Pass'}</span>
+                </button>
               </div>
-            )}
-          </div>
 
-          {/* Email Delivery Audit Logs */}
-          <div className="space-y-3">
-            <h4 className="font-anton text-lg uppercase text-[#171e19]">
-              Recent Email Dispatch Audit Logs
-            </h4>
-            {emailLogs.length === 0 ? (
-              <div className="p-6 bg-[#f8f9fa] border border-[#171e19]/15 rounded-xl text-center text-xs font-mono-code text-[#171e19]/60">
-                Zero emails sent in current session. Bookings will generate live dispatch records here.
-              </div>
-            ) : (
-              <div className="border border-[#171e19]/15 rounded-2xl overflow-hidden bg-white shadow-xs">
-                <table className="w-full text-left border-collapse text-xs font-satoshi">
-                  <thead>
-                    <tr className="bg-[#f8f9fa] border-b border-[#171e19]/15 text-[10px] font-mono-code uppercase text-[#171e19]/70">
-                      <th className="py-2.5 px-4">TIMESTAMP</th>
-                      <th className="py-2.5 px-4">RECIPIENT</th>
-                      <th className="py-2.5 px-4">METHOD</th>
-                      <th className="py-2.5 px-4">STATUS</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#171e19]/10 font-mono-code text-[11px]">
-                    {emailLogs.map((log, idx) => (
-                      <tr key={idx} className="hover:bg-[#f8f9fa]">
-                        <td className="py-2.5 px-4 text-[#171e19]/60">
-                          {new Date(log.timestamp).toLocaleTimeString()}
-                        </td>
-                        <td className="py-2.5 px-4 font-bold text-[#171e19]">
-                          {log.recipient}
-                        </td>
-                        <td className="py-2.5 px-4">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#171e19]/5 border border-[#171e19]/10">
-                            {log.deliveryMethod}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-4 text-[#1E7E53]">
-                          ✓ {log.message}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+              {testMailStatus && (
+                <div className="p-3 bg-white border border-[#171e19]/15 rounded-xl text-xs font-mono-code text-[#171e19]">
+                  {testMailStatus}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
 
-      {/* Modal for setting maintenance date & reason */}
+      {/* ------------------------------------------------------------- */}
+      {/* TAB 7: AUTHORIZED SCHOLAR & DIRECTORATE REGISTRY */}
+      {/* ------------------------------------------------------------- */}
+      {activeTab === 'registry' && (
+        <div className="py-2 space-y-4">
+          <div>
+            <h3 className="font-anton text-2xl uppercase text-[#171e19]">
+              Institutional Scholar & Directorate Roster ({seedAccounts.length} Verified)
+            </h3>
+            <p className="text-xs text-[#171e19]/60 font-satoshi">
+              Master registry of researchers, assigned apparatus suites, supervising PIs, and safety clearance levels.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {seedAccounts.map((acc) => {
+              const inCooldown = isUserInCooldown(acc.email);
+              return (
+                <div
+                  key={acc.id}
+                  className="p-5 bg-[#f8f9fa] border border-[#171e19]/15 rounded-2xl flex flex-col justify-between shadow-xs"
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="font-mono-code text-[10px] font-bold uppercase bg-white border border-[#171e19]/15 px-2 py-0.5 rounded-md">
+                        {acc.scholarId}
+                      </span>
+                      <span
+                        className={`font-mono-code text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+                          acc.role === 'admin'
+                            ? 'bg-[#BA2026]/10 text-[#BA2026] border-[#BA2026]/20'
+                            : inCooldown
+                            ? 'bg-red-50 text-red-700 border-red-300'
+                            : 'bg-emerald-50 text-[#1E7E53] border-emerald-200'
+                        }`}
+                      >
+                        {acc.role === 'admin' ? 'Directorate' : inCooldown ? 'Hold Active' : 'Good Standing'}
+                      </span>
+                    </div>
+
+                    <h4 className="font-anton text-xl uppercase text-[#171e19]">{acc.name}</h4>
+                    <p className="text-xs font-medium text-[#171e19]/70 mt-0.5">{acc.title}</p>
+                    <p className="text-xs text-[#171e19]/60">{acc.department}</p>
+
+                    <div className="mt-3.5 space-y-1.5 text-[11px] font-satoshi bg-white p-3 rounded-xl border border-[#171e19]/10">
+                      <div>
+                        <strong>PI:</strong> {acc.supervisingPi || 'Facility Chair'}
+                      </div>
+                      <div>
+                        <strong>Clearance:</strong> {acc.safetyClearance || 'BSL-1'}
+                      </div>
+                      <div>
+                        <strong>Office / Bay:</strong> {acc.officeLocation || 'Main Block'}
+                      </div>
+                      <div>
+                        <strong>Email:</strong> <span className="font-mono-code">{acc.email}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-[#171e19]/10 flex items-center justify-between gap-2">
+                    {acc.role === 'researcher' && (
+                      <button
+                        onClick={() => handleToggleCooldown(acc.email)}
+                        className={`px-3 py-1.5 text-xs font-anton uppercase tracking-wider rounded-xl transition-all cursor-pointer ${
+                          inCooldown
+                            ? 'bg-emerald-50 text-[#1E7E53] border border-emerald-300'
+                            : 'bg-red-50 text-[#C83E3B] border border-red-200 hover:bg-red-600 hover:text-white'
+                        }`}
+                      >
+                        {inCooldown ? 'Lift Hold' : 'Enforce Hold'}
+                      </button>
+                    )}
+
+                    <span className="text-[10px] font-mono-code text-[#171e19]/50 ml-auto font-bold uppercase">
+                      {acc.role === 'admin' ? 'Chief Directorate' : 'Verified Scholar'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* MODAL 1: CONDITION OVERRIDE & PM CALIBRATION DATES */}
+      {/* ------------------------------------------------------------- */}
       {editingInstrument && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-satoshi animate-in fade-in duration-150">
-          <div className="w-full max-w-lg bg-white rounded-2xl border-2 border-[#171e19] shadow-2xl p-6 sm:p-8">
-            <div className="flex items-center justify-between border-b border-[#171e19]/10 pb-4 mb-4">
-              <div>
-                <span className="text-[10px] font-mono-code uppercase font-bold text-[#C83E3B] tracking-wider block">
-                  SAFETY OVERRIDE ACTION
-                </span>
-                <h3 className="font-anton text-2xl uppercase text-[#171e19]">
-                  Record Maintenance Breakdown
+          <div className="bg-white border border-[#171e19]/15 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 bg-[#171e19] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Wrench className="w-5 h-5 text-[#ffe17c]" />
+                <h3 className="font-anton text-xl uppercase text-white">
+                  Instrument Operational Status Override
                 </h3>
               </div>
               <button
                 onClick={() => setEditingInstrument(null)}
-                className="p-1.5 border border-[#171e19]/15 rounded-lg hover:bg-neutral-100 transition-colors"
+                className="text-neutral-400 hover:text-white p-1 rounded-lg"
               >
-                <X className="w-5 h-5 text-[#171e19]" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-xs text-[#171e19]/70 mb-5">
-              Apparatus: <strong className="text-[#171e19] font-satoshi font-bold text-sm">#{editingInstrument.sNo} — {editingInstrument.name}</strong> ({editingInstrument.company})
-            </p>
+            <div className="p-6 space-y-4">
+              <div className="p-3 bg-[#f8f9fa] border border-[#171e19]/10 rounded-xl space-y-1 text-xs">
+                <div>
+                  <span className="font-mono-code font-bold uppercase text-[#171e19]/60">Apparatus:</span>{' '}
+                  <span className="font-bold text-[#171e19]">{editingInstrument.name}</span>
+                </div>
+                <div>
+                  <span className="font-mono-code font-bold uppercase text-[#171e19]/60">Location:</span>{' '}
+                  <span>{editingInstrument.labLocation}</span>
+                </div>
+              </div>
 
-            <div className="space-y-4 text-xs font-satoshi">
               <div>
-                <label className="block uppercase font-bold mb-1.5 text-[#171e19] font-mono-code">
+                <label className="block text-xs font-mono-code uppercase font-bold text-[#171e19]/80 mb-1">
                   Downtime Inception Date:
                 </label>
                 <input
                   type="text"
                   value={maintenanceDateInput}
                   onChange={(e) => setMaintenanceDateInput(e.target.value)}
-                  placeholder="DD-MM-YYYY (e.g. 28-11-2026)"
-                  className="w-full px-4 py-2.5 bg-[#f8f9fa] border border-[#171e19]/20 rounded-xl text-sm font-satoshi focus:outline-none focus:border-[#171e19]"
+                  placeholder="DD-MM-YYYY"
+                  className="w-full px-3 py-2 border border-[#171e19]/20 rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#171e19]"
                 />
               </div>
 
               <div>
-                <label className="block uppercase font-bold mb-1.5 text-[#171e19] font-mono-code">
-                  Fault Diagnosis / Maintenance Reason:
+                <label className="block text-xs font-mono-code uppercase font-bold text-[#171e19]/80 mb-1">
+                  Technical Fault Description:
                 </label>
                 <textarea
-                  rows={3}
                   value={maintenanceReasonInput}
                   onChange={(e) => setMaintenanceReasonInput(e.target.value)}
-                  placeholder="Describe technical issue, required parts, or service ticket number..."
-                  className="w-full px-4 py-2.5 bg-[#f8f9fa] border border-[#171e19]/20 rounded-xl text-sm font-satoshi focus:outline-none focus:border-[#171e19]"
+                  rows={2}
+                  className="w-full px-3 py-2 border border-[#171e19]/20 rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#171e19]"
                 />
               </div>
-            </div>
 
-            <div className="mt-6 pt-4 border-t border-[#171e19]/10 flex items-center justify-end gap-2.5">
-              <button
-                onClick={() => setEditingInstrument(null)}
-                className="px-4 py-2.5 border border-[#171e19]/20 rounded-xl bg-white text-xs font-anton uppercase tracking-wider hover:bg-neutral-100 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSaveCondition}
-                className="px-5 py-2.5 bg-[#C83E3B] text-white rounded-xl text-xs font-anton uppercase tracking-wider hover:bg-red-700 transition-colors shadow-xs"
-              >
-                Confirm Downtime Lockdown
-              </button>
+              <div>
+                <label className="block text-xs font-mono-code uppercase font-bold text-[#171e19]/80 mb-1">
+                  Next Preventive Maintenance (PM) / Calibration Due:
+                </label>
+                <input
+                  type="date"
+                  value={calibrationDueDateInput}
+                  onChange={(e) => setCalibrationDueDateInput(e.target.value)}
+                  className="w-full px-3 py-2 border border-[#171e19]/20 rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#171e19]"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-[#171e19]/10 flex items-center justify-end gap-2.5">
+                <button
+                  onClick={() => setEditingInstrument(null)}
+                  className="px-4 py-2 text-xs font-anton uppercase tracking-wider rounded-xl border border-[#171e19]/20 hover:bg-neutral-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveCondition}
+                  className="px-5 py-2 text-xs font-anton uppercase tracking-wider rounded-xl bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] transition-all shadow-xs"
+                >
+                  Commit Directorate Override
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Embedded HTML Email Modal */}
-      {previewBooking && (
-        <EmailPreviewModal
-          booking={previewBooking}
-          isOpen={!!previewBooking}
-          onClose={() => setPreviewBooking(null)}
-        />
+      {/* ------------------------------------------------------------- */}
+      {/* MODAL 2: INCIDENT TICKET RESOLUTION SIGN-OFF */}
+      {/* ------------------------------------------------------------- */}
+      {resolvingTicket && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-satoshi animate-in fade-in duration-150">
+          <div className="bg-white border border-[#171e19]/15 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 bg-[#171e19] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="w-5 h-5 text-[#ffe17c]" />
+                <h3 className="font-anton text-xl uppercase text-white">
+                  Superintendent Incident Sign-Off
+                </h3>
+              </div>
+              <button
+                onClick={() => setResolvingTicket(null)}
+                className="text-neutral-400 hover:text-white p-1 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleResolveSubmit} className="p-6 space-y-4">
+              <div className="p-3 bg-[#f8f9fa] border border-[#171e19]/10 rounded-xl text-xs space-y-1 font-mono-code">
+                <div>
+                  <span className="text-[#171e19]/60">Ticket Ref:</span> <strong>{resolvingTicket.bookingRef}</strong>
+                </div>
+                <div>
+                  <span className="text-[#171e19]/60">Apparatus:</span> <strong>{resolvingTicket.instrumentName}</strong>
+                </div>
+                <div>
+                  <span className="text-[#171e19]/60">Flagged Issue:</span> {resolvingTicket.incidentNotes}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-mono-code uppercase font-bold text-[#171e19]/80 mb-1">
+                  Superintendent Inspection / Resolution Summary:
+                </label>
+                <textarea
+                  value={resolutionNotesInput}
+                  onChange={(e) => setResolutionNotesInput(e.target.value)}
+                  placeholder="e.g. Filter turret realigned and lubricated by service engineer. Tested operational."
+                  rows={3}
+                  className="w-full px-3 py-2 border border-[#171e19]/20 rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#171e19]"
+                  required
+                />
+              </div>
+
+              <div className="pt-3 border-t border-[#171e19]/10 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setResolvingTicket(null)}
+                  className="px-4 py-2 text-xs font-anton uppercase tracking-wider rounded-xl border border-[#171e19]/20 hover:bg-neutral-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-anton uppercase tracking-wider rounded-xl bg-[#1E7E53] text-white hover:bg-[#16603F] transition-all shadow-xs"
+                >
+                  Resolve & Close Ticket
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

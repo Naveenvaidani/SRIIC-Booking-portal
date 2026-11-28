@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Instrument, TimeSlotId, Booking } from '../types';
 import { useLab } from '../context/LabContext';
+import { useAuth } from '../context/AuthContext';
 import confetti from 'canvas-confetti';
 import { getAssetPath } from '../utils/assetPath';
 import {
@@ -42,6 +43,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     createBooking,
     todayStr,
   } = useLab();
+  const { user, openAuthModal } = useAuth();
 
   // Form Fields
   const [selectedSlotId, setSelectedSlotId] = useState<TimeSlotId | ''>('');
@@ -66,8 +68,14 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       setSelectedSlotId('');
       setFormError(null);
       setSafetyAcknowledged(false);
+      if (user) {
+        setResearcherName(user.name);
+        setContactEmail(user.email);
+        setDepartment(user.department || 'Department of Biotechnology');
+        setContactPhone(user.phoneNumber || '+91 98401 22334');
+      }
     }
-  }, [isOpen, instrument]);
+  }, [isOpen, instrument, user]);
 
   if (!isOpen || !instrument) return null;
 
@@ -76,6 +84,12 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+
+    if (!user) {
+      setFormError('Authentication Required: You must be signed in with verified Research Scholar credentials to reserve apparatus slots.');
+      openAuthModal('researcher');
+      return;
+    }
 
     if (!selectedSlotId) {
       setFormError('Please select an available time slot.');
@@ -125,6 +139,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       slotId: selectedSlotId as TimeSlotId,
       slotLabel: chosenSlot.label,
       researcherName: researcherName.trim(),
+      scholarId: user?.scholarId || 'JRF-2026-44',
+      supervisingPi: user?.supervisingPi || 'Dr. S. Meenakshi',
       department: finalDepartment,
       contactEmail: contactEmail.trim(),
       contactPhone: contactPhone.trim(),

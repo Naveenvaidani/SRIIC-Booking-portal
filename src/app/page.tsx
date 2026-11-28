@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { LabProvider, useLab } from '../context/LabContext';
+import { AuthProvider } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
 import { HeroSection } from '../components/HeroSection';
 import { ProblemSolution } from '../components/ProblemSolution';
@@ -13,9 +14,11 @@ import { TomorrowSchedule } from '../components/TomorrowSchedule';
 import { InstructionPage } from '../components/InstructionPage';
 import { InstructionGuideModal } from '../components/InstructionGuideModal';
 import { AdminPortal } from '../components/AdminPortal';
+import { ResearcherPortal } from '../components/ResearcherPortal';
 import { PrintLedger } from '../components/PrintLedger';
 import { BookingDrawer } from '../components/BookingDrawer';
 import { BookingPassModal } from '../components/BookingPassModal';
+import { AuthModal } from '../components/AuthModal';
 import { Instrument, Booking } from '../types';
 import { ArrowLeft, Sparkles, LayoutGrid } from 'lucide-react';
 
@@ -33,7 +36,7 @@ function TrackingPortalContent() {
   } = useLab();
 
   // Active view: 'portal' (default full Flux tracking experience) or dedicated sub-views
-  const [activeView, setActiveView] = useState<'portal' | 'schedule' | 'manual' | 'admin' | 'print'>('portal');
+  const [activeView, setActiveView] = useState<'portal' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print'>('portal');
   const [heroSearchQuery, setHeroSearchQuery] = useState('');
   const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
 
@@ -102,6 +105,9 @@ function TrackingPortalContent() {
           } else if (tab === 'admin') {
             setActiveView('admin');
             window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else if (tab === 'researcher') {
+            setActiveView('researcher');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
           } else if (tab === 'print') {
             setActiveView('print');
           }
@@ -110,7 +116,7 @@ function TrackingPortalContent() {
         onOpenManual={() => setIsGuideModalOpen(true)}
       />
 
-      {/* If currently in a dedicated sub-view (Schedule, Manual, or Admin), render sub-view header */}
+      {/* If currently in a dedicated sub-view (Schedule, Manual, Admin, or Scholar), render sub-view header */}
       {activeView !== 'portal' && (
         <div className="pt-24 pb-4 px-4 sm:px-6 lg:px-8 bg-white border-b border-[#171e19]/10">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -119,7 +125,7 @@ function TrackingPortalContent() {
                 setActiveView('portal');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] text-xs font-anton uppercase tracking-wider transition-all shadow-xs"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] text-xs font-anton uppercase tracking-wider transition-all shadow-xs cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Portal Overview</span>
@@ -128,7 +134,17 @@ function TrackingPortalContent() {
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#1E7E53] animate-pulse"></span>
               <span className="font-mono-code text-xs font-bold text-[#171e19]/70 uppercase tracking-wider">
-                SRIIF LIVE SYSTEM • {activeView === 'manual' ? 'SOP & PROTOCOL' : activeView === 'schedule' ? 'SLOT TIMETABLE' : 'SUPERINTENDENT CONTROLS'}
+                SRIIF LIVE SYSTEM • {
+                  activeView === 'manual'
+                    ? 'SOP & PROTOCOL'
+                    : activeView === 'schedule'
+                    ? 'SLOT TIMETABLE'
+                    : activeView === 'admin'
+                    ? 'SUPERINTENDENT CONTROLS'
+                    : activeView === 'researcher'
+                    ? 'SCHOLAR WORKSPACE'
+                    : 'AUDIT LEDGER'
+                }
               </span>
             </div>
           </div>
@@ -179,6 +195,13 @@ function TrackingPortalContent() {
         <main className="py-8">
           <AdminPortal />
         </main>
+      ) : activeView === 'researcher' ? (
+        <main className="py-8">
+          <ResearcherPortal
+            onGoToDirectory={handleScrollToEquipments}
+            onOpenBookingPass={(booking) => setActiveBookingPass(booking)}
+          />
+        </main>
       ) : null}
 
       {/* 3. Brutalist Dark Footer with SRIIF Logo and Matching Blue Name */}
@@ -227,14 +250,19 @@ function TrackingPortalContent() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       />
+
+      {/* 7. Institutional Role Authentication Modal (Gmail & Google OAuth) */}
+      <AuthModal />
     </div>
   );
 }
 
 export default function Home() {
   return (
-    <LabProvider>
-      <TrackingPortalContent />
-    </LabProvider>
+    <AuthProvider>
+      <LabProvider>
+        <TrackingPortalContent />
+      </LabProvider>
+    </AuthProvider>
   );
 }
