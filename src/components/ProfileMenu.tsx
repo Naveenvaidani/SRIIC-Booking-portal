@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 
 interface ProfileMenuProps {
-  onNavigateTab: (tab: 'inventory' | 'schedule' | 'shift' | 'manual' | 'admin' | 'researcher' | 'print') => void;
+  onNavigateTab: (tab: 'inventory' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print') => void;
 }
 
 const GoogleGIcon = () => (

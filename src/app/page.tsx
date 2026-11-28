@@ -5,7 +5,6 @@ import { LabProvider, useLab } from '../context/LabContext';
 import { AuthProvider } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
 import { HeroSection } from '../components/HeroSection';
-import { ProblemSolution } from '../components/ProblemSolution';
 import { BentoGrid } from '../components/BentoGrid';
 import { HowItWorks } from '../components/HowItWorks';
 import { FinalCTA } from '../components/FinalCTA';
@@ -91,11 +90,7 @@ function TrackingPortalContent() {
             setTimeout(() => {
               document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
             }, 50);
-          } else if (tab === 'shift') {
-            setActiveView('portal');
-            setTimeout(() => {
-              document.getElementById('problem-solution')?.scrollIntoView({ behavior: 'smooth' });
-            }, 50);
+          
           } else if (tab === 'schedule') {
             setActiveView('schedule');
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -161,10 +156,7 @@ function TrackingPortalContent() {
             onOpenGuidelines={() => setIsGuideModalOpen(true)}
           />
 
-          {/* Problem-Solution Contrast: The Old Way vs The Flux Track Way */}
-          <ProblemSolution />
-
-          {/* Bento Feature Grid: 30 Core Laboratory Instruments with photos, telemetry, slot bars, and reserve actions */}
+                    {/* Bento Feature Grid: 30 Core Laboratory Instruments with photos, telemetry, slot bars, and reserve actions */}
           <BentoGrid
             onReserveClick={handleReserveClick}
             externalSearchQuery={heroSearchQuery}

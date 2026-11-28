@@ -339,7 +339,7 @@ export function generateBookingConfirmationHtml(
           <tr>
             <td style="background-color: #f9fafb; padding: 24px 32px; border-top: 1px solid #e5e7eb; text-align: center;">
               <p style="font-size: 12px; color: #6b7280; margin: 0 0 8px 0;">
-                Have questions or need calibration logs? Contact duty desk: <strong>+91 44 2257 8890</strong>
+                Have questions or need calibration logs? Contact duty desk: <strong>+91 9344841820</strong>
               </p>
               <p style="font-size: 11px; color: #9ca3af; margin: 0;">
                 SRIIF Central Research Portal • FORM 404-B REGULATION VOL. XLIV

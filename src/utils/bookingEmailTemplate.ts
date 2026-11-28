@@ -184,7 +184,7 @@ export function generateBookingConfirmationHtml(booking: Booking, portalUrl: str
                 CENTRAL RESEARCH FACILITY • SCIENTIFIC INSTRUMENTATION DIVISION
               </p>
               <p style="margin: 0 0 6px 0;">
-                Room 101, Central Research Building • Phone: +91 44 2257 8890 • Support: safety@sriif-research.ac.in
+                Room 101, Central Research Building • Phone: +91 9344841820 • Support: events.sriic@gmail.com
               </p>
               <p style="margin: 0; font-size: 10px; color: #9ca3af;">
                 This is an automated allocation dispatch certificate. Retain for academic audit records.

@@ -127,7 +127,7 @@ export default function NotFound() {
             <span>SRIIF Central Research Portal • SRIHER Chennai</span>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-[#3d7fd6]">sriif@sriher.edu.in</span>
+            <span className="text-[#3d7fd6]">events.sriic@gmail.com</span>
           </div>
         </div>
       </footer>

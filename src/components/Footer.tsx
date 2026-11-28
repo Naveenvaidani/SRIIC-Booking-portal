@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowUpRight, Lock, User, FileText, Settings, Shield } from 'lucide-react';
+import { ArrowUpRight, Mail, Phone, MapPin, Shield, User, FileText, ExternalLink } from 'lucide-react';
 import { getAssetPath } from '../utils/assetPath';
 import { useAuth } from '../context/AuthContext';
 
@@ -15,216 +15,252 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateTab, onOpenManual }) =
   const isAdmin = isAuthenticated && user?.role === 'admin';
   const isScholar = isAuthenticated && user?.role === 'researcher';
 
+  const handleNav = (tab: 'inventory' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print') => {
+    if (onNavigateTab) {
+      onNavigateTab(tab);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
-    <footer className="bg-[#0a1630] text-white pt-16 pb-12 px-4 sm:px-6 lg:px-8 border-t border-[#d3dde8]/15 no-print">
-      <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-12 pb-12 border-b border-white/10">
-          {/* Col 1: Brand & Dual Logos */}
+    <footer className="bg-[#0a1630] text-slate-300 border-t border-[#1b60b1]/20 no-print font-satoshi">
+      {/* Main Footer Container */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.1fr] gap-10 lg:gap-12 pb-12 border-b border-white/10">
+          
+          {/* Column 1: Institutional Identity */}
           <div className="space-y-4">
-            <div className="flex items-center gap-3 bg-white/5 p-3 rounded-2xl border border-white/10 w-fit">
-              {/* SRIHER Emblem */}
+            {/* Dual Logos presentation */}
+            <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={getAssetPath('/sriher-logo.png')}
-                alt="SRIHER Emblem"
-                className="h-10 w-auto object-contain bg-white rounded-md p-1"
+                alt="SRIHER Crest"
+                className="h-11 w-auto object-contain bg-white rounded-lg p-1 shadow-sm"
               />
-              <div className="h-7 w-[1px] bg-white/20"></div>
-              {/* SRIIF Emblem */}
+              <div className="h-8 w-[1px] bg-white/20"></div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={getAssetPath('/sriif-logo-c.png')}
                 alt="SRIIF Logo"
-                className="h-9 w-auto object-contain bg-white rounded-md p-1"
+                className="h-10 w-auto object-contain bg-white rounded-lg p-1 shadow-sm"
               />
             </div>
 
             <div>
-              <span className="font-anton text-2xl sm:text-3xl tracking-tight text-white uppercase leading-none block">
+              <h3 className="font-anton text-xl sm:text-2xl tracking-tight text-white uppercase leading-none">
                 SRIIF<span className="text-[#c0202a]">.</span>
-              </span>
-              <span className="font-satoshi text-[11px] font-bold uppercase tracking-wider text-[#3d7fd6]">
+              </h3>
+              <p className="font-satoshi text-xs font-bold uppercase tracking-wider text-[#93c5fd] mt-1">
                 Sri Ramachandra Innovation Incubation Foundation
-              </span>
+              </p>
             </div>
 
-            <p className="font-satoshi text-xs text-[#d3dde8]/80 leading-relaxed">
-              Startup incubation & core research instrumentation at Sri Ramachandra Institute of Higher Education and Research, Chennai: workspace, mentors, labs, and certified apparatus allocation.
+            <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
+              SRIIF, Dental Basement, Sri Ramachandra Institute of Higher Education and Research, Porur, Chennai – 600116.
             </p>
 
-            <div className="text-[11px] font-mono-code text-[#3d7fd6]">
-              SRIIF · SRIHER CHENNAI • FORM 404-B REGULATION
+            {/* Direct Official Contacts */}
+            <div className="space-y-2 pt-1 text-xs">
+              <a
+                href="mailto:events.sriic@gmail.com"
+                className="flex items-center gap-2 text-slate-300 hover:text-white transition-colors group w-fit"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#c0202a] shrink-0" />
+                <span className="font-medium group-hover:underline">events.sriic@gmail.com</span>
+              </a>
+
+              <a
+                href="tel:+919344841820"
+                className="flex items-center gap-2 text-slate-300 hover:text-white transition-colors group w-fit"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#1b60b1] shrink-0" />
+                <span className="font-medium font-mono-code group-hover:underline">+91 9344841820</span>
+              </a>
+            </div>
+
+            <div className="pt-2">
+              <span className="inline-block text-[11px] font-mono-code text-slate-400 bg-white/5 border border-white/10 px-2.5 py-1 rounded-md">
+                Supported under BIRAC BioNEST & Startup TN
+              </span>
             </div>
           </div>
 
-          {/* Col 2: Institutional Directory (Role-Scoped Navigation) */}
+          {/* Column 2: Core Portal Navigation */}
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <h4 className="font-anton text-base uppercase text-white tracking-wider">
-                PORTAL DIRECTORY<span className="text-[#c0202a]">.</span>
-              </h4>
-              {isAdmin && (
-                <span className="px-1.5 py-0.5 rounded text-[9px] font-mono-code uppercase font-bold bg-[#1b60b1]/40 text-[#93c5fd] border border-[#1b60b1]/60">
-                  Admin
-                </span>
-              )}
-              {isScholar && (
-                <span className="px-1.5 py-0.5 rounded text-[9px] font-mono-code uppercase font-bold bg-[#009767]/40 text-[#a4f4cf] border border-[#009767]/60">
-                  Scholar
-                </span>
-              )}
-            </div>
-
-            <ul className="space-y-2.5 font-satoshi text-xs text-[#d3dde8]/80">
-              {/* Common Public / Core Links */}
+            <h4 className="font-anton text-xs font-semibold uppercase tracking-[0.2em] text-[#c0202a] mb-4">
+              Core Portal
+            </h4>
+            <ul className="space-y-2.5 text-xs">
               <li>
                 <button
-                  onClick={() => onNavigateTab?.('inventory')}
-                  className="hover:text-white transition-colors flex items-center gap-1.5 cursor-pointer text-left"
+                  onClick={() => handleNav('inventory')}
+                  className="hover:text-white transition-colors text-slate-300 cursor-pointer text-left flex items-center gap-1.5 group"
                 >
+                  <span className="text-slate-500 group-hover:text-[#3d7fd6] transition-colors">›</span>
                   <span>Apparatus Inventory (30)</span>
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => onNavigateTab?.('schedule')}
-                  className="hover:text-white transition-colors flex items-center gap-1.5 cursor-pointer text-left"
+                  onClick={() => handleNav('schedule')}
+                  className="hover:text-white transition-colors text-slate-300 cursor-pointer text-left flex items-center gap-1.5 group"
                 >
-                  <span>Active Slot Schedule</span>
+                  <span className="text-slate-500 group-hover:text-[#3d7fd6] transition-colors">›</span>
+                  <span>Next-Day Slot Schedule</span>
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => (onOpenManual ? onOpenManual() : onNavigateTab?.('manual'))}
-                  className="hover:text-white transition-colors flex items-center gap-1.5 text-[#3d7fd6] cursor-pointer text-left"
+                  onClick={() => (onOpenManual ? onOpenManual() : handleNav('manual'))}
+                  className="hover:text-white transition-colors text-slate-300 cursor-pointer text-left flex items-center gap-1.5 group"
                 >
-                  <span>System Instructions & SOP Rules</span>
+                  <span className="text-slate-500 group-hover:text-[#3d7fd6] transition-colors">›</span>
+                  <span>Facility SOP & Regulations</span>
                 </button>
               </li>
+              <li>
+                <button
+                  onClick={() => handleNav('inventory')}
+                  className="hover:text-white transition-colors text-slate-300 cursor-pointer text-left flex items-center gap-1.5 group"
+                >
+                  <span className="text-slate-500 group-hover:text-[#3d7fd6] transition-colors">›</span>
+                  <span>Rolling 24-Hour Policy</span>
+                </button>
+              </li>
+            </ul>
+          </div>
 
-              {/* Scholar-Specific Links */}
+          {/* Column 3: Workspaces & Authentication */}
+          <div>
+            <h4 className="font-anton text-xs font-semibold uppercase tracking-[0.2em] text-[#c0202a] mb-4">
+              Workspaces
+            </h4>
+            <ul className="space-y-2.5 text-xs">
               {isScholar && (
-                <>
-                  <li>
-                    <button
-                      onClick={() => onNavigateTab?.('researcher')}
-                      className="hover:text-white transition-colors flex items-center gap-1.5 text-[#a4f4cf] cursor-pointer text-left font-medium"
-                    >
-                      <User className="w-3.5 h-3.5 text-[#009767] shrink-0" />
-                      <span>My Passes & Scholar Workspace</span>
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      onClick={() => onNavigateTab?.('researcher')}
-                      className="hover:text-white transition-colors flex items-center gap-1.5 text-[#d3dde8] cursor-pointer text-left"
-                    >
-                      <FileText className="w-3.5 h-3.5 text-white/50 shrink-0" />
-                      <span>My Form 404-S Beamtime Ledger</span>
-                    </button>
-                  </li>
-                </>
+                <li>
+                  <button
+                    onClick={() => handleNav('researcher')}
+                    className="hover:text-white transition-colors text-[#a4f4cf] cursor-pointer text-left flex items-center gap-1.5 font-medium group"
+                  >
+                    <User className="w-3.5 h-3.5 text-[#009767]" />
+                    <span>Scholar Workspace</span>
+                  </button>
+                </li>
               )}
 
-              {/* Admin-Specific Links */}
               {isAdmin && (
                 <>
                   <li>
                     <button
-                      onClick={() => onNavigateTab?.('admin')}
-                      className="hover:text-white transition-colors flex items-center gap-1.5 text-[#93c5fd] cursor-pointer text-left font-medium"
+                      onClick={() => handleNav('admin')}
+                      className="hover:text-white transition-colors text-[#93c5fd] cursor-pointer text-left flex items-center gap-1.5 font-medium group"
                     >
-                      <Shield className="w-3.5 h-3.5 text-[#1b60b1] shrink-0" />
-                      <span>Admin Directorate & Overrides</span>
+                      <Shield className="w-3.5 h-3.5 text-[#1b60b1]" />
+                      <span>Superintendent Directorate</span>
                     </button>
                   </li>
                   <li>
                     <button
-                      onClick={() => onNavigateTab?.('print')}
-                      className="hover:text-white transition-colors flex items-center gap-1.5 text-[#3d7fd6] cursor-pointer text-left font-medium"
+                      onClick={() => handleNav('print')}
+                      className="hover:text-white transition-colors text-slate-300 cursor-pointer text-left flex items-center gap-1.5 group"
                     >
-                      <FileText className="w-3.5 h-3.5 text-[#3d7fd6] shrink-0" />
-                      <span>Form 404-B Master Facility Register</span>
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      onClick={() => onNavigateTab?.('researcher')}
-                      className="hover:text-white transition-colors flex items-center gap-1.5 text-[#d3dde8] cursor-pointer text-left"
-                    >
-                      <User className="w-3.5 h-3.5 text-white/50 shrink-0" />
-                      <span>Scholar Requisition Audit</span>
+                      <FileText className="w-3.5 h-3.5 text-slate-400 group-hover:text-white" />
+                      <span>Form 404-B Master Register</span>
                     </button>
                   </li>
                 </>
               )}
 
-              {/* Unauthenticated Quick Access */}
               {!isAuthenticated && (
-                <>
-                  <li className="pt-2 mt-2 border-t border-white/10">
-                    <button
-                      onClick={() => openAuthModal('researcher')}
-                      className="hover:text-white transition-colors flex items-center gap-1.5 text-white/80 cursor-pointer text-left"
-                    >
-                      <User className="w-3.5 h-3.5 text-[#3d7fd6] shrink-0" />
-                      <span>Scholar Workspace Sign-In</span>
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      onClick={() => openAuthModal('admin')}
-                      className="hover:text-white transition-colors flex items-center gap-1.5 text-white/60 cursor-pointer text-left"
-                    >
-                      <Lock className="w-3.5 h-3.5 text-[#3d7fd6] shrink-0" />
-                      <span>Directorate Admin Sign-In</span>
-                    </button>
-                  </li>
-                </>
+                <li>
+                  <button
+                    onClick={() => openAuthModal('researcher')}
+                    className="hover:text-white transition-colors text-slate-300 cursor-pointer text-left flex items-center gap-1.5 group"
+                  >
+                    <span className="text-slate-500 group-hover:text-[#3d7fd6] transition-colors">›</span>
+                    <span>Scholar Access Sign-In</span>
+                  </button>
+                </li>
+              )}
+
+              {!isAuthenticated && (
+                <li>
+                  <button
+                    onClick={() => openAuthModal('admin')}
+                    className="hover:text-white transition-colors text-slate-300 cursor-pointer text-left flex items-center gap-1.5 group"
+                  >
+                    <span className="text-slate-500 group-hover:text-[#3d7fd6] transition-colors">›</span>
+                    <span>Admin Directorate Portal</span>
+                  </button>
+                </li>
               )}
             </ul>
           </div>
 
-          {/* Col 3: Facility Booking Policy */}
+          {/* Column 4: Institutional Links (SRIIF Web) */}
           <div>
-            <h4 className="font-anton text-base uppercase text-white tracking-wider mb-4">
-              24-HOUR BOOKING POLICY<span className="text-[#c0202a]">.</span>
+            <h4 className="font-anton text-xs font-semibold uppercase tracking-[0.2em] text-[#c0202a] mb-4">
+              Institutional Links
             </h4>
-            <p className="font-satoshi text-xs text-[#d3dde8]/80 leading-relaxed">
-              Reservations strictly follow the rolling 24-hour apparatus booking policy. Multi-day advance bookings are locked to eliminate ghost slots and guarantee equal daily access across all research divisions.
-            </p>
-            <div className="mt-4 pt-3 border-t border-white/10 text-xs font-mono-code text-[#3d7fd6]">
-              ROLLING NEXT-DAY WINDOW ENFORCED
-            </div>
-          </div>
-
-          {/* Col 4: Safety & Duty Support */}
-          <div>
-            <h4 className="font-anton text-base uppercase text-white tracking-wider mb-4">
-              FACILITY SUPPORT<span className="text-[#c0202a]">.</span>
-            </h4>
-            <div className="space-y-3 font-satoshi text-xs text-[#d3dde8]">
-              <div className="p-3 bg-white/5 border border-white/10 rounded-xl">
-                <span className="block text-[10px] text-white/50 uppercase font-bold">Duty Manager Desk</span>
-                <span className="font-mono-code font-bold text-white text-sm">+91 44 2257 8890</span>
-              </div>
-              <div className="p-3 bg-white/5 border border-white/10 rounded-xl">
-                <span className="block text-[10px] text-white/50 uppercase font-bold">Biosafety & Requisitions</span>
-                <span className="font-mono-code font-bold text-white text-sm">sriif@sriher.edu.in</span>
-              </div>
-            </div>
+            <ul className="space-y-2.5 text-xs">
+              <li>
+                <a
+                  href="https://jeyadev-jd.github.io/sriif-web/about/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors text-slate-300 flex items-center justify-between group"
+                >
+                  <span>About SRIIF</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500 group-hover:text-white transition-colors" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://jeyadev-jd.github.io/sriif-web/incubation/#apply"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors text-slate-300 flex items-center justify-between group"
+                >
+                  <span>Apply for Incubation</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500 group-hover:text-white transition-colors" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://jeyadev-jd.github.io/sriif-web/facilities/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors text-slate-300 flex items-center justify-between group"
+                >
+                  <span>Ecosystem Facilities</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500 group-hover:text-white transition-colors" />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://sriramachandra.edu/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-white transition-colors text-slate-300 flex items-center justify-between group"
+                >
+                  <span>SRIHER University</span>
+                  <ExternalLink className="w-3 h-3 text-slate-500 group-hover:text-white transition-colors" />
+                </a>
+              </li>
+            </ul>
           </div>
         </div>
 
-        {/* Footer Bottom */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs font-mono-code text-[#d3dde8]/60 gap-4">
+        {/* Footer Bottom Strip */}
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
           <div>
-            SRIIF CORE INSTRUMENTATION LEDGER & RESERVATION SYSTEM © 2026.
+            © 2026 Sri Ramachandra Innovation Incubation Foundation • All rights reserved.
           </div>
           <div className="flex items-center gap-4">
-            <span>SRIHER CAMPUS, PORUR, CHENNAI</span>
+            <span className="font-mono-code text-[11px]">FORM 404-B REGULATION v2.4</span>
             <span>•</span>
-            <span>ALL RIGHTS RESERVED</span>
+            <span className="font-mono-code text-[11px]">SRIHER PORUR, CHENNAI</span>
           </div>
         </div>
       </div>

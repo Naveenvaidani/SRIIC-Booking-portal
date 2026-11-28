@@ -8,7 +8,7 @@ import { getAssetPath } from '../utils/assetPath';
 import { ProfileMenu } from './ProfileMenu';
 
 interface NavbarProps {
-  onNavigateTab?: (tab: 'inventory' | 'schedule' | 'shift' | 'manual' | 'admin' | 'researcher' | 'print') => void;
+  onNavigateTab?: (tab: 'inventory' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print') => void;
   onOpenQuickReserve?: () => void;
   onOpenManual?: () => void;
 }
@@ -111,7 +111,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Quick Reserve Pill Button */}
             <button
               onClick={onOpenQuickReserve}
-              className="bg-gradient-to-r from-[#1b60b1] to-[#3d7fd6] hover:brightness-110 text-white font-anton text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-full transition-all duration-200 transform hover:scale-[1.02] shadow-xs uppercase tracking-wide flex items-center gap-1.5 cursor-pointer"
+              className="bg-gradient-to-r from-[#2058a5] via-[#855e88] to-[#d84751] hover:brightness-110 text-white font-anton text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-full transition-all duration-200 transform hover:scale-[1.02] shadow-xs uppercase tracking-wide flex items-center gap-1.5 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#fee685]" />
               <span>Book Slot</span>
@@ -208,19 +208,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <ArrowRight className="w-4 h-4 text-[#62748e] group-hover:text-[#1b60b1] transition-transform group-hover:translate-x-1" />
                   </button>
 
-                  <button
-                    onClick={() => {
-                      onNavigateTab?.('shift');
-                      setDrawerOpen(false);
-                    }}
-                    className="w-full text-left p-3 rounded-xl hover:bg-[#eef4fb] text-[#0a1630] transition-colors flex items-center justify-between group cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3">
-                      <CheckCircle2 className="w-4 h-4 text-[#3d7fd6]" />
-                      <span className="font-semibold text-sm">The Shift (Logbook vs Protocol)</span>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-[#62748e] group-hover:text-[#1b60b1] transition-transform group-hover:translate-x-1" />
-                  </button>
 
                   <button
                     onClick={() => {
@@ -312,11 +299,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </span>
                   <div className="flex items-center gap-2 text-xs text-[#0a1630] font-semibold">
                     <Phone className="w-3.5 h-3.5 text-[#1b60b1]" />
-                    <span>+91 44 2257 8890</span>
+                    <span>+91 9344841820</span>
                   </div>
                   <div className="flex items-center gap-2 text-xs text-[#0a1630] font-semibold">
                     <Mail className="w-3.5 h-3.5 text-[#c0202a]" />
-                    <span>sriif@sriher.edu.in</span>
+                    <span>events.sriic@gmail.com</span>
                   </div>
                   <div className="text-[10px] font-mono-code text-[#62748e] pt-1">
                     SRIHER Campus, Porur, Chennai - 600116

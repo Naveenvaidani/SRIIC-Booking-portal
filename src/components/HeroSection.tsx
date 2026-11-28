@@ -80,7 +80,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
             <button
               type="submit"
-              className="bg-gradient-to-r from-[#1b60b1] to-[#3d7fd6] hover:brightness-110 text-white font-anton text-base sm:text-lg px-7 py-3.5 rounded-xl transition-all duration-200 transform hover:scale-[1.02] shadow-sm uppercase tracking-wide flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              className="bg-gradient-to-r from-[#2058a5] via-[#855e88] to-[#d84751] hover:brightness-110 text-white font-anton text-base sm:text-lg px-7 py-3.5 rounded-xl transition-all duration-200 transform hover:scale-[1.02] shadow-sm uppercase tracking-wide flex items-center justify-center gap-2 shrink-0 cursor-pointer"
             >
               <span>Explore Fleet</span>
               <ArrowRight className="w-5 h-5 text-white" />

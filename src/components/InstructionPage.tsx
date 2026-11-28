@@ -474,7 +474,7 @@ export const InstructionPage: React.FC<InstructionPageProps> = ({
             <div className="shrink-0 flex flex-col gap-2 font-mono-code text-xs">
               <div className="bg-white/10 border border-white/15 p-3 rounded-xl">
                 <span className="text-[#3d7fd6] block text-[10px] uppercase font-bold">FACILITY MANAGER BENCH</span>
-                <span className="font-bold text-white">+91 44 2257 8890 / Room 101</span>
+                <span className="font-bold text-white">+91 9344841820 / Room 101</span>
               </div>
               <div className="bg-white/10 border border-white/15 p-3 rounded-xl">
                 <span className="text-[#3d7fd6] block text-[10px] uppercase font-bold">BIOSAFETY OFFICER</span>
