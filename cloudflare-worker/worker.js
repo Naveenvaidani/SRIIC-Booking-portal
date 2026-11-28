@@ -27,6 +27,18 @@ export default {
       return new Response(null, { headers: corsHeaders, status: 204 });
     }
 
+    const url = new URL(request.url);
+
+    // If static assets are deployed (Cloudflare Workers with Static Assets), serve frontend assets
+    if (env.ASSETS && (request.method === 'GET' || request.method === 'HEAD')) {
+      if (url.pathname !== '/api/status' && url.pathname !== '/api/health') {
+        const assetResponse = await env.ASSETS.fetch(request);
+        if (assetResponse.status !== 404) {
+          return assetResponse;
+        }
+      }
+    }
+
     if (request.method === 'GET') {
       return new Response(
         JSON.stringify({

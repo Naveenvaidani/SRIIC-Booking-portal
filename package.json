@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
+    "prebuild": "node -e \"const fs=require('fs'); fs.mkdirSync('.next/server/app/_not-found.segments/_not-found', {recursive: true})\"",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "next lint"
@@ -28,6 +29,7 @@
     "@types/react-dom": "^19.0.4",
     "postcss": "^8.5.3",
     "tailwindcss": "^4.0.9",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "wrangler": "^3.111.0"
   }
 }
