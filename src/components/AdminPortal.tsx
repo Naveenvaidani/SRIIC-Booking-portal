@@ -34,6 +34,11 @@ import {
   Users,
   Eye,
   CheckCircle,
+  Database,
+  Cloud,
+  RefreshCw,
+  Copy,
+  Check,
 } from 'lucide-react';
 import {
   getCustomWorkerUrl,
@@ -64,15 +69,160 @@ export const AdminPortal: React.FC = () => {
     markBookingNoShow,
     isUserInCooldown,
     setCooldownForEmail,
+    isCloudConnected,
+    supabaseConfig,
+    updateSupabaseConfig,
+    syncLocalDataToCloud,
+    refreshCloudData,
   } = useLab();
 
   const { user, isAuthenticated, logout, switchAccount, seedAccounts, openAuthModal } = useAuth();
 
   // Active Admin Tab:
-  // 'instruments' | 'incidents' | 'bookings' | 'timewarp' | 'archival' | 'smtp' | 'registry'
+  // 'instruments' | 'incidents' | 'bookings' | 'timewarp' | 'archival' | 'database' | 'smtp' | 'registry'
   const [activeTab, setActiveTab] = useState<
-    'instruments' | 'incidents' | 'bookings' | 'timewarp' | 'archival' | 'smtp' | 'registry'
+    'instruments' | 'incidents' | 'bookings' | 'timewarp' | 'archival' | 'database' | 'smtp' | 'registry'
   >('instruments');
+
+  // Supabase Cloud DB State
+  const [supabaseUrlInput, setSupabaseUrlInput] = useState(supabaseConfig.url || '');
+  const [supabaseKeyInput, setSupabaseKeyInput] = useState(supabaseConfig.key || '');
+  const [supabaseStatusMsg, setSupabaseStatusMsg] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+  const [isTestingDb, setIsTestingDb] = useState(false);
+  const [isSyncingDb, setIsSyncingDb] = useState(false);
+  const [copiedSql, setCopiedSql] = useState(false);
+
+  useEffect(() => {
+    setSupabaseUrlInput(supabaseConfig.url || '');
+    setSupabaseKeyInput(supabaseConfig.key || '');
+  }, [supabaseConfig]);
+
+  const handleConnectSupabase = async () => {
+    setIsTestingDb(true);
+    setSupabaseStatusMsg(null);
+    try {
+      const res = await updateSupabaseConfig(supabaseUrlInput, supabaseKeyInput);
+      setSupabaseStatusMsg({
+        type: res.success ? 'success' : 'error',
+        text: res.message,
+      });
+    } catch (e: any) {
+      setSupabaseStatusMsg({ type: 'error', text: e?.message || 'Failed to connect.' });
+    } finally {
+      setIsTestingDb(false);
+    }
+  };
+
+  const handleDisconnectSupabase = async () => {
+    setSupabaseUrlInput('');
+    setSupabaseKeyInput('');
+    await updateSupabaseConfig('', '');
+    setSupabaseStatusMsg({ type: 'info', text: 'Supabase disconnected. System reverted to local browser storage.' });
+  };
+
+  const handleSyncToSupabase = async () => {
+    setIsSyncingDb(true);
+    setSupabaseStatusMsg(null);
+    try {
+      const res = await syncLocalDataToCloud();
+      setSupabaseStatusMsg({
+        type: res.success ? 'success' : 'error',
+        text: res.message,
+      });
+    } catch (e: any) {
+      setSupabaseStatusMsg({ type: 'error', text: e?.message || 'Sync failed.' });
+    } finally {
+      setIsSyncingDb(false);
+    }
+  };
+
+  const handleCopySql = () => {
+    const sqlCode = `-- Run this in Supabase SQL Editor:
+-- (See supabase_schema.sql in repository root for full definitions)
+CREATE TABLE IF NOT EXISTS public.instruments (
+  s_no INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  company TEXT NOT NULL,
+  condition TEXT NOT NULL DEFAULT 'Working',
+  product_code TEXT NOT NULL DEFAULT 'N/A',
+  maintenance_date TEXT,
+  maintenance_reason TEXT,
+  calibration_due_date TEXT DEFAULT '2026-12-31',
+  lab_location TEXT NOT NULL,
+  safety_level TEXT DEFAULT 'BSL-1',
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.bookings (
+  id TEXT PRIMARY KEY,
+  booking_ref TEXT UNIQUE NOT NULL,
+  instrument_id INTEGER NOT NULL REFERENCES public.instruments(s_no),
+  instrument_name TEXT NOT NULL,
+  product_code TEXT DEFAULT 'N/A',
+  booking_date DATE NOT NULL,
+  slot_id TEXT NOT NULL,
+  slot_label TEXT NOT NULL,
+  researcher_name TEXT NOT NULL,
+  department TEXT NOT NULL,
+  contact_email TEXT NOT NULL,
+  contact_phone TEXT,
+  experiment_purpose TEXT,
+  safety_acknowledged BOOLEAN DEFAULT TRUE,
+  scholar_id TEXT,
+  supervising_pi TEXT,
+  check_out_status TEXT DEFAULT 'Reserved',
+  check_out_outcome TEXT,
+  run_notes TEXT,
+  incident_notes TEXT,
+  checked_out_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  CONSTRAINT unique_instrument_slot_date UNIQUE (instrument_id, booking_date, slot_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.incident_tickets (
+  id TEXT PRIMARY KEY,
+  booking_id TEXT,
+  booking_ref TEXT NOT NULL,
+  instrument_id INTEGER NOT NULL,
+  instrument_name TEXT NOT NULL,
+  scholar_name TEXT NOT NULL,
+  scholar_email TEXT NOT NULL,
+  scholar_id TEXT,
+  department TEXT NOT NULL,
+  date_logged TEXT NOT NULL,
+  incident_notes TEXT NOT NULL,
+  status TEXT DEFAULT 'Open',
+  resolution_notes TEXT,
+  resolved_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.cooldowns (
+  email TEXT PRIMARY KEY,
+  reason TEXT DEFAULT 'SOP Violation / Superintendent Flag',
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  expires_at TIMESTAMPTZ
+);
+
+ALTER TABLE public.instruments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.incident_tickets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cooldowns ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow anon all on instruments" ON public.instruments FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow anon all on bookings" ON public.bookings FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow anon all on incident_tickets" ON public.incident_tickets FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow anon all on cooldowns" ON public.cooldowns FOR ALL USING (true) WITH CHECK (true);
+
+ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.bookings;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.incident_tickets;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
+
+    navigator.clipboard.writeText(sqlCode);
+    setCopiedSql(true);
+    setTimeout(() => setCopiedSql(false), 3000);
+  };
 
   // Condition Override Modal State
   const [editingInstrument, setEditingInstrument] = useState<Instrument | null>(null);
@@ -356,8 +506,9 @@ export const AdminPortal: React.FC = () => {
             { id: 'bookings', label: `3. Bookings (${bookings.length})` },
             { id: 'timewarp', label: `4. Time-Warp (${virtualDaysOffset !== 0 ? `+${virtualDaysOffset}d` : 'Real-Time'})` },
             { id: 'archival', label: '5. Archival PDF' },
-            { id: 'smtp', label: '6. SMTP Gateway' },
-            { id: 'registry', label: '7. Roster' },
+            { id: 'database', label: `6. Cloud DB (${isCloudConnected ? 'Connected' : 'Local'})` },
+            { id: 'smtp', label: '7. SMTP Gateway' },
+            { id: 'registry', label: '8. Roster' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -822,7 +973,197 @@ export const AdminPortal: React.FC = () => {
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* TAB 6: SMTP & CLOUDFLARE WORKER GATEWAY */}
+      {/* TAB 6: SUPABASE CLOUD DATABASE CONFIGURATION & REALTIME SYNC */}
+      {/* ------------------------------------------------------------- */}
+      {activeTab === 'database' && (
+        <div className="py-2 max-w-4xl space-y-6">
+          <div className="border border-[#171e19]/15 rounded-3xl p-6 bg-[#f8f9fa] space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <h3 className="font-anton text-2xl uppercase text-[#171e19]">
+                    Supabase PostgreSQL Cloud Backend
+                  </h3>
+                  {isCloudConnected ? (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono-code font-bold uppercase tracking-wider bg-emerald-100 text-[#1E7E53] border border-emerald-300">
+                      <span className="w-2 h-2 rounded-full bg-[#1E7E53] animate-pulse"></span>
+                      Cloud Connected
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono-code font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300">
+                      <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                      Local Storage Mode
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-[#171e19]/70 font-satoshi">
+                  Connect your Supabase project to store apparatus statuses, reservations, post-session reports, and incident tickets in a central PostgreSQL database with real-time screen synchronization.
+                </p>
+              </div>
+
+              <div className="shrink-0 flex gap-2">
+                <button
+                  type="button"
+                  onClick={refreshCloudData}
+                  disabled={!isCloudConnected}
+                  className="px-3.5 py-2 border border-[#171e19]/20 bg-white hover:bg-[#F0EFEA] text-[#171e19] rounded-xl text-xs font-anton uppercase tracking-wider transition-all disabled:opacity-50 flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Refresh</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Status message */}
+            {supabaseStatusMsg && (
+              <div
+                className={`p-3 rounded-xl text-xs font-mono-code font-semibold flex items-center gap-2 ${
+                  supabaseStatusMsg.type === 'success'
+                    ? 'bg-emerald-50 text-[#1E7E53] border border-emerald-200'
+                    : supabaseStatusMsg.type === 'error'
+                    ? 'bg-red-50 text-[#C83E3B] border border-red-200'
+                    : 'bg-blue-50 text-blue-800 border border-blue-200'
+                }`}
+              >
+                {supabaseStatusMsg.type === 'success' && <CheckCircle2 className="w-4 h-4 shrink-0 text-[#1E7E53]" />}
+                {supabaseStatusMsg.type === 'error' && <AlertTriangle className="w-4 h-4 shrink-0 text-[#C83E3B]" />}
+                {supabaseStatusMsg.type === 'info' && <Info className="w-4 h-4 shrink-0 text-blue-600" />}
+                <span>{supabaseStatusMsg.text}</span>
+              </div>
+            )}
+
+            {/* Credentials Input Box */}
+            <div className="space-y-4 pt-2">
+              <div>
+                <label className="block text-xs font-mono-code uppercase font-bold text-[#171e19]/80 mb-1.5">
+                  1. Supabase Project URL:
+                </label>
+                <input
+                  type="url"
+                  value={supabaseUrlInput}
+                  onChange={(e) => setSupabaseUrlInput(e.target.value)}
+                  placeholder="https://your-project-id.supabase.co"
+                  className="w-full px-4 py-2.5 bg-white border border-[#171e19]/20 rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#171e19]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-mono-code uppercase font-bold text-[#171e19]/80 mb-1.5">
+                  2. Supabase Anon / Public Key:
+                </label>
+                <input
+                  type="password"
+                  value={supabaseKeyInput}
+                  onChange={(e) => setSupabaseKeyInput(e.target.value)}
+                  placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  className="w-full px-4 py-2.5 bg-white border border-[#171e19]/20 rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#171e19]"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={handleConnectSupabase}
+                  disabled={isTestingDb || !supabaseUrlInput || !supabaseKeyInput}
+                  className="px-6 py-2.5 bg-[#171e19] text-[#ffe17c] hover:bg-black rounded-xl font-anton text-xs uppercase tracking-wider transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-xs"
+                >
+                  {isTestingDb ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin text-[#ffe17c]" />
+                      <span>Verifying Connection...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Database className="w-4 h-4 text-[#ffe17c]" />
+                      <span>Save & Verify Connection</span>
+                    </>
+                  )}
+                </button>
+
+                {isCloudConnected && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleSyncToSupabase}
+                      disabled={isSyncingDb}
+                      className="px-5 py-2.5 bg-[#1E7E53] text-white hover:bg-emerald-700 rounded-xl font-anton text-xs uppercase tracking-wider transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-xs"
+                    >
+                      {isSyncingDb ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 animate-spin text-white" />
+                          <span>Pushing to Cloud...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Cloud className="w-4 h-4 text-white" />
+                          <span>Push Local Data to Supabase</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleDisconnectSupabase}
+                      className="px-4 py-2.5 border border-red-200 bg-red-50 text-[#C83E3B] hover:bg-red-100 rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs"
+                    >
+                      Disconnect Cloud
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* SQL Setup Instructions Card */}
+          <div className="border border-[#171e19]/15 rounded-3xl p-6 bg-white space-y-4 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h4 className="font-anton text-lg uppercase text-[#171e19]">
+                  Supabase Database Schema Setup (1-Click SQL)
+                </h4>
+                <p className="text-xs text-[#171e19]/70 font-satoshi">
+                  Create your free project on <a href="https://supabase.com" target="_blank" rel="noopener noreferrer" className="underline font-bold text-[#155A95]">supabase.com</a>, open the <strong>SQL Editor</strong>, paste this script, and click <strong>Run</strong>.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCopySql}
+                className="px-4 py-2 bg-[#171e19] text-[#ffe17c] hover:bg-black rounded-xl font-anton text-xs uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs"
+              >
+                {copiedSql ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Copied to Clipboard!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-[#ffe17c]" />
+                    <span>Copy SQL Schema</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="p-4 bg-[#171e19] text-white rounded-2xl overflow-x-auto text-[11px] font-mono-code leading-relaxed max-h-56">
+              <pre className="text-[#b7c6c2]">
+                {`-- Creates instruments, bookings, incident_tickets & cooldowns tables
+-- Full schema file available in project root: supabase_schema.sql
+CREATE TABLE IF NOT EXISTS public.instruments ( ... );
+CREATE TABLE IF NOT EXISTS public.bookings ( ... );
+CREATE TABLE IF NOT EXISTS public.incident_tickets ( ... );
+CREATE TABLE IF NOT EXISTS public.cooldowns ( ... );
+
+-- Enables real-time synchronization across all researcher screens
+ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.bookings, public.incident_tickets;`}
+              </pre>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------- */}
+      {/* TAB 7: SMTP & CLOUDFLARE WORKER GATEWAY */}
       {/* ------------------------------------------------------------- */}
       {activeTab === 'smtp' && (
         <div className="py-2 max-w-4xl space-y-6">

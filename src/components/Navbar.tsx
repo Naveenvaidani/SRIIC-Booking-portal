@@ -21,7 +21,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { currentDate, tomorrowFormatted, virtualDaysOffset } = useLab();
+  const { currentDate, tomorrowFormatted, virtualDaysOffset, isCloudConnected } = useLab();
   const { user, isAuthenticated } = useAuth();
   const [clock, setClock] = useState(() => formatLiveClock(currentDate));
 
@@ -150,6 +150,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className="font-semibold">{clock.timeStr}</span>
             <span className="text-neutral-400">•</span>
             <span className="text-[11px] text-[#171e19]/70">{clock.dateStr}</span>
+          </div>
+
+          {/* Cloud Database Connection Indicator */}
+          <div
+            className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono-code border border-[#171e19]/10 bg-white shadow-xs"
+            title={isCloudConnected ? 'Supabase PostgreSQL: Connected & Synchronized' : 'Local Storage Mode: Click Admin Supervision to connect Supabase'}
+          >
+            <span className={`w-2 h-2 rounded-full ${isCloudConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'}`} />
+            <span className="font-semibold text-[#171e19]/75 uppercase">
+              {isCloudConnected ? 'Supabase Live' : 'Local DB'}
+            </span>
           </div>
 
           {/* Quick Reserve Pill Button (Flux Style) */}

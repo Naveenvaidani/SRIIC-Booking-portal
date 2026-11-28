@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { Instrument, Booking, IncidentTicket, InstrumentCondition, STANDARD_SLOTS, SystemStats, TimeSlotId } from '../types';
 import { INITIAL_INSTRUMENTS, getInitialBookings } from '../data/instruments';
 import {
@@ -10,6 +10,28 @@ import {
   formatEditorialDate,
   generateBookingReference,
 } from '../utils/dateUtils';
+import {
+  isSupabaseConfigured,
+  getSupabaseConfig,
+  saveSupabaseConfig,
+  testSupabaseConnection,
+  fetchInstrumentsFromCloud,
+  fetchBookingsFromCloud,
+  fetchIncidentsFromCloud,
+  fetchCooldownsFromCloud,
+  saveBookingToCloud,
+  cancelBookingInCloud,
+  saveIncidentToCloud,
+  resolveIncidentInCloud,
+  updateInstrumentConditionInCloud,
+  updateCalibrationDateInCloud,
+  setCooldownInCloud,
+  syncAllInstrumentsToCloud,
+  getSupabaseClient,
+  mapDbToBooking,
+  mapDbToInstrument,
+  mapDbToIncident,
+} from '../lib/supabase';
 
 const STORAGE_KEY_INSTRUMENTS = 'sriif_instruments_v2';
 const STORAGE_KEY_BOOKINGS = 'sriif_bookings_v2';
@@ -39,7 +61,7 @@ interface LabContextType {
   setIsBookingModalOpen: (open: boolean) => void;
   activeBookingPass: Booking | null;
   setActiveBookingPass: (pass: Booking | null) => void;
-  
+
   // Actions
   createBooking: (bookingData: Omit<Booking, 'id' | 'bookingRef' | 'createdAt'>) => { success: boolean; error?: string; booking?: Booking };
   cancelBooking: (bookingId: string) => void;
@@ -47,7 +69,7 @@ interface LabContextType {
   updateInstrumentCalibration: (sNo: number, dueDate: string) => void;
   resetDemoData: () => void;
   getInstrumentSlotsTomorrow: (sNo: number) => SlotStatusInfo[];
-  
+
   // Post-Session Check-Out & Governance
   completeCheckOut: (
     bookingId: string,
@@ -64,6 +86,13 @@ interface LabContextType {
   setVirtualDateOffset: (daysOffset: number) => void;
   resetVirtualDate: () => void;
   virtualDaysOffset: number;
+
+  // Supabase Cloud Backend Sync
+  isCloudConnected: boolean;
+  supabaseConfig: { url: string; key: string };
+  updateSupabaseConfig: (url: string, key: string) => Promise<{ success: boolean; message: string }>;
+  syncLocalDataToCloud: () => Promise<{ success: boolean; message: string }>;
+  refreshCloudData: () => Promise<void>;
 }
 
 const LabContext = createContext<LabContextType | undefined>(undefined);
@@ -90,6 +119,8 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [liveNow, setLiveNow] = useState<Date>(new Date());
   const [virtualDaysOffset, setVirtualDaysOffset] = useState<number>(0);
   const [isClientLoaded, setIsClientLoaded] = useState(false);
+  const [isCloudConnected, setIsCloudConnected] = useState<boolean>(false);
+  const [supabaseConfig, setSupabaseConfigState] = useState<{ url: string; key: string }>(getSupabaseConfig());
 
   // Persistent instruments & bookings state initialized safely for SSR
   const [instruments, setInstruments] = useState<Instrument[]>(INITIAL_INSTRUMENTS);
@@ -102,7 +133,7 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isBookingModalOpen, setIsBookingModalOpen] = useState<boolean>(false);
   const [activeBookingPass, setActiveBookingPass] = useState<Booking | null>(null);
 
-  // Once mounted in browser, hydrate from localStorage
+  // Once mounted in browser, hydrate from localStorage first, then sync with Supabase if configured
   useEffect(() => {
     try {
       const savedOffset = localStorage.getItem(STORAGE_KEY_CUSTOM_DATE);
@@ -113,7 +144,6 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const storedInst = localStorage.getItem(STORAGE_KEY_INSTRUMENTS);
       if (storedInst) {
         const parsed: Instrument[] = JSON.parse(storedInst);
-        // Ensure imageUrl always uses the local downloaded image paths
         const updated = parsed.map((item) => {
           const fresh = INITIAL_INSTRUMENTS.find((i) => i.sNo === item.sNo);
           return fresh
@@ -142,6 +172,118 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     setIsClientLoaded(true);
   }, []);
+
+  // Sync from Supabase Cloud on mount or when config changes
+  const refreshCloudData = useCallback(async () => {
+    if (!isSupabaseConfigured()) {
+      setIsCloudConnected(false);
+      return;
+    }
+
+    try {
+      const test = await testSupabaseConnection();
+      if (!test.success) {
+        setIsCloudConnected(false);
+        return;
+      }
+      setIsCloudConnected(true);
+
+      // 1. Fetch Instruments from Cloud
+      const cloudInstruments = await fetchInstrumentsFromCloud(INITIAL_INSTRUMENTS);
+      if (cloudInstruments && cloudInstruments.length > 0) {
+        setInstruments(cloudInstruments);
+      }
+
+      // 2. Fetch Bookings from Cloud
+      const cloudBookings = await fetchBookingsFromCloud();
+      if (cloudBookings) {
+        setBookings(cloudBookings);
+      }
+
+      // 3. Fetch Incidents from Cloud
+      const cloudIncidents = await fetchIncidentsFromCloud();
+      if (cloudIncidents) {
+        setIncidentTickets(cloudIncidents);
+      }
+
+      // 4. Fetch Cooldowns from Cloud
+      const cloudCooldowns = await fetchCooldownsFromCloud();
+      if (cloudCooldowns) {
+        setCooldownEmails(cloudCooldowns);
+      }
+    } catch (err) {
+      console.error('Error hydrating from Supabase:', err);
+      setIsCloudConnected(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isClientLoaded) {
+      refreshCloudData();
+    }
+  }, [isClientLoaded, refreshCloudData]);
+
+  // Set up Supabase Realtime subscriptions so multiple users get live sync
+  useEffect(() => {
+    if (!isCloudConnected) return;
+    const client = getSupabaseClient();
+    if (!client) return;
+
+    try {
+      const channel = client
+        .channel('sriif_realtime_ledger')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'bookings' },
+          (payload) => {
+            if (payload.eventType === 'INSERT') {
+              const newB = mapDbToBooking(payload.new);
+              setBookings((prev) => (prev.some((b) => b.id === newB.id) ? prev : [newB, ...prev]));
+            } else if (payload.eventType === 'UPDATE') {
+              const updatedB = mapDbToBooking(payload.new);
+              setBookings((prev) => prev.map((b) => (b.id === updatedB.id ? updatedB : b)));
+            } else if (payload.eventType === 'DELETE') {
+              const deletedId = (payload.old as any)?.id;
+              if (deletedId) {
+                setBookings((prev) => prev.filter((b) => b.id !== deletedId));
+              }
+            }
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'instruments' },
+          (payload) => {
+            if (payload.new && (payload.new as any).s_no) {
+              const row = payload.new as any;
+              setInstruments((prev) =>
+                prev.map((inst) => (inst.sNo === row.s_no ? mapDbToInstrument(row, inst) : inst))
+              );
+            }
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'incident_tickets' },
+          (payload) => {
+            if (payload.eventType === 'INSERT') {
+              const newInc = mapDbToIncident(payload.new);
+              setIncidentTickets((prev) => (prev.some((t) => t.id === newInc.id) ? prev : [newInc, ...prev]));
+            } else if (payload.eventType === 'UPDATE') {
+              const updatedInc = mapDbToIncident(payload.new);
+              setIncidentTickets((prev) => prev.map((t) => (t.id === updatedInc.id ? updatedInc : t)));
+            }
+          }
+        )
+        .subscribe();
+
+      return () => {
+        client.removeChannel(channel);
+      };
+    } catch (err) {
+      console.warn('Realtime channel subscription error:', err);
+    }
+  }, [isCloudConnected]);
 
   // Live ticking clock
   useEffect(() => {
@@ -205,9 +347,9 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const totalInstruments = instruments.length;
     const operationalCount = instruments.filter((i) => i.condition === 'Working').length;
     const outOfServiceCount = instruments.filter((i) => i.condition === 'Not Working').length;
-    
+
     // Count active bookings strictly for tomorrow
-    const tomorrowBookedSlots = bookings.filter((b) => b.bookingDate === tomorrowStr).length;
+    const tomorrowBookedSlots = bookings.filter((b) => b.bookingDate === tomorrowStr && b.checkOutStatus !== 'Cancelled').length;
     const totalPossibleSlots = operationalCount * STANDARD_SLOTS.length;
     const utilizationRate = totalPossibleSlots > 0 ? Math.round((tomorrowBookedSlots / totalPossibleSlots) * 100) : 0;
 
@@ -224,7 +366,7 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Query slot availability for an instrument tomorrow
   const getInstrumentSlotsTomorrow = (sNo: number): SlotStatusInfo[] => {
     const instrumentBookings = bookings.filter(
-      (b) => b.instrumentId === sNo && b.bookingDate === tomorrowStr
+      (b) => b.instrumentId === sNo && b.bookingDate === tomorrowStr && b.checkOutStatus !== 'Cancelled'
     );
 
     return STANDARD_SLOTS.map((slot) => {
@@ -250,9 +392,14 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         : prev.filter((e) => e !== clean);
       try {
         localStorage.setItem(STORAGE_KEY_COOLDOWNS, JSON.stringify(next));
-      } catch (e) {}
+      } catch (e) { }
       return next;
     });
+
+    // Cloud sync
+    if (isCloudConnected) {
+      setCooldownInCloud(clean, active);
+    }
   };
 
   // Strict Booking creation with comprehensive business rules
@@ -290,7 +437,8 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       (b) =>
         b.instrumentId === bookingData.instrumentId &&
         b.bookingDate === bookingData.bookingDate &&
-        b.slotId === bookingData.slotId
+        b.slotId === bookingData.slotId &&
+        b.checkOutStatus !== 'Cancelled'
     );
 
     if (existingConflict) {
@@ -328,6 +476,12 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setBookings((prev) => [newBooking, ...prev]);
     setActiveBookingPass(newBooking);
+
+    // Sync to Supabase Cloud in background
+    if (isCloudConnected) {
+      saveBookingToCloud(newBooking);
+    }
+
     return { success: true, booking: newBooking };
   };
 
@@ -339,11 +493,11 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     incidentNotes?: string
   ): { success: boolean; error?: string } => {
     let affectedBooking: Booking | undefined;
+    
     setBookings((prev) =>
       prev.map((b) => {
         if (b.id === bookingId) {
-          affectedBooking = b;
-          return {
+          const updated: Booking = {
             ...b,
             checkOutStatus: outcome === 'Hardware Issue Flagged' ? 'Incident' : 'Completed',
             checkOutOutcome: outcome,
@@ -351,6 +505,8 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             incidentNotes: outcome === 'Hardware Issue Flagged' ? incidentNotes : undefined,
             checkedOutAt: new Date().toISOString(),
           };
+          affectedBooking = updated;
+          return updated;
         }
         return b;
       })
@@ -373,6 +529,16 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         status: 'Open',
       };
       setIncidentTickets((prev) => [newTicket, ...prev]);
+
+      // Cloud sync
+      if (isCloudConnected) {
+        saveIncidentToCloud(newTicket);
+      }
+    }
+
+    // Sync booking status to cloud
+    if (isCloudConnected && affectedBooking) {
+      saveBookingToCloud(affectedBooking);
     }
 
     return { success: true };
@@ -380,18 +546,24 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Mark reservation as No-Show (Admin)
   const markBookingNoShow = (bookingId: string) => {
+    let updatedBooking: Booking | undefined;
     setBookings((prev) =>
       prev.map((b) => {
         if (b.id === bookingId) {
-          return {
+          updatedBooking = {
             ...b,
             checkOutStatus: 'No-Show',
             runNotes: 'Scholar failed to appear for reserved allocation window without prior notice.',
           };
+          return updatedBooking;
         }
         return b;
       })
     );
+
+    if (isCloudConnected && updatedBooking) {
+      saveBookingToCloud(updatedBooking);
+    }
   };
 
   // Resolve incident ticket (Admin)
@@ -409,6 +581,10 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return t;
       })
     );
+
+    if (isCloudConnected) {
+      resolveIncidentInCloud(ticketId, notes);
+    }
   };
 
   // Update calibration due date
@@ -421,11 +597,18 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return i;
       })
     );
+
+    if (isCloudConnected) {
+      updateCalibrationDateInCloud(sNo, dueDate);
+    }
   };
 
   // Cancel booking
   const cancelBooking = (bookingId: string) => {
     setBookings((prev) => prev.filter((b) => b.id !== bookingId));
+    if (isCloudConnected) {
+      cancelBookingInCloud(bookingId);
+    }
   };
 
   // Toggle instrument operational condition (Admin)
@@ -435,19 +618,76 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     date?: string,
     reason?: string
   ) => {
+    const maintDate = newCondition === 'Not Working' ? (date || new Date().toLocaleDateString('en-GB')) : undefined;
+    const maintReason = newCondition === 'Not Working' ? (reason || 'Scheduled preventive maintenance and calibration.') : undefined;
+
     setInstruments((prev) =>
       prev.map((inst) => {
         if (inst.sNo === sNo) {
           return {
             ...inst,
             condition: newCondition,
-            maintenanceDate: newCondition === 'Not Working' ? (date || new Date().toLocaleDateString('en-GB')) : undefined,
-            maintenanceReason: newCondition === 'Not Working' ? (reason || 'Scheduled preventive maintenance and calibration.') : undefined,
+            maintenanceDate: maintDate,
+            maintenanceReason: maintReason,
           };
         }
         return inst;
       })
     );
+
+    if (isCloudConnected) {
+      updateInstrumentConditionInCloud(sNo, newCondition, maintDate, maintReason);
+    }
+  };
+
+  // Update Supabase configuration from UI
+  const updateSupabaseConfig = async (url: string, key: string): Promise<{ success: boolean; message: string }> => {
+    saveSupabaseConfig(url, key);
+    setSupabaseConfigState({ url, key });
+
+    if (!url || !key) {
+      setIsCloudConnected(false);
+      return { success: true, message: 'Supabase configuration cleared. Reverted to Local Storage mode.' };
+    }
+
+    const test = await testSupabaseConnection();
+    if (test.success) {
+      setIsCloudConnected(true);
+      await refreshCloudData();
+      return { success: true, message: test.message };
+    } else {
+      setIsCloudConnected(false);
+      return { success: false, message: test.message };
+    }
+  };
+
+  // Seed / sync local instruments and state into Cloud database
+  const syncLocalDataToCloud = async (): Promise<{ success: boolean; message: string }> => {
+    if (!isSupabaseConfigured()) {
+      return { success: false, message: 'Supabase is not configured yet. Please enter your Supabase URL and Anon Key first.' };
+    }
+
+    try {
+      const ok = await syncAllInstrumentsToCloud(instruments);
+      if (!ok) {
+        return { success: false, message: 'Failed to upload instruments to Supabase. Make sure the table "instruments" exists in your database schema.' };
+      }
+
+      // Also upload all existing bookings
+      for (const booking of bookings) {
+        await saveBookingToCloud(booking);
+      }
+
+      // Upload incidents
+      for (const incident of incidentTickets) {
+        await saveIncidentToCloud(incident);
+      }
+
+      setIsCloudConnected(true);
+      return { success: true, message: `Successfully synchronized ${instruments.length} apparatuses, ${bookings.length} reservations, and ${incidentTickets.length} incidents to Supabase cloud!` };
+    } catch (err: any) {
+      return { success: false, message: `Sync error: ${err?.message || err}` };
+    }
   };
 
   // Reset to default data
@@ -507,6 +747,11 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setVirtualDateOffset,
         resetVirtualDate,
         virtualDaysOffset,
+        isCloudConnected,
+        supabaseConfig,
+        updateSupabaseConfig,
+        syncLocalDataToCloud,
+        refreshCloudData,
       }}
     >
       {children}

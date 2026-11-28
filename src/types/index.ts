@@ -50,7 +50,7 @@ export interface Booking {
   createdAt: string; // ISO string
   scholarId?: string;
   supervisingPi?: string;
-  checkOutStatus?: 'Reserved' | 'Completed' | 'Incident' | 'No-Show';
+  checkOutStatus?: 'Reserved' | 'Completed' | 'Incident' | 'No-Show' | 'Cancelled';
   checkOutOutcome?: 'Clean & Ready' | 'Hardware Issue Flagged';
   runNotes?: string;
   incidentNotes?: string;
