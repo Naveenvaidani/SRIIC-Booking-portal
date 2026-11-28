@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Menu, X, Clock, CalendarCheck, ShieldAlert, Sparkles, BookOpen, Settings, Shield, UserCheck } from 'lucide-react';
+import { Menu, X, CalendarCheck, ShieldAlert, Sparkles, BookOpen, Settings, Shield, UserCheck } from 'lucide-react';
 import { useLab } from '../context/LabContext';
 import { useAuth } from '../context/AuthContext';
-import { formatLiveClock } from '../utils/dateUtils';
 import { getAssetPath } from '../utils/assetPath';
 import { ProfileMenu } from './ProfileMenu';
 
@@ -23,7 +22,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { currentDate, tomorrowFormatted, virtualDaysOffset, isCloudConnected } = useLab();
   const { user, isAuthenticated } = useAuth();
-  const [clock, setClock] = useState(() => formatLiveClock(currentDate));
 
   useEffect(() => {
     const handleScroll = () => {
@@ -32,14 +30,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
-
-  useEffect(() => {
-    setClock(formatLiveClock(currentDate));
-    const timer = setInterval(() => {
-      setClock(formatLiveClock(currentDate));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [currentDate]);
 
   const isAdmin = isAuthenticated && user?.role === 'admin';
   const isScholar = isAuthenticated && user?.role === 'researcher';
@@ -142,16 +132,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
         </nav>
 
-        {/* Right Side: Live Clock + Pill Button + Profile Menu */}
+        {/* Right Side: Status Badge + Pill Button + Profile Menu */}
         <div className="hidden sm:flex items-center gap-4">
-          {/* Live System Clock */}
-          <div className="hidden xl:flex items-center gap-2 px-3 py-1 bg-[#171e19]/5 border border-[#171e19]/10 rounded-full text-xs font-mono-code text-[#171e19]">
-            <Clock className="w-3.5 h-3.5 text-[#155A95]" />
-            <span className="font-semibold">{clock.timeStr}</span>
-            <span className="text-neutral-400">•</span>
-            <span className="text-[11px] text-[#171e19]/70">{clock.dateStr}</span>
-          </div>
-
           {/* Cloud Database Connection Indicator */}
           <div
             className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono-code border border-[#171e19]/10 bg-white shadow-xs"
