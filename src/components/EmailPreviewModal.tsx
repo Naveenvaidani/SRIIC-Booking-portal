@@ -56,18 +56,18 @@ export const EmailPreviewModal: React.FC<EmailPreviewModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs font-satoshi animate-in fade-in duration-150">
-      <div className="bg-white border-2 border-[#171e19] rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="bg-white border-2 border-[#0a1630] rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-[#171e19]/10 bg-[#f8f9fa] flex items-center justify-between">
+        <div className="p-4 sm:p-5 border-b border-[#d3dde8] bg-[#f8f9fa] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#171e19] text-[#ffe17c] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#0a1630] text-[#3d7fd6] flex items-center justify-center">
               <Mail className="w-4 h-4" />
             </div>
             <div>
-              <span className="font-mono-code text-[10px] font-bold uppercase text-[#171e19]/60 block">
+              <span className="font-mono-code text-[10px] font-bold uppercase text-[#0a1630]/60 block">
                 HTML EMAIL CONFIRMATION PASS
               </span>
-              <h3 className="font-anton text-xl uppercase text-[#171e19]">
+              <h3 className="font-anton text-xl uppercase text-[#0a1630]">
                 Live Email Dispatch Preview
               </h3>
             </div>
@@ -76,7 +76,7 @@ export const EmailPreviewModal: React.FC<EmailPreviewModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={handleCopyHtml}
-              className="px-3 py-1.5 bg-white border border-[#171e19]/20 rounded-xl text-xs font-anton uppercase tracking-wider text-[#171e19] hover:bg-neutral-100 flex items-center gap-1.5 shadow-xs"
+              className="px-3 py-1.5 bg-white border border-[#d3dde8] rounded-xl text-xs font-anton uppercase tracking-wider text-[#0a1630] hover:bg-neutral-100 flex items-center gap-1.5 shadow-xs"
               title="Copy raw HTML to clipboard"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
@@ -85,7 +85,7 @@ export const EmailPreviewModal: React.FC<EmailPreviewModalProps> = ({
 
             <button
               onClick={handleDownloadHtml}
-              className="px-3 py-1.5 bg-white border border-[#171e19]/20 rounded-xl text-xs font-anton uppercase tracking-wider text-[#171e19] hover:bg-neutral-100 flex items-center gap-1.5 shadow-xs"
+              className="px-3 py-1.5 bg-white border border-[#d3dde8] rounded-xl text-xs font-anton uppercase tracking-wider text-[#0a1630] hover:bg-neutral-100 flex items-center gap-1.5 shadow-xs"
               title="Download standalone HTML pass file"
             >
               <Download className="w-3.5 h-3.5" />
@@ -94,7 +94,7 @@ export const EmailPreviewModal: React.FC<EmailPreviewModalProps> = ({
 
             <button
               onClick={onClose}
-              className="p-1.5 hover:bg-neutral-200 rounded-lg text-[#171e19] transition-colors"
+              className="p-1.5 hover:bg-neutral-200 rounded-lg text-[#0a1630] transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -102,18 +102,18 @@ export const EmailPreviewModal: React.FC<EmailPreviewModalProps> = ({
         </div>
 
         {/* Email Meta Strip */}
-        <div className="bg-[#171e19] text-white px-5 py-2.5 text-xs font-mono-code flex flex-wrap items-center justify-between gap-2 border-b border-[#ffe17c]/20">
+        <div className="bg-[#0a1630] text-white px-5 py-2.5 text-xs font-mono-code flex flex-wrap items-center justify-between gap-2 border-b border-[#ffe17c]/20">
           <div>
-            <span className="text-[#ffe17c]">TO:</span> {booking.contactEmail} &nbsp;|&nbsp; <span className="text-[#ffe17c]">REF:</span> {booking.bookingRef}
+            <span className="text-[#3d7fd6]">TO:</span> {booking.contactEmail} &nbsp;|&nbsp; <span className="text-[#3d7fd6]">REF:</span> {booking.bookingRef}
           </div>
           <div>
-            <span className="text-[#b7c6c2]">FORMAT:</span> Responsive Table HTML (Gmail Certified)
+            <span className="text-[#d3dde8]">FORMAT:</span> Responsive Table HTML (Gmail Certified)
           </div>
         </div>
 
         {/* Dispatch Banner if triggered */}
         {sendResult && (
-          <div className="p-3 bg-[#EAF5EE] border-b border-[#1E7E53]/20 text-[#1E7E53] text-xs font-mono-code font-bold flex items-center gap-2 px-5">
+          <div className="p-3 bg-[#ecfdf5] border-b border-[#009767]/20 text-[#009767] text-xs font-mono-code font-bold flex items-center gap-2 px-5">
             <Check className="w-4 h-4 shrink-0" />
             <span>{sendResult}</span>
           </div>
@@ -121,7 +121,7 @@ export const EmailPreviewModal: React.FC<EmailPreviewModalProps> = ({
 
         {/* Rendered HTML Preview Frame */}
         <div className="flex-1 overflow-y-auto bg-[#f4f5f7] p-4 sm:p-6 flex justify-center">
-          <div className="w-full max-w-[620px] bg-white rounded-2xl shadow-md border border-[#171e19]/10 overflow-hidden">
+          <div className="w-full max-w-[620px] bg-white rounded-2xl shadow-md border border-[#d3dde8] overflow-hidden">
             <iframe
               srcDoc={html}
               title="HTML Email Preview"
@@ -131,8 +131,8 @@ export const EmailPreviewModal: React.FC<EmailPreviewModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 bg-white border-t border-[#171e19]/10 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs text-[#171e19]/60 font-satoshi">
+        <div className="p-4 bg-white border-t border-[#d3dde8] flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs text-[#0a1630]/60 font-satoshi">
             Recipient: <strong>{booking.contactEmail}</strong> ({booking.researcherName})
           </span>
 
@@ -140,14 +140,14 @@ export const EmailPreviewModal: React.FC<EmailPreviewModalProps> = ({
             <button
               onClick={handleSendEmail}
               disabled={isSending}
-              className="px-5 py-2 bg-[#171e19] hover:bg-[#ffe17c] hover:text-[#171e19] text-white font-anton text-xs rounded-xl uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50"
+              className="px-5 py-2 bg-[#0a1630] hover:bg-[#1b60b1] hover:text-white text-white font-anton text-xs rounded-xl uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{isSending ? 'Sending Mail...' : 'Trigger SMTP Send'}</span>
             </button>
             <button
               onClick={onClose}
-              className="px-4 py-2 border border-[#171e19]/20 rounded-xl text-xs font-anton uppercase tracking-wider text-[#171e19] hover:bg-neutral-100"
+              className="px-4 py-2 border border-[#d3dde8] rounded-xl text-xs font-anton uppercase tracking-wider text-[#0a1630] hover:bg-neutral-100"
             >
               Close
             </button>

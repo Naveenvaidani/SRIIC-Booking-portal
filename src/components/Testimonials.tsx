@@ -41,24 +41,24 @@ export const Testimonials: React.FC = () => {
   ];
 
   return (
-    <section id="testimonials" className="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-[#f8f9fa] border-b border-[#171e19]/10">
+    <section id="testimonials" className="py-24 sm:py-32 px-4 sm:px-6 lg:px-8 bg-[#f8f9fa] border-b border-[#d3dde8]">
       <div className="max-w-7xl mx-auto">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-16 sm:mb-20">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#171e19]/5 border border-[#171e19]/10 text-xs font-satoshi font-bold uppercase tracking-widest text-[#171e19] mb-4">
-            <span className="w-2 h-2 rounded-full bg-[#ffe17c]"></span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0a1630]/5 border border-[#d3dde8] text-xs font-satoshi font-bold uppercase tracking-widest text-[#0a1630] mb-4">
+            <span className="w-2 h-2 rounded-full bg-[#1b60b1]"></span>
             PEER VALIDATION
           </div>
 
-          <h2 className="font-anton text-5xl sm:text-6xl md:text-7xl text-[#171e19] uppercase leading-[0.9] tracking-normal">
+          <h2 className="font-anton text-5xl sm:text-6xl md:text-7xl text-[#0a1630] uppercase leading-[0.9] tracking-normal">
             TRUSTED BY{' '}
             <span className="relative inline-block px-2">
-              <span className="absolute inset-0 bg-[#ffe17c] -rotate-2 z-0 rounded-xs"></span>
+              <span className="absolute inset-0 bg-[#1b60b1] -rotate-2 z-0 rounded-xs"></span>
               <span className="relative z-10">INDUSTRY ELITES</span>
             </span>
           </h2>
 
-          <p className="mt-6 font-satoshi text-lg sm:text-xl text-[#171e19]/70 leading-relaxed">
+          <p className="mt-6 font-satoshi text-lg sm:text-xl text-[#0a1630]/70 leading-relaxed">
             Leading design directors and creative technologists who abandoned bloated legacy subscriptions.
           </p>
         </div>
@@ -70,8 +70,8 @@ export const Testimonials: React.FC = () => {
               key={idx}
               className={`rounded-2xl p-8 sm:p-10 flex flex-col justify-between transition-card hover:-translate-y-2 hover:shadow-2xl relative ${
                 rev.isCenter
-                  ? 'bg-[#171e19] text-white lg:-translate-y-4 shadow-xl border-2 border-[#ffe17c]/40'
-                  : 'bg-white text-[#171e19] border border-[#171e19]/10 shadow-sm'
+                  ? 'bg-[#0a1630] text-white lg:-translate-y-4 shadow-xl border-2 border-[#3d7fd6]/40'
+                  : 'bg-white text-[#0a1630] border border-[#d3dde8] shadow-sm'
               }`}
             >
               <div>
@@ -80,7 +80,7 @@ export const Testimonials: React.FC = () => {
                   {[...Array(rev.stars)].map((_, i) => (
                     <Star
                       key={i}
-                      className="w-5 h-5 fill-[#ffe17c] text-[#ffe17c] drop-shadow-xs"
+                      className="w-5 h-5 fill-[#ffe17c] text-[#3d7fd6] drop-shadow-xs"
                     />
                   ))}
                 </div>
@@ -88,7 +88,7 @@ export const Testimonials: React.FC = () => {
                 {/* Satoshi-medium body text (lg) */}
                 <p
                   className={`font-satoshi font-medium text-lg sm:text-xl leading-relaxed italic ${
-                    rev.isCenter ? 'text-white' : 'text-[#171e19]'
+                    rev.isCenter ? 'text-white' : 'text-[#0a1630]'
                   }`}
                 >
                   &ldquo;{rev.quote}&rdquo;
@@ -98,7 +98,7 @@ export const Testimonials: React.FC = () => {
               {/* Avatar Footer: 12x12 (48px) with grayscale filter and 'Anton' uppercase name */}
               <div
                 className={`mt-8 pt-6 border-t flex items-center gap-4 ${
-                  rev.isCenter ? 'border-white/10' : 'border-[#171e19]/10'
+                  rev.isCenter ? 'border-white/10' : 'border-[#d3dde8]'
                 }`}
               >
                 {/* 48px Grayscale Avatar (w-12 h-12 = 48px) */}
@@ -113,14 +113,14 @@ export const Testimonials: React.FC = () => {
                   {/* Anton Uppercase Name */}
                   <div
                     className={`font-anton text-lg uppercase tracking-wide leading-none ${
-                      rev.isCenter ? 'text-[#ffe17c]' : 'text-[#171e19]'
+                      rev.isCenter ? 'text-[#3d7fd6]' : 'text-[#0a1630]'
                     }`}
                   >
                     {rev.author}
                   </div>
                   <div
                     className={`font-satoshi text-xs font-semibold uppercase tracking-wider mt-1 ${
-                      rev.isCenter ? 'text-[#b7c6c2]' : 'text-[#171e19]/60'
+                      rev.isCenter ? 'text-[#d3dde8]' : 'text-[#0a1630]/60'
                     }`}
                   >
                     {rev.role} • {rev.company}

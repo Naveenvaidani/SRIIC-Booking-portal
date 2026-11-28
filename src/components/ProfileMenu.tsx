@@ -81,9 +81,9 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
         onClick={() => setIsOpen(!isOpen)}
         className={`h-11 px-3.5 rounded-full border transition-all duration-200 flex items-center gap-2 shadow-xs cursor-pointer ${isAuthenticated
           ? user?.role === 'admin'
-            ? 'bg-[#171e19] text-white border-[#ffe17c]/60 hover:bg-neutral-800'
-            : 'bg-[#171e19] text-white border-[#1E7E53]/60 hover:bg-neutral-800'
-          : 'bg-white hover:bg-neutral-50 text-[#171e19] border-[#171e19]/20 hover:border-[#171e19]/40'
+            ? 'bg-[#0a1630] text-white border-[#ffe17c]/60 hover:bg-neutral-800'
+            : 'bg-[#0a1630] text-white border-[#009767]/60 hover:bg-neutral-800'
+          : 'bg-white hover:bg-neutral-50 text-[#0a1630] border-[#d3dde8] hover:border-[#0a1630]/40'
           }`}
         title="Institutional Account Portal & Role Switcher"
       >
@@ -91,9 +91,9 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
           <div
             className={`w-7 h-7 rounded-full flex items-center justify-center font-anton text-xs ${isAuthenticated
               ? user?.role === 'admin'
-                ? 'bg-[#ffe17c] text-[#171e19]'
-                : 'bg-[#1E7E53] text-white'
-              : 'bg-[#171e19]/5 text-[#171e19]'
+                ? 'bg-[#1b60b1] text-white'
+                : 'bg-[#009767] text-white'
+              : 'bg-[#0a1630]/5 text-[#0a1630]'
               }`}
           >
             {isAuthenticated ? (
@@ -104,7 +104,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
           </div>
           {isAuthenticated && (
             <span
-              className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#171e19] ${user?.role === 'admin' ? 'bg-[#ffe17c]' : 'bg-[#1E7E53]'
+              className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#0a1630] ${user?.role === 'admin' ? 'bg-[#1b60b1]' : 'bg-[#009767]'
                 }`}
             ></span>
           )}
@@ -121,38 +121,38 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
 
         <ChevronDown
           className={`w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
-            } ${isAuthenticated ? 'text-[#ffe17c]' : 'text-[#171e19]/60'}`}
+            } ${isAuthenticated ? 'text-[#3d7fd6]' : 'text-[#0a1630]/60'}`}
         />
       </button>
 
       {/* Profile Dropdown Menu in Pure Flux Theme */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-88 bg-white border border-[#171e19]/15 rounded-3xl shadow-2xl overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150 font-satoshi">
+        <div className="absolute right-0 mt-2 w-88 bg-white border border-[#d3dde8] rounded-3xl shadow-2xl overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150 font-satoshi">
           {/* Active User Header */}
-          <div className="p-4 bg-[#f8f9fa] border-b border-[#171e19]/10">
+          <div className="p-4 bg-[#f8f9fa] border-b border-[#d3dde8]">
             {isAuthenticated ? (
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="font-mono-code text-[10px] uppercase font-bold text-[#171e19]/60 tracking-wider">
+                  <span className="font-mono-code text-[10px] uppercase font-bold text-[#0a1630]/60 tracking-wider">
                     ACTIVE INSTITUTIONAL SESSION
                   </span>
                   <span
                     className={`px-2 py-0.5 text-[9px] font-mono-code font-bold uppercase rounded-md ${user?.role === 'admin'
-                      ? 'bg-[#BA2026]/10 text-[#BA2026] border border-[#BA2026]/20'
-                      : 'bg-[#1E7E53]/10 text-[#1E7E53] border border-[#1E7E53]/20'
+                      ? 'bg-[#c0202a]/10 text-[#c0202a] border border-[#c0202a]/20'
+                      : 'bg-[#009767]/10 text-[#009767] border border-[#009767]/20'
                       }`}
                   >
                     {user?.role === 'admin' ? 'Facility Admin' : 'Research Scholar'}
                   </span>
                 </div>
 
-                <div className="font-anton text-lg text-[#171e19] uppercase tracking-tight truncate">
+                <div className="font-anton text-lg text-[#0a1630] uppercase tracking-tight truncate">
                   {user?.name}
                 </div>
-                <div className="text-xs text-[#171e19]/70 font-satoshi truncate">
+                <div className="text-xs text-[#0a1630]/70 font-satoshi truncate">
                   {user?.title || user?.department}
                 </div>
-                <div className="flex items-center gap-2 mt-1 text-[10px] font-mono-code text-[#171e19]/50">
+                <div className="flex items-center gap-2 mt-1 text-[10px] font-mono-code text-[#0a1630]/50">
                   <span>ID: {user?.scholarId}</span>
                   {user?.supervisingPi && <span>• PI: {user.supervisingPi}</span>}
                 </div>
@@ -160,16 +160,16 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
                 {/* Direct Action Pill */}
                 <button
                   onClick={handleOpenMyPortal}
-                  className="mt-3 w-full py-2 px-3 bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] rounded-xl font-anton text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                  className="mt-3 w-full py-2 px-3 bg-[#0a1630] text-white hover:bg-[#1b60b1] hover:text-white rounded-xl font-anton text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-xs cursor-pointer"
                 >
                   {user?.role === 'admin' ? (
                     <>
-                      <Shield className="w-3.5 h-3.5 text-[#ffe17c]" />
+                      <Shield className="w-3.5 h-3.5 text-[#3d7fd6]" />
                       <span>Open Admin Directorate &rarr;</span>
                     </>
                   ) : (
                     <>
-                      <UserCheck className="w-3.5 h-3.5 text-[#1E7E53]" />
+                      <UserCheck className="w-3.5 h-3.5 text-[#009767]" />
                       <span>Open My Scholar Workspace &rarr;</span>
                     </>
                   )}
@@ -177,13 +177,13 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
               </div>
             ) : (
               <div>
-                <span className="font-mono-code text-[10px] uppercase font-bold text-[#171e19]/60 tracking-wider block">
+                <span className="font-mono-code text-[10px] uppercase font-bold text-[#0a1630]/60 tracking-wider block">
                   SRIIF CENTRAL PORTALS
                 </span>
-                <p className="font-anton text-xl uppercase text-[#171e19] mt-0.5">
+                <p className="font-anton text-xl uppercase text-[#0a1630] mt-0.5">
                   Institutional Access
                 </p>
-                <p className="text-xs text-[#171e19]/70 mt-1 font-satoshi">
+                <p className="text-xs text-[#0a1630]/70 mt-1 font-satoshi">
                   Select your role or continue with verified Google single sign-on.
                 </p>
                 <button
@@ -191,7 +191,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
                     setIsOpen(false);
                     openAuthModal('researcher');
                   }}
-                  className="mt-3 w-full py-2 px-3 bg-white border-2 border-[#171e19]/20 hover:border-[#171e19] rounded-xl text-xs font-anton uppercase tracking-wider text-[#171e19] flex items-center justify-center gap-2 shadow-xs cursor-pointer hover:bg-neutral-50 transition-all"
+                  className="mt-3 w-full py-2 px-3 bg-white border-2 border-[#d3dde8] hover:border-[#0a1630] rounded-xl text-xs font-anton uppercase tracking-wider text-[#0a1630] flex items-center justify-center gap-2 shadow-xs cursor-pointer hover:bg-neutral-50 transition-all"
                 >
                   <GoogleGIcon />
                   <span>Sign In with Google</span>
@@ -203,7 +203,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
           {/* Portal Authentication Options (No 1-Click Bypasses) */}
           {!isAuthenticated ? (
             <div className="p-3.5 space-y-2.5">
-              <span className="text-[10px] font-mono-code uppercase font-bold text-[#171e19]/60 tracking-wider block px-1">
+              <span className="text-[10px] font-mono-code uppercase font-bold text-[#0a1630]/60 tracking-wider block px-1">
                 SELECT PORTAL TO AUTHENTICATE
               </span>
 
@@ -213,22 +213,22 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
                   setIsOpen(false);
                   openAuthModal('researcher');
                 }}
-                className="w-full p-3 bg-white hover:bg-[#f8f9fa] border border-[#171e19]/15 hover:border-[#1E7E53] rounded-2xl text-left transition-all flex items-center justify-between group cursor-pointer shadow-xs"
+                className="w-full p-3 bg-white hover:bg-[#f8f9fa] border border-[#d3dde8] hover:border-[#009767] rounded-2xl text-left transition-all flex items-center justify-between group cursor-pointer shadow-xs"
               >
                 <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                  <div className="w-8 h-8 rounded-xl bg-[#1E7E53]/10 text-[#1E7E53] flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-[#009767]/10 text-[#009767] flex items-center justify-center shrink-0">
                     <UserCheck className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <span className="font-anton text-xs uppercase text-[#171e19] block leading-tight">
+                    <span className="font-anton text-xs uppercase text-[#0a1630] block leading-tight">
                       Research Scholar Login
                     </span>
-                    <span className="text-[10px] font-mono-code text-[#171e19]/60 block truncate mt-0.5">
+                    <span className="text-[10px] font-mono-code text-[#0a1630]/60 block truncate mt-0.5">
                       scholar.ananya@gmail.com
                     </span>
                   </div>
                 </div>
-                <span className="text-xs font-anton text-[#1E7E53] shrink-0 group-hover:translate-x-0.5 transition-transform">
+                <span className="text-xs font-anton text-[#009767] shrink-0 group-hover:translate-x-0.5 transition-transform">
                   Sign In &rarr;
                 </span>
               </button>
@@ -239,22 +239,22 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
                   setIsOpen(false);
                   openAuthModal('admin');
                 }}
-                className="w-full p-3 bg-white hover:bg-[#f8f9fa] border border-[#171e19]/15 hover:border-[#BA2026] rounded-2xl text-left transition-all flex items-center justify-between group cursor-pointer shadow-xs"
+                className="w-full p-3 bg-white hover:bg-[#f8f9fa] border border-[#d3dde8] hover:border-[#c0202a] rounded-2xl text-left transition-all flex items-center justify-between group cursor-pointer shadow-xs"
               >
                 <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                  <div className="w-8 h-8 rounded-xl bg-[#BA2026]/10 text-[#BA2026] flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-[#c0202a]/10 text-[#c0202a] flex items-center justify-center shrink-0">
                     <Shield className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
-                    <span className="font-anton text-xs uppercase text-[#171e19] block leading-tight">
+                    <span className="font-anton text-xs uppercase text-[#0a1630] block leading-tight">
                       Facility Admin Login
                     </span>
-                    <span className="text-[10px] font-mono-code text-[#171e19]/60 block truncate mt-0.5">
+                    <span className="text-[10px] font-mono-code text-[#0a1630]/60 block truncate mt-0.5">
                       admin.superintendent@gmail.com
                     </span>
                   </div>
                 </div>
-                <span className="text-xs font-anton text-[#BA2026] shrink-0 group-hover:translate-x-0.5 transition-transform">
+                <span className="text-xs font-anton text-[#c0202a] shrink-0 group-hover:translate-x-0.5 transition-transform">
                   Sign In &rarr;
                 </span>
               </button>
@@ -265,7 +265,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
                   setIsOpen(false);
                   openAuthModal('researcher');
                 }}
-                className="w-full py-2.5 px-3 bg-[#f8f9fa] hover:bg-neutral-200 border border-[#171e19]/15 rounded-xl text-xs font-anton uppercase tracking-wider text-[#171e19] flex items-center justify-center gap-2 shadow-xs cursor-pointer transition-all mt-1"
+                className="w-full py-2.5 px-3 bg-[#f8f9fa] hover:bg-neutral-200 border border-[#d3dde8] rounded-xl text-xs font-anton uppercase tracking-wider text-[#0a1630] flex items-center justify-center gap-2 shadow-xs cursor-pointer transition-all mt-1"
               >
                 <GoogleGIcon />
                 <span>Continue with Google</span>
@@ -273,7 +273,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
             </div>
           ) : (
             <div className="p-3.5 space-y-2">
-              <span className="text-[10px] font-mono-code uppercase font-bold text-[#171e19]/60 tracking-wider block px-1">
+              <span className="text-[10px] font-mono-code uppercase font-bold text-[#0a1630]/60 tracking-wider block px-1">
                 SESSION CONTROLS
               </span>
               <button
@@ -281,7 +281,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
                   setIsOpen(false);
                   openAuthModal(user?.role === 'admin' ? 'researcher' : 'admin');
                 }}
-                className="w-full py-2 px-3 bg-white hover:bg-[#f8f9fa] border border-[#171e19]/15 rounded-xl text-xs font-anton uppercase tracking-wider text-[#171e19] flex items-center justify-between cursor-pointer transition-all"
+                className="w-full py-2 px-3 bg-white hover:bg-[#f8f9fa] border border-[#d3dde8] rounded-xl text-xs font-anton uppercase tracking-wider text-[#0a1630] flex items-center justify-between cursor-pointer transition-all"
               >
                 <span>Switch Role (Re-Authenticate)</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -290,14 +290,14 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
           )}
 
           {/* Footer Actions */}
-          <div className="p-3 bg-[#f8f9fa] border-t border-[#171e19]/10 flex items-center gap-2">
+          <div className="p-3 bg-[#f8f9fa] border-t border-[#d3dde8] flex items-center gap-2">
             {!isAuthenticated ? (
               <button
                 onClick={() => {
                   setIsOpen(false);
                   openAuthModal('researcher');
                 }}
-                className="w-full py-2 text-center text-xs font-anton uppercase tracking-wider bg-[#171e19] text-[#ffe17c] hover:bg-neutral-800 rounded-xl transition-colors cursor-pointer"
+                className="w-full py-2 text-center text-xs font-anton uppercase tracking-wider bg-[#0a1630] text-[#3d7fd6] hover:bg-neutral-800 rounded-xl transition-colors cursor-pointer"
               >
                 Open Institutional Gateway
               </button>
@@ -307,10 +307,10 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
                   logout();
                   setIsOpen(false);
                 }}
-                className="w-full py-2 px-3 text-center text-xs font-anton uppercase tracking-wider bg-[#171e19] text-white hover:bg-neutral-800 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-2 px-3 text-center text-xs font-anton uppercase tracking-wider bg-[#0a1630] text-white hover:bg-neutral-800 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2"
                 title="Sign Out"
               >
-                <LogOut className="w-3.5 h-3.5 text-[#ffe17c]" />
+                <LogOut className="w-3.5 h-3.5 text-[#3d7fd6]" />
                 <span>Sign Out of Session</span>
               </button>
             )}

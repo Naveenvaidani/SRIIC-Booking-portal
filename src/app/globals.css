@@ -14,19 +14,29 @@ div[data-nextjs-dev-tools-indicator] {
 
 @layer base {
   :root {
-    --color-charcoal: #171e19;
-    --color-dark-gray: #272727;
-    --color-golden: #ffe17c;
-    --color-sage: #b7c6c2;
-    --color-card-bg: #f8f9fa;
-    --brand-blue: #155A95;
-    --brand-red: #BA2026;
+    /* Exact Official SRIIF Theme Colors (matching https://jeyadev-jd.github.io/sriif-web/) */
+    --color-brand: #1b60b1;          /* Royal Brand Blue */
+    --color-brand-dark: #0a1630;     /* Deep Navy Institution Dark */
+    --color-brand-50: #eef4fb;       /* Soft Light Blue surface */
+    --color-accent: #c0202a;         /* SRIHER Crimson Red */
+    --color-teal: #3d7fd6;           /* Cyan/Sky Blue Highlight */
+    --color-mist: #d3dde8;           /* Clean Border & Divider */
+    --color-surface: #f8fafc;        /* Background Off-White */
+
+    /* Legacy Token Mappings to keep 100% backward compatibility */
+    --color-charcoal: #0a1630;
+    --color-dark-gray: #1e293b;
+    --color-golden: #1b60b1;
+    --color-sage: #d3dde8;
+    --color-card-bg: #ffffff;
+    --brand-blue: #1b60b1;
+    --brand-red: #c0202a;
   }
 
   body {
-    background-color: #ffffff;
-    color: #171e19;
-    font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #f8fafc;
+    color: #0a1630;
+    font-family: 'Plus Jakarta Sans', 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     margin: 0;
     padding: 0;
     -webkit-font-smoothing: antialiased;
@@ -35,29 +45,28 @@ div[data-nextjs-dev-tools-indicator] {
 
 /* Custom Typography Utilities */
 .font-anton {
-  font-family: 'Anton', Impact, 'Arial Black', sans-serif;
+  font-family: 'Bricolage Grotesque', 'Anton', Impact, 'Arial Black', sans-serif;
   letter-spacing: normal;
-  text-transform: uppercase;
 }
 
 .font-satoshi {
-  font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .font-mono-code {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-family: 'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 /* 40px Linear-Gradient Grid Background */
 .bg-grid-pattern {
-  background-image: linear-gradient(to right, rgba(183, 198, 194, 0.25) 1px, transparent 1px),
-                    linear-gradient(to bottom, rgba(183, 198, 194, 0.25) 1px, transparent 1px);
+  background-image: linear-gradient(to right, rgba(211, 221, 232, 0.4) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(211, 221, 232, 0.4) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 
 .bg-grid-pattern-dark {
-  background-image: linear-gradient(to right, rgba(183, 198, 194, 0.1) 1px, transparent 1px),
-                    linear-gradient(to bottom, rgba(183, 198, 194, 0.1) 1px, transparent 1px);
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
   background-size: 40px 40px;
 }
 
@@ -71,11 +80,12 @@ div[data-nextjs-dev-tools-indicator] {
 .highlight-rotate-15::before {
   content: "";
   position: absolute;
-  inset: -4px -12px;
-  background-color: #ffe17c;
-  transform: rotate(-3deg);
+  inset: -4px -10px;
+  background-color: #eef4fb;
+  border: 1px solid rgba(27, 96, 177, 0.25);
+  transform: rotate(-2deg);
   z-index: 0;
-  border-radius: 2px;
+  border-radius: 6px;
 }
 
 .highlight-rotate-accent {
@@ -86,10 +96,12 @@ div[data-nextjs-dev-tools-indicator] {
 .highlight-rotate-accent::before {
   content: "";
   position: absolute;
-  inset: -6px -16px;
-  background-color: #ffe17c;
-  transform: rotate(-2.5deg);
+  inset: -6px -14px;
+  background-color: #fdeeee;
+  border: 1px solid rgba(192, 32, 42, 0.2);
+  transform: rotate(-2deg);
   z-index: 0;
+  border-radius: 6px;
 }
 
 /* Micro-interaction transition standard: 300ms cubic-bezier(0.4, 0, 0.2, 1) */
@@ -105,14 +117,14 @@ div[data-nextjs-dev-tools-indicator] {
   width: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #171e19;
+  background: #0a1630;
 }
 ::-webkit-scrollbar-thumb {
-  background: #ffe17c;
-  border-radius: 0px;
+  background: #1b60b1;
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #f7d560;
+  background: #3d7fd6;
 }
 
 /* Print Styles */

@@ -16,50 +16,53 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
   const { tomorrowFormatted, stats } = useLab();
 
   return (
-    <section className="relative py-8 sm:py-10 px-4 sm:px-6 bg-[#ffe17c] border-b border-[#171e19]/15">
+    <section className="relative py-12 sm:py-16 px-4 sm:px-6 bg-gradient-to-r from-[#0a1630] via-[#120c3a] to-[#0a1630] text-white border-y border-[#d3dde8]/20 overflow-hidden">
+      {/* Background radial glow */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-[#1b60b1]/20 rounded-full blur-3xl pointer-events-none"></div>
+
       <div className="max-w-3xl mx-auto text-center relative z-10">
         {/* Compact Micro-Badge */}
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#171e19] text-white text-[9.5px] font-mono-code font-bold uppercase tracking-tight mb-2.5 shadow-xs">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#ffe17c] animate-pulse shrink-0"></span>
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[#3d7fd6] text-[10px] font-mono-code font-bold uppercase tracking-tight mb-3 shadow-xs backdrop-blur">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#3d7fd6] animate-pulse shrink-0"></span>
           <span>ACTIVE APPARATUS REQUISITION • {tomorrowFormatted.split(',')[0].toUpperCase()}</span>
         </div>
 
-        {/* Compact Headline */}
-        <h2 className="font-anton text-2xl sm:text-3xl md:text-4xl text-[#171e19] uppercase leading-tight tracking-tight">
-          READY TO SECURE YOUR NEXT EXPERIMENT<span className="text-[#155A95]">?</span>
+        {/* Headline */}
+        <h2 className="font-anton text-2xl sm:text-3xl md:text-4xl text-white uppercase leading-tight tracking-tight">
+          READY TO SECURE YOUR NEXT EXPERIMENT<span className="text-[#c0202a]">?</span>
         </h2>
 
-        {/* Compact Subtitle */}
-        <p className="mt-1.5 font-satoshi text-xs sm:text-sm text-[#171e19]/80 max-w-lg mx-auto leading-relaxed">
+        {/* Subtitle */}
+        <p className="mt-2 font-satoshi text-xs sm:text-sm text-[#d3dde8]/80 max-w-lg mx-auto leading-relaxed">
           {stats.operationalCount} core analytical instruments are verified and ready. Reserve your 2-hour atomic slot before intervals fill up.
         </p>
 
-        {/* Compact Buttons */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+        {/* Buttons */}
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={onQuickBookClick}
-            className="px-5 py-2.5 bg-[#171e19] hover:bg-[#272727] text-white font-anton text-xs sm:text-sm rounded-lg shadow-sm transition-all duration-200 transform hover:scale-[1.02] active:translate-y-0.5 uppercase tracking-wide flex items-center justify-center gap-2"
+            className="px-6 py-3 bg-gradient-to-r from-[#1b60b1] to-[#3d7fd6] hover:brightness-110 text-white font-anton text-xs sm:text-sm rounded-xl shadow-md transition-all duration-200 transform hover:scale-[1.02] active:translate-y-0.5 uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#ffe17c]" />
+            <Sparkles className="w-3.5 h-3.5 text-[#fee685]" />
             <span>Book Instrument Slot</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
 
           <button
             onClick={onOpenGuidelines}
-            className="px-4 py-2.5 bg-white/90 hover:bg-white text-[#171e19] font-anton text-xs rounded-lg border border-[#171e19]/20 transition-all duration-200 uppercase tracking-wide"
+            className="px-5 py-3 bg-white/10 hover:bg-white/20 text-white font-anton text-xs rounded-xl border border-white/25 transition-all duration-200 uppercase tracking-wide cursor-pointer"
           >
             Review SOP & Rules
           </button>
         </div>
 
-        {/* Compact Micro Footer */}
-        <div className="mt-3 text-[10px] font-mono-code text-[#171e19]/60 flex flex-wrap items-center justify-center gap-2.5">
+        {/* Micro Footer */}
+        <div className="mt-4 text-[10px] font-mono-code text-[#d3dde8]/60 flex flex-wrap items-center justify-center gap-3">
           <span>24-HR ADVANCE POLICY</span>
           <span>•</span>
           <span>INSTANT ALLOCATION PASS</span>
           <span>•</span>
-          <span>ZERO GHOST SLOTS</span>
+          <span>SRIIF · SRIHER CHENNAI</span>
         </div>
       </div>
     </section>

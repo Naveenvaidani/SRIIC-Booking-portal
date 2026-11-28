@@ -4,13 +4,13 @@ import DevIndicatorSuppression from '../components/DevIndicatorSuppression';
 
 export const metadata: Metadata = {
   title: 'SRIIF — Core Laboratory Instrument Tracking & Slot Booking Portal',
-  description: 'High-contrast brutalist laboratory instrument tracking and strict 24-hour day-prior booking portal for 30 Core Apparatus at the Central Research Facility (SRIIF / BIRAC-BioNEST).',
+  description: 'Scientific apparatus tracking and strict 24-hour day-prior booking portal for 30 Core Apparatus at Sri Ramachandra Innovation Incubation Foundation (SRIIF · SRIHER, Chennai).',
   icons: {
     icon: [
-      { url: '/sriif-logo.jpg', type: 'image/jpeg' },
+      { url: '/sriif-logo-sm.png', type: 'image/png' },
     ],
-    shortcut: '/sriif-logo.jpg',
-    apple: '/sriif-logo.jpg',
+    shortcut: '/sriif-logo-sm.png',
+    apple: '/sriif-logo-sm.png',
   },
 };
 
@@ -22,14 +22,14 @@ export default function RootLayout({
   return (
     <html lang="en" className="scroll-smooth">
       <head>
-        <link rel="icon" href="/sriif-logo.jpg" type="image/jpeg" />
-        <link rel="shortcut icon" href="/sriif-logo.jpg" />
-        <link rel="apple-touch-icon" href="/sriif-logo.jpg" />
+        <link rel="icon" href="/sriif-logo-sm.png" type="image/png" />
+        <link rel="shortcut icon" href="/sriif-logo-sm.png" />
+        <link rel="apple-touch-icon" href="/sriif-logo-sm.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Anton Display Font from Google Fonts */}
+        {/* Plus Jakarta Sans & Bricolage Grotesque from Google Fonts matching sriif-web */}
         <link
-          href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:ital,wght@0,400..800;1,400..800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Geist+Mono:wght@300..800&family=Anton&family=JetBrains+Mono:wght@400..800&display=swap"
           rel="stylesheet"
         />
         {/* Satoshi Font from Fontshare */}
@@ -38,7 +38,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#ffffff] text-[#171e19] font-satoshi antialiased selection:bg-[#ffe17c] selection:text-[#171e19] overflow-x-hidden">
+      <body className="bg-[#f8fafc] text-[#0a1630] font-satoshi antialiased selection:bg-[#1b60b1] selection:text-white overflow-x-hidden">
         <DevIndicatorSuppression />
         {children}
       </body>

@@ -240,7 +240,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
           particleCount: 70,
           spread: 80,
           origin: { y: 0.6 },
-          colors: ['#ffe17c', '#171e19', '#155A95', '#BA2026'],
+          colors: ['#ffe17c', '#0a1630', '#1b60b1', '#c0202a'],
         });
       } catch (err) {
         // Fallback gracefully
@@ -252,47 +252,47 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200">
       {/* Flux Brutalist Drawer Panel */}
-      <div className="w-full max-w-2xl bg-white border-l-2 border-[#171e19] h-full overflow-y-auto flex flex-col justify-between shadow-2xl relative">
+      <div className="w-full max-w-2xl bg-white border-l-2 border-[#0a1630] h-full overflow-y-auto flex flex-col justify-between shadow-2xl relative">
         {/* Drawer Header */}
-        <div className="p-5 sm:p-6 border-b border-[#171e19]/10 bg-[#f8f9fa] sticky top-0 z-10">
+        <div className="p-5 sm:p-6 border-b border-[#d3dde8] bg-[#f8f9fa] sticky top-0 z-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#171e19] text-[#ffe17c] px-2.5 py-0.5 rounded-md">
+              <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#0a1630] text-[#3d7fd6] px-2.5 py-0.5 rounded-md">
                 SLOT REQUISITION
               </span>
-              <span className="font-mono-code text-xs text-[#171e19]/60 font-semibold">
+              <span className="font-mono-code text-xs text-[#0a1630]/60 font-semibold">
                 APPARATUS #{String(instrument.sNo).padStart(2, '0')}
               </span>
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg border border-[#171e19]/15 hover:bg-neutral-200 transition-colors"
+              className="p-1.5 rounded-lg border border-[#d3dde8] hover:bg-neutral-200 transition-colors"
             >
-              <X className="w-5 h-5 text-[#171e19]" />
+              <X className="w-5 h-5 text-[#0a1630]" />
             </button>
           </div>
 
           <div className="mt-3 flex items-start gap-3">
             {/* Zoomed out equipment thumbnail */}
-            <div className="w-16 h-16 rounded-xl bg-white border border-[#171e19]/20 p-1 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
+            <div className="w-16 h-16 rounded-xl bg-white border border-[#d3dde8] p-1 flex items-center justify-center shrink-0 shadow-xs overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={getAssetPath(instrument.imageUrl)}
                 alt={instrument.name}
                 onError={(e) => {
-                  e.currentTarget.src = getAssetPath('/sriif-logo.jpg');
+                  e.currentTarget.src = getAssetPath('/sriif-logo-c.png');
                 }}
                 className="max-h-full max-w-full object-contain object-center"
               />
             </div>
             <div>
-              <h2 className="font-satoshi font-bold text-xl sm:text-2xl text-[#171e19] leading-tight tracking-tight">
+              <h2 className="font-satoshi font-bold text-xl sm:text-2xl text-[#0a1630] leading-tight tracking-tight">
                 {instrument.name}
               </h2>
-              <div className="flex flex-wrap items-center gap-2 text-xs font-satoshi text-[#171e19]/70 mt-1">
-                <span className="font-bold text-[#171e19]">{instrument.company}</span>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-satoshi text-[#0a1630]/70 mt-1">
+                <span className="font-bold text-[#0a1630]">{instrument.company}</span>
                 <span>•</span>
-                <span className="font-mono-code bg-white border border-[#171e19]/15 px-1.5 py-0.2 rounded-xs">
+                <span className="font-mono-code bg-white border border-[#d3dde8] px-1.5 py-0.2 rounded-xs">
                   CODE: {instrument.productCode}
                 </span>
                 <span>•</span>
@@ -305,20 +305,20 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         {/* Drawer Form Body */}
         <div className="p-5 sm:p-6 space-y-6">
           {/* Reservation Window Session Banner */}
-          <div className="bg-[#171e19] text-white p-4 rounded-xl border border-[#ffe17c]/40 shadow-sm">
+          <div className="bg-[#0a1630] text-white p-4 rounded-xl border border-[#3d7fd6]/40 shadow-sm">
             <div className="flex items-center justify-between gap-2 mb-1.5">
-              <span className="font-anton text-sm uppercase tracking-wide text-[#ffe17c] flex items-center gap-1.5">
-                <Lock className="w-4 h-4 text-[#ffe17c]" />
+              <span className="font-anton text-sm uppercase tracking-wide text-[#3d7fd6] flex items-center gap-1.5">
+                <Lock className="w-4 h-4 text-[#3d7fd6]" />
                 APPARATUS REQUISITION SESSION
               </span>
-              <span className="font-mono-code text-[11px] bg-white/10 px-2 py-0.5 rounded-md text-[#b7c6c2]">
+              <span className="font-mono-code text-[11px] bg-white/10 px-2 py-0.5 rounded-md text-[#d3dde8]">
                 AUTOMATED LOCK
               </span>
             </div>
             <div className="font-anton text-xl sm:text-2xl text-white tracking-wide">
               RESERVATION WINDOW: {tomorrowFormatted.toUpperCase()}
             </div>
-            <p className="font-satoshi text-xs text-[#b7c6c2] mt-1.5 leading-relaxed">
+            <p className="font-satoshi text-xs text-[#d3dde8] mt-1.5 leading-relaxed">
               In accordance with Central Facility Policy, reservations are processed within the verified 24-hour cycle. Multi-day advance bookings are locked to guarantee equitable daily apparatus allocation.
             </p>
           </div>
@@ -344,29 +344,29 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => setBookingStep('details')}
-                className="inline-flex items-center gap-1.5 text-xs font-mono-code font-bold uppercase text-[#171e19]/70 hover:text-[#171e19] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-mono-code font-bold uppercase text-[#0a1630]/70 hover:text-[#0a1630] transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Modify Requisition Details</span>
               </button>
 
               {/* OTP Header Card */}
-              <div className="p-5 bg-[#f8f9fa] border-2 border-[#171e19] rounded-2xl space-y-3">
+              <div className="p-5 bg-[#f8f9fa] border-2 border-[#0a1630] rounded-2xl space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#171e19] text-[#ffe17c] px-2.5 py-0.5 rounded-md flex items-center gap-1.5">
+                  <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#0a1630] text-[#3d7fd6] px-2.5 py-0.5 rounded-md flex items-center gap-1.5">
                     <KeyRound className="w-3.5 h-3.5" />
                     SLOT AUTHORIZATION OTP
                   </span>
-                  <span className="text-[10px] font-mono-code text-[#171e19]/60 font-bold uppercase">
+                  <span className="text-[10px] font-mono-code text-[#0a1630]/60 font-bold uppercase">
                     SECURITY CHECK
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="font-anton text-2xl uppercase text-[#171e19]">
+                  <h3 className="font-anton text-2xl uppercase text-[#0a1630]">
                     Verify 6-Digit Passcode
                   </h3>
-                  <p className="text-xs font-satoshi text-[#171e19]/70 mt-1 leading-relaxed">
+                  <p className="text-xs font-satoshi text-[#0a1630]/70 mt-1 leading-relaxed">
                     A secure one-time passcode was dispatched to <strong>{contactEmail}</strong> to authorize your reservation for <strong>{instrument.name}</strong> on <strong>{tomorrowFormatted}</strong> ({chosenSlot?.label}). Check your inbox and enter the 6-digit code below.
                   </p>
                 </div>
@@ -382,7 +382,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
               {/* OTP Form */}
               <form onSubmit={handleFinalizeBooking} className="space-y-4">
                 <div>
-                  <label className="block font-mono-code text-xs uppercase font-bold text-[#171e19]/80 mb-2">
+                  <label className="block font-mono-code text-xs uppercase font-bold text-[#0a1630]/80 mb-2">
                     Enter 6-Digit Authorization Passcode
                   </label>
                   <input
@@ -395,7 +395,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       setOtpError(null);
                     }}
                     placeholder="••••••"
-                    className="w-full text-center text-3xl font-mono-code font-bold tracking-[0.5em] py-3 px-4 bg-white border-2 border-[#171e19] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#ffe17c] text-[#171e19]"
+                    className="w-full text-center text-3xl font-mono-code font-bold tracking-[0.5em] py-3 px-4 bg-white border-2 border-[#0a1630] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1b60b1] text-[#0a1630]"
                     autoFocus
                   />
                 </div>
@@ -410,19 +410,19 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 <button
                   type="submit"
                   disabled={otpInput.length < 6 || isSubmitting}
-                  className="w-full py-4 bg-[#ffe17c] hover:bg-[#fad866] text-[#171e19] font-anton text-xl rounded-xl border-2 border-[#171e19] shadow-[3px_3px_0px_#171e19] transition-all transform hover:scale-[1.01] active:translate-y-0.5 uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full py-4 bg-gradient-to-r from-[#1b60b1] to-[#3d7fd6] hover:brightness-110 text-white font-anton text-xl rounded-xl border-2 border-[#0a1630] shadow-[3px_3px_0px_#0a1630] transition-all transform hover:scale-[1.01] active:translate-y-0.5 uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Sparkles className="w-5 h-5 text-[#171e19]" />
+                  <Sparkles className="w-5 h-5 text-[#0a1630]" />
                   <span>{isSubmitting ? 'Verifying & Reserving...' : 'Authorize & Issue Pass'}</span>
                 </button>
 
-                <div className="flex items-center justify-between text-xs font-mono-code text-[#171e19]/60 pt-2">
+                <div className="flex items-center justify-between text-xs font-mono-code text-[#0a1630]/60 pt-2">
                   <span>Didn&apos;t receive the email?</span>
                   <button
                     type="button"
                     onClick={handleResendOtp}
                     disabled={isSendingOtp}
-                    className="text-[#155A95] font-bold underline hover:text-[#171e19] cursor-pointer"
+                    className="text-[#1b60b1] font-bold underline hover:text-[#0a1630] cursor-pointer"
                   >
                     {isSendingOtp ? 'Sending...' : 'Resend Passcode'}
                   </button>
@@ -433,7 +433,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             <form onSubmit={handleProceedToOtp} className="space-y-6">
             {/* Step 1: Slot Selection */}
             <div>
-              <label className="block font-anton text-base uppercase text-[#171e19] tracking-wider mb-2">
+              <label className="block font-anton text-base uppercase text-[#0a1630] tracking-wider mb-2">
                 1. SELECT APPARATUS TIME SLOT <span className="text-red-500">*</span>
               </label>
 
@@ -451,8 +451,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       className={`p-3.5 rounded-xl border text-left transition-all duration-150 relative ${!isWorking || isBooked
                           ? 'bg-neutral-100 border-neutral-300 text-neutral-400 cursor-not-allowed opacity-75'
                           : isSelected
-                            ? 'bg-[#171e19] border-[#171e19] text-white shadow-md ring-2 ring-[#ffe17c]'
-                            : 'bg-white border-[#171e19]/20 hover:border-[#171e19] hover:bg-[#f8f9fa] text-[#171e19]'
+                            ? 'bg-[#0a1630] border-[#0a1630] text-white shadow-md ring-2 ring-[#1b60b1]'
+                            : 'bg-white border-[#d3dde8] hover:border-[#0a1630] hover:bg-[#f8f9fa] text-[#0a1630]'
                         }`}
                     >
                       <div className="flex items-center justify-between">
@@ -464,11 +464,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                             RESERVED
                           </span>
                         ) : isSelected ? (
-                          <span className="font-satoshi text-[10px] uppercase font-bold text-[#171e19] bg-[#ffe17c] px-2 py-0.2 rounded-xs">
+                          <span className="font-satoshi text-[10px] uppercase font-bold text-white bg-[#1b60b1] px-2 py-0.2 rounded-xs">
                             SELECTED
                           </span>
                         ) : (
-                          <span className="font-satoshi text-[10px] uppercase font-bold text-[#1E7E53] bg-[#EAF5EE] px-1.5 py-0.2 rounded-xs">
+                          <span className="font-satoshi text-[10px] uppercase font-bold text-[#009767] bg-[#ecfdf5] px-1.5 py-0.2 rounded-xs">
                             AVAILABLE
                           </span>
                         )}
@@ -490,18 +490,18 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             </div>
 
             {/* Step 2: Researcher Identity */}
-            <div className="space-y-4 pt-4 border-t border-[#171e19]/10">
-              <label className="block font-anton text-base uppercase text-[#171e19] tracking-wider">
+            <div className="space-y-4 pt-4 border-t border-[#d3dde8]">
+              <label className="block font-anton text-base uppercase text-[#0a1630] tracking-wider">
                 2. RESEARCHER IDENTITY & DETAILS <span className="text-red-500">*</span>
               </label>
 
               {/* Name */}
               <div>
-                <label className="block font-satoshi text-xs font-bold uppercase text-[#171e19]/70 mb-1">
+                <label className="block font-satoshi text-xs font-bold uppercase text-[#0a1630]/70 mb-1">
                   Full Researcher Name / Scholar ID
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#171e19]/40">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#0a1630]/40">
                     <User className="w-4 h-4" />
                   </div>
                   <input
@@ -510,20 +510,20 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     value={researcherName}
                     onChange={(e) => setResearcherName(e.target.value)}
                     placeholder="e.g., Dr. Ananya Sengupta / JRF-2026-44"
-                    className="w-full pl-9 pr-3 py-2.5 bg-white border border-[#171e19]/20 rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#171e19] focus:ring-1 focus:ring-[#ffe17c]"
+                    className="w-full pl-9 pr-3 py-2.5 bg-white border border-[#d3dde8] rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#0a1630] focus:ring-1 focus:ring-[#1b60b1]"
                   />
                 </div>
               </div>
 
               {/* Department */}
               <div>
-                <label className="block font-satoshi text-xs font-bold uppercase text-[#171e19]/70 mb-1">
+                <label className="block font-satoshi text-xs font-bold uppercase text-[#0a1630]/70 mb-1">
                   Department / Academic Division
                 </label>
                 <select
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  className="w-full py-2.5 px-3 bg-white border border-[#171e19]/20 rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#171e19] cursor-pointer"
+                  className="w-full py-2.5 px-3 bg-white border border-[#d3dde8] rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#0a1630] cursor-pointer"
                 >
                   <option value="Department of Biotechnology">Department of Biotechnology</option>
                   <option value="Molecular Diagnostics & Genomics Lab">Molecular Diagnostics & Genomics Lab</option>
@@ -541,7 +541,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     value={customDepartment}
                     onChange={(e) => setCustomDepartment(e.target.value)}
                     placeholder="Enter division name..."
-                    className="mt-2 w-full py-2 px-3 bg-white border border-[#171e19]/20 rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#171e19]"
+                    className="mt-2 w-full py-2 px-3 bg-white border border-[#d3dde8] rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#0a1630]"
                   />
                 )}
               </div>
@@ -549,11 +549,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
               {/* Email & Phone */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-satoshi text-xs font-bold uppercase text-[#171e19]/70 mb-1">
+                  <label className="block font-satoshi text-xs font-bold uppercase text-[#0a1630]/70 mb-1">
                     Gmail / Institutional Email
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#171e19]/40">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#0a1630]/40">
                       <Mail className="w-4 h-4" />
                     </div>
                     <input
@@ -562,17 +562,17 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
                       placeholder="scholar@gmail.com or @sriif-research.ac.in"
-                      className="w-full pl-9 pr-3 py-2.5 bg-white border border-[#171e19]/20 rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#171e19]"
+                      className="w-full pl-9 pr-3 py-2.5 bg-white border border-[#d3dde8] rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#0a1630]"
                     />
                   </div>
                   {contactEmail.trim().length > 3 && (
                     <div className="mt-1 flex items-center gap-1.5 text-[11px] font-mono-code">
                       {contactEmail.toLowerCase().endsWith('@gmail.com') || contactEmail.toLowerCase().endsWith('@googlemail.com') ? (
-                        <span className="text-[#1E7E53] font-bold">
+                        <span className="text-[#009767] font-bold">
                           ✓ Gmail verified for instant HTML pass delivery
                         </span>
                       ) : contactEmail.includes('@') && (contactEmail.includes('.edu') || contactEmail.includes('.ac.in') || contactEmail.includes('sriher')) ? (
-                        <span className="text-[#155A95] font-bold">
+                        <span className="text-[#1b60b1] font-bold">
                           ✓ Academic institution email verified
                         </span>
                       ) : (
@@ -585,11 +585,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-satoshi text-xs font-bold uppercase text-[#171e19]/70 mb-1">
+                  <label className="block font-satoshi text-xs font-bold uppercase text-[#0a1630]/70 mb-1">
                     Contact Mobile Number
                   </label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#171e19]/40">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#0a1630]/40">
                       <Phone className="w-4 h-4" />
                     </div>
                     <input
@@ -598,7 +598,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       value={contactPhone}
                       onChange={(e) => setContactPhone(e.target.value)}
                       placeholder="+91 98765 43210"
-                      className="w-full pl-9 pr-3 py-2.5 bg-white border border-[#171e19]/20 rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#171e19]"
+                      className="w-full pl-9 pr-3 py-2.5 bg-white border border-[#d3dde8] rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#0a1630]"
                     />
                   </div>
                 </div>
@@ -606,7 +606,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
 
               {/* Purpose */}
               <div>
-                <label className="block font-satoshi text-xs font-bold uppercase text-[#171e19]/70 mb-1">
+                <label className="block font-satoshi text-xs font-bold uppercase text-[#0a1630]/70 mb-1">
                   Brief Experiment Purpose / Sample Details
                 </label>
                 <textarea
@@ -615,22 +615,22 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                   value={experimentPurpose}
                   onChange={(e) => setExperimentPurpose(e.target.value)}
                   placeholder="e.g., Spectrophotometric DNA quantification of purified plasmid samples..."
-                  className="w-full p-2.5 bg-white border border-[#171e19]/20 rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#171e19]"
+                  className="w-full p-2.5 bg-white border border-[#d3dde8] rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#0a1630]"
                 />
               </div>
             </div>
 
             {/* Step 3: SOP Safety Declaration */}
-            <div className="p-4 bg-[#f8f9fa] border border-[#171e19]/15 rounded-xl space-y-2">
+            <div className="p-4 bg-[#f8f9fa] border border-[#d3dde8] rounded-xl space-y-2">
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
                   required
                   checked={safetyAcknowledged}
                   onChange={(e) => setSafetyAcknowledged(e.target.checked)}
-                  className="mt-1 w-4 h-4 text-[#171e19] focus:ring-[#ffe17c] border-neutral-300 rounded-sm cursor-pointer"
+                  className="mt-1 w-4 h-4 text-[#0a1630] focus:ring-[#1b60b1] border-neutral-300 rounded-sm cursor-pointer"
                 />
-                <span className="font-satoshi text-xs text-[#171e19] leading-relaxed">
+                <span className="font-satoshi text-xs text-[#0a1630] leading-relaxed">
                   <strong>Mandatory Safety & SOP Compliance Sign-off:</strong> I certify that I have read the standard operating procedure for this apparatus. I agree to counterbalance centrifuge buckets, wear required containment PPE, clean pedestals with deionized water post-run, and immediately report any thermal/mechanical irregularities.
                 </span>
               </label>
@@ -649,9 +649,9 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
               <button
                 type="submit"
                 disabled={!isWorking || isSendingOtp}
-                className="w-full py-4 bg-[#ffe17c] hover:bg-[#fad866] text-[#171e19] font-anton text-xl rounded-xl border-2 border-[#171e19] shadow-[3px_3px_0px_#171e19] transition-all transform hover:scale-[1.01] active:translate-y-0.5 uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full py-4 bg-gradient-to-r from-[#1b60b1] to-[#3d7fd6] hover:brightness-110 text-white font-anton text-xl rounded-xl border-2 border-[#0a1630] shadow-[3px_3px_0px_#0a1630] transition-all transform hover:scale-[1.01] active:translate-y-0.5 uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <KeyRound className="w-5 h-5 text-[#171e19]" />
+                <KeyRound className="w-5 h-5 text-[#0a1630]" />
                 <span>{isSendingOtp ? 'Dispatching Passcode...' : 'Proceed to Authorize Slot (OTP) →'}</span>
               </button>
             </div>

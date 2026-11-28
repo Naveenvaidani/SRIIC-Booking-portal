@@ -205,11 +205,11 @@ export const AuthModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-satoshi animate-in fade-in duration-150">
-      <div className="bg-white border border-[#171e19]/15 rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white border border-[#d3dde8] rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="p-5 bg-[#171e19] text-white flex items-center justify-between">
+        <div className="p-5 bg-[#0a1630] text-white flex items-center justify-between">
           <div>
-            <span className="font-mono-code text-[10px] font-bold uppercase tracking-wider text-[#ffe17c] block">
+            <span className="font-mono-code text-[10px] font-bold uppercase tracking-wider text-[#3d7fd6] block">
               INSTITUTIONAL ACCESS GATEWAY
             </span>
             <h2 className="font-anton text-2xl uppercase tracking-tight text-white mt-0.5">
@@ -225,14 +225,14 @@ export const AuthModal: React.FC = () => {
         </div>
 
         {/* Role Toggle Tabs */}
-        <div className="grid grid-cols-2 p-1.5 bg-[#f8f9fa] border-b border-[#171e19]/10 gap-1.5">
+        <div className="grid grid-cols-2 p-1.5 bg-[#f8f9fa] border-b border-[#d3dde8] gap-1.5">
           <button
             type="button"
             onClick={() => handleTabChange('researcher')}
             className={`py-2 px-3 text-xs font-anton uppercase tracking-wider text-center rounded-xl transition-all cursor-pointer ${
               selectedRole === 'researcher'
-                ? 'bg-[#171e19] text-[#ffe17c] shadow-xs'
-                : 'text-[#171e19]/70 hover:bg-neutral-200'
+                ? 'bg-[#0a1630] text-[#3d7fd6] shadow-xs'
+                : 'text-[#0a1630]/70 hover:bg-neutral-200'
             }`}
           >
             Research Scholar
@@ -242,8 +242,8 @@ export const AuthModal: React.FC = () => {
             onClick={() => handleTabChange('admin')}
             className={`py-2 px-3 text-xs font-anton uppercase tracking-wider text-center rounded-xl transition-all cursor-pointer ${
               selectedRole === 'admin'
-                ? 'bg-[#171e19] text-[#ffe17c] shadow-xs'
-                : 'text-[#171e19]/70 hover:bg-neutral-200'
+                ? 'bg-[#0a1630] text-[#3d7fd6] shadow-xs'
+                : 'text-[#0a1630]/70 hover:bg-neutral-200'
             }`}
           >
             Facility Admin
@@ -260,26 +260,26 @@ export const AuthModal: React.FC = () => {
                   setRegStep('form');
                   setErrorMsg(null);
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-mono-code font-bold uppercase text-[#171e19]/70 hover:text-[#171e19] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-mono-code font-bold uppercase text-[#0a1630]/70 hover:text-[#0a1630] transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Registration Details</span>
               </button>
 
-              <div className="p-4 bg-[#f8f9fa] border-2 border-[#171e19] rounded-2xl space-y-2">
+              <div className="p-4 bg-[#f8f9fa] border-2 border-[#0a1630] rounded-2xl space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono-code text-[10px] font-bold uppercase tracking-wider bg-[#171e19] text-[#ffe17c] px-2 py-0.5 rounded-md flex items-center gap-1">
+                  <span className="font-mono-code text-[10px] font-bold uppercase tracking-wider bg-[#0a1630] text-[#3d7fd6] px-2 py-0.5 rounded-md flex items-center gap-1">
                     <KeyRound className="w-3 h-3" />
                     ACCOUNT VERIFICATION
                   </span>
-                  <span className="text-[10px] font-mono-code text-[#171e19]/60 font-bold uppercase">
+                  <span className="text-[10px] font-mono-code text-[#0a1630]/60 font-bold uppercase">
                     EMAIL OTP
                   </span>
                 </div>
-                <h3 className="font-anton text-xl uppercase text-[#171e19]">
+                <h3 className="font-anton text-xl uppercase text-[#0a1630]">
                   Verify Email Address
                 </h3>
-                <p className="text-xs font-satoshi text-[#171e19]/70 leading-relaxed">
+                <p className="text-xs font-satoshi text-[#0a1630]/70 leading-relaxed">
                   We sent a 6-digit verification passcode to <strong>{email}</strong> for scholar account activation. Check your email inbox and enter the 6-digit passcode below.
                 </p>
               </div>
@@ -293,7 +293,7 @@ export const AuthModal: React.FC = () => {
 
               <form onSubmit={handleVerifyRegistrationOtp} className="space-y-3">
                 <div>
-                  <label className="block text-[11px] font-mono-code uppercase font-bold text-[#171e19]/70 mb-1">
+                  <label className="block text-[11px] font-mono-code uppercase font-bold text-[#0a1630]/70 mb-1">
                     Enter 6-Digit Passcode
                   </label>
                   <input
@@ -306,7 +306,7 @@ export const AuthModal: React.FC = () => {
                       setErrorMsg(null);
                     }}
                     placeholder="••••••"
-                    className="w-full text-center text-2xl font-mono-code font-bold tracking-[0.5em] py-2.5 px-3 bg-white border-2 border-[#171e19] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#ffe17c] text-[#171e19]"
+                    className="w-full text-center text-2xl font-mono-code font-bold tracking-[0.5em] py-2.5 px-3 bg-white border-2 border-[#0a1630] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1b60b1] text-[#0a1630]"
                     autoFocus
                   />
                 </div>
@@ -321,18 +321,18 @@ export const AuthModal: React.FC = () => {
                 <button
                   type="submit"
                   disabled={otpInput.length < 6 || isLoading}
-                  className="w-full py-2.5 px-4 bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                  className="w-full py-2.5 px-4 bg-[#0a1630] text-white hover:bg-[#1b60b1] hover:text-white font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer disabled:opacity-50"
                 >
                   {isLoading ? 'Verifying...' : 'Verify OTP & Complete Registration'}
                 </button>
 
-                <div className="flex items-center justify-between text-xs font-mono-code text-[#171e19]/60 pt-1">
+                <div className="flex items-center justify-between text-xs font-mono-code text-[#0a1630]/60 pt-1">
                   <span>Didn&apos;t receive email?</span>
                   <button
                     type="button"
                     onClick={handleResendRegistrationOtp}
                     disabled={isLoading}
-                    className="text-[#155A95] font-bold underline hover:text-[#171e19] cursor-pointer"
+                    className="text-[#1b60b1] font-bold underline hover:text-[#0a1630] cursor-pointer"
                   >
                     Resend Code
                   </button>
@@ -342,33 +342,33 @@ export const AuthModal: React.FC = () => {
           ) : (
             <>
               {/* Institutional Verified Profile Banner */}
-          <div className="p-3.5 bg-[#f8f9fa] border border-[#171e19]/15 rounded-2xl text-xs font-satoshi space-y-1">
+          <div className="p-3.5 bg-[#f8f9fa] border border-[#d3dde8] rounded-2xl text-xs font-satoshi space-y-1">
             <div className="flex items-center justify-between">
-              <span className="font-mono-code text-[10px] font-bold uppercase tracking-wider text-[#171e19]/60">
+              <span className="font-mono-code text-[10px] font-bold uppercase tracking-wider text-[#0a1630]/60">
                 VERIFIED DIRECTORY TARGET
               </span>
               <span
                 className={`text-[9px] font-mono-code font-bold px-2 py-0.5 rounded-full uppercase border ${
                   selectedRole === 'admin'
-                    ? 'bg-[#BA2026]/10 text-[#BA2026] border-[#BA2026]/20'
-                    : 'bg-[#1E7E53]/10 text-[#1E7E53] border-[#1E7E53]/20'
+                    ? 'bg-[#c0202a]/10 text-[#c0202a] border-[#c0202a]/20'
+                    : 'bg-[#009767]/10 text-[#009767] border-[#009767]/20'
                 }`}
               >
                 {selectedRole === 'admin' ? 'Chief Superintendent' : 'Doctoral JRF'}
               </span>
             </div>
-            <div className="font-anton text-base uppercase text-[#171e19]">
+            <div className="font-anton text-base uppercase text-[#0a1630]">
               {selectedRole === 'admin' ? 'Dr. K. Rajasekaran' : 'Ananya Sengupta'}
             </div>
-            <div className="text-[11px] font-mono-code text-[#171e19]/70">
+            <div className="text-[11px] font-mono-code text-[#0a1630]/70">
               ID: {selectedRole === 'admin' ? 'DIR-SRIIF-01' : 'JRF-2026-44'} &nbsp;•&nbsp;{' '}
               {selectedRole === 'admin'
                 ? 'Central Research Instrumentation Directorate'
                 : 'Department of Biotechnology'}
             </div>
-            <div className="pt-1.5 mt-1 border-t border-[#171e19]/10 text-[10px] font-mono-code text-[#171e19]/60 flex items-center justify-between">
+            <div className="pt-1.5 mt-1 border-t border-[#d3dde8] text-[10px] font-mono-code text-[#0a1630]/60 flex items-center justify-between">
               <span>Verified Key:</span>
-              <code className="bg-white px-2 py-0.5 rounded-md border border-[#171e19]/15 font-bold text-[#171e19]">
+              <code className="bg-white px-2 py-0.5 rounded-md border border-[#d3dde8] font-bold text-[#0a1630]">
                 {selectedRole === 'admin' ? 'Admin@SRIIF2026' : 'Scholar@SRIIF2026'}
               </code>
             </div>
@@ -376,23 +376,23 @@ export const AuthModal: React.FC = () => {
 
           {/* Primary Google Sign-In Action */}
           <div>
-            <label className="block text-[11px] font-mono-code uppercase font-bold text-[#171e19]/70 mb-2">
+            <label className="block text-[11px] font-mono-code uppercase font-bold text-[#0a1630]/70 mb-2">
               Method 1: Verified Google Single Sign-On
             </label>
             <button
               type="button"
               disabled={isLoading}
               onClick={handleGoogleAuth}
-              className="w-full py-3 px-4 bg-white hover:bg-neutral-50 text-[#171e19] border-2 border-[#171e19]/25 hover:border-[#171e19] rounded-2xl shadow-xs transition-all flex items-center justify-center gap-3 cursor-pointer group disabled:opacity-50"
+              className="w-full py-3 px-4 bg-white hover:bg-neutral-50 text-[#0a1630] border-2 border-[#0a1630]/25 hover:border-[#0a1630] rounded-2xl shadow-xs transition-all flex items-center justify-center gap-3 cursor-pointer group disabled:opacity-50"
             >
               <GoogleGIcon />
               <div className="text-left">
-                <span className="font-anton text-sm uppercase tracking-wide block leading-tight text-[#171e19]">
+                <span className="font-anton text-sm uppercase tracking-wide block leading-tight text-[#0a1630]">
                   {selectedRole === 'admin'
                     ? 'Continue with Google (Directorate Admin)'
                     : 'Continue with Google (Research Scholar)'}
                 </span>
-                <span className="text-[10px] font-mono-code text-[#171e19]/60 block leading-tight mt-0.5">
+                <span className="text-[10px] font-mono-code text-[#0a1630]/60 block leading-tight mt-0.5">
                   Authenticating as{' '}
                   {selectedRole === 'admin'
                     ? 'admin.superintendent@gmail.com'
@@ -403,11 +403,11 @@ export const AuthModal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="flex-1 border-t border-[#171e19]/15"></div>
-            <span className="text-[10px] font-mono-code uppercase text-[#171e19]/50 font-bold">
+            <div className="flex-1 border-t border-[#d3dde8]"></div>
+            <span className="text-[10px] font-mono-code uppercase text-[#0a1630]/50 font-bold">
               Method 2: Institutional Email & Password
             </span>
-            <div className="flex-1 border-t border-[#171e19]/15"></div>
+            <div className="flex-1 border-t border-[#d3dde8]"></div>
           </div>
 
           {/* Form */}
@@ -415,7 +415,7 @@ export const AuthModal: React.FC = () => {
             {authMode === 'register' && (
               <>
                 <div>
-                  <label className="block text-[11px] font-mono-code uppercase font-bold text-[#171e19]/70 mb-1">
+                  <label className="block text-[11px] font-mono-code uppercase font-bold text-[#0a1630]/70 mb-1">
                     Full Name
                   </label>
                   <input
@@ -424,11 +424,11 @@ export const AuthModal: React.FC = () => {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Dr. Ramesh Kumar"
-                    className="w-full px-3 py-2 bg-white border border-[#171e19]/20 rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#171e19]"
+                    className="w-full px-3 py-2 bg-white border border-[#d3dde8] rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#0a1630]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-mono-code uppercase font-bold text-[#171e19]/70 mb-1">
+                  <label className="block text-[11px] font-mono-code uppercase font-bold text-[#0a1630]/70 mb-1">
                     Department Wing
                   </label>
                   <input
@@ -437,11 +437,11 @@ export const AuthModal: React.FC = () => {
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
                     placeholder="Department of Biotechnology"
-                    className="w-full px-3 py-2 bg-white border border-[#171e19]/20 rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#171e19]"
+                    className="w-full px-3 py-2 bg-white border border-[#d3dde8] rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#0a1630]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-mono-code uppercase font-bold text-[#171e19]/70 mb-1">
+                  <label className="block text-[11px] font-mono-code uppercase font-bold text-[#0a1630]/70 mb-1">
                     Supervising PI / Directorate Head
                   </label>
                   <input
@@ -449,14 +449,14 @@ export const AuthModal: React.FC = () => {
                     value={supervisingPi}
                     onChange={(e) => setSupervisingPi(e.target.value)}
                     placeholder="e.g. Dr. S. Meenakshi"
-                    className="w-full px-3 py-2 bg-white border border-[#171e19]/20 rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#171e19]"
+                    className="w-full px-3 py-2 bg-white border border-[#d3dde8] rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#0a1630]"
                   />
                 </div>
               </>
             )}
 
             <div>
-              <label className="block text-[11px] font-mono-code uppercase font-bold text-[#171e19]/70 mb-1">
+              <label className="block text-[11px] font-mono-code uppercase font-bold text-[#0a1630]/70 mb-1">
                 Academic or Gmail Address
               </label>
               <input
@@ -465,12 +465,12 @@ export const AuthModal: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@gmail.com"
-                className="w-full px-3 py-2 bg-white border border-[#171e19]/20 rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#171e19]"
+                className="w-full px-3 py-2 bg-white border border-[#d3dde8] rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#0a1630]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-mono-code uppercase font-bold text-[#171e19]/70 mb-1">
+              <label className="block text-[11px] font-mono-code uppercase font-bold text-[#0a1630]/70 mb-1">
                 Password
               </label>
               <input
@@ -479,7 +479,7 @@ export const AuthModal: React.FC = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-3 py-2 bg-white border border-[#171e19]/20 rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#171e19]"
+                className="w-full px-3 py-2 bg-white border border-[#d3dde8] rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#0a1630]"
               />
             </div>
 
@@ -493,21 +493,21 @@ export const AuthModal: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-2.5 px-4 bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer disabled:opacity-50"
+              className="w-full py-2.5 px-4 bg-[#0a1630] text-white hover:bg-[#1b60b1] hover:text-white font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer disabled:opacity-50"
             >
               {isLoading ? 'Authenticating...' : authMode === 'register' ? 'Register New Account' : 'Sign In With Email'}
             </button>
           </form>
 
               {/* Toggle Register / Sign In */}
-              <div className="text-center pt-2 border-t border-[#171e19]/10">
+              <div className="text-center pt-2 border-t border-[#d3dde8]">
                 <button
                   type="button"
                   onClick={() => {
                     setAuthMode(authMode === 'signin' ? 'register' : 'signin');
                     setErrorMsg(null);
                   }}
-                  className="text-xs font-satoshi text-[#171e19]/70 hover:text-[#171e19] underline underline-offset-4"
+                  className="text-xs font-satoshi text-[#0a1630]/70 hover:text-[#0a1630] underline underline-offset-4"
                 >
                   {authMode === 'signin'
                     ? "Don't have an institutional profile? Register here"

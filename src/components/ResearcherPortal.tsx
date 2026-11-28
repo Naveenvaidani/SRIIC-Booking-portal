@@ -137,26 +137,26 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
   if (!user) {
     return (
       <div className="bg-white min-h-[75vh] font-satoshi max-w-4xl mx-auto px-4 py-8">
-        <div className="border border-[#171e19]/15 rounded-3xl p-6 sm:p-12 bg-[#f8f9fa] shadow-sm text-center">
-          <div className="inline-flex items-center gap-2 border border-[#171e19]/15 bg-white px-3.5 py-1 rounded-full text-xs font-mono-code font-bold uppercase tracking-wider mb-4 shadow-xs">
-            <UserCheck className="w-3.5 h-3.5 text-[#1E7E53]" />
+        <div className="border border-[#d3dde8] rounded-3xl p-6 sm:p-12 bg-[#f8f9fa] shadow-sm text-center">
+          <div className="inline-flex items-center gap-2 border border-[#d3dde8] bg-white px-3.5 py-1 rounded-full text-xs font-mono-code font-bold uppercase tracking-wider mb-4 shadow-xs">
+            <UserCheck className="w-3.5 h-3.5 text-[#009767]" />
             <span>RESEARCH SCHOLAR GATEWAY</span>
           </div>
 
-          <h1 className="font-anton text-4xl sm:text-5xl uppercase tracking-tight text-[#171e19] leading-tight">
-            Scholar Sign-In Required<span className="text-[#ffe17c]">.</span>
+          <h1 className="font-anton text-4xl sm:text-5xl uppercase tracking-tight text-[#0a1630] leading-tight">
+            Scholar Sign-In Required<span className="text-[#3d7fd6]">.</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-[#171e19]/70 mt-2 mb-8 font-satoshi max-w-xl mx-auto leading-relaxed">
+          <p className="text-sm sm:text-base text-[#0a1630]/70 mt-2 mb-8 font-satoshi max-w-xl mx-auto leading-relaxed">
             Please sign in with your verified SRIIF Research Scholar Google account or institutional credentials to access your 24-hour advance booking passes, post-session declarations, and personal beamtime audit ledgers.
           </p>
 
           <div className="max-w-md mx-auto space-y-3">
             <button
               onClick={() => openAuthModal('researcher')}
-              className="w-full py-3.5 bg-[#171e19] text-[#ffe17c] hover:bg-neutral-800 rounded-xl font-anton text-sm uppercase tracking-wider transition-all shadow-xs cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-3.5 bg-[#0a1630] text-[#3d7fd6] hover:bg-neutral-800 rounded-xl font-anton text-sm uppercase tracking-wider transition-all shadow-xs cursor-pointer flex items-center justify-center gap-2"
             >
-              <UserCheck className="w-4 h-4 text-[#1E7E53]" />
+              <UserCheck className="w-4 h-4 text-[#009767]" />
               <span>Sign In with Verified Scholar Credentials &rarr;</span>
             </button>
           </div>
@@ -166,21 +166,21 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
   }
 
   return (
-    <div className="bg-white min-h-[80vh] font-satoshi max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8 text-[#171e19]">
+    <div className="bg-white min-h-[80vh] font-satoshi max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8 text-[#0a1630]">
       {/* 1. Scholar Dossier & Verified Credentials Card */}
-      <div className="border border-[#171e19]/15 rounded-3xl p-6 sm:p-8 bg-[#f8f9fa] shadow-xs">
+      <div className="border border-[#d3dde8] rounded-3xl p-6 sm:p-8 bg-[#f8f9fa] shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
           <div className="flex items-start gap-4 sm:gap-5">
-            <div className="w-16 h-16 rounded-2xl bg-[#1E7E53] text-white flex items-center justify-center font-anton text-2xl uppercase shrink-0 shadow-xs border border-white">
+            <div className="w-16 h-16 rounded-2xl bg-[#009767] text-white flex items-center justify-center font-anton text-2xl uppercase shrink-0 shadow-xs border border-white">
               {user ? user.name[0] : 'S'}
             </div>
 
             <div>
               <div className="flex items-center gap-2 flex-wrap mb-1">
-                <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#1E7E53] text-white px-2.5 py-0.5 rounded-md">
+                <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#009767] text-white px-2.5 py-0.5 rounded-md">
                   SCHOLAR WORKSPACE
                 </span>
-                <span className="font-mono-code text-xs text-[#171e19] bg-white border border-[#171e19]/15 px-2.5 py-0.5 rounded-md font-semibold">
+                <span className="font-mono-code text-xs text-[#0a1630] bg-white border border-[#d3dde8] px-2.5 py-0.5 rounded-md font-semibold">
                   SCHOLAR ID: {user?.scholarId || 'JRF-2026-44'}
                 </span>
                 <span
@@ -193,11 +193,11 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
                 </span>
               </div>
 
-              <h1 className="font-anton text-3xl sm:text-4xl uppercase tracking-tight text-[#171e19] leading-tight">
+              <h1 className="font-anton text-3xl sm:text-4xl uppercase tracking-tight text-[#0a1630] leading-tight">
                 {user ? user.name : 'Research Scholar Workspace'}
-                <span className="text-[#ffe17c]">.</span>
+                <span className="text-[#3d7fd6]">.</span>
               </h1>
-              <p className="text-xs sm:text-sm text-[#171e19]/70 font-satoshi mt-0.5">
+              <p className="text-xs sm:text-sm text-[#0a1630]/70 font-satoshi mt-0.5">
                 {user?.title || 'Doctoral Research Fellow'} &nbsp;•&nbsp; {user?.department || 'Department of Biotechnology'}
               </p>
             </div>
@@ -206,24 +206,24 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
           <div className="flex items-center gap-2.5 self-start lg:self-auto flex-wrap">
             <button
               onClick={onGoToDirectory}
-              className="px-5 py-2.5 bg-[#ffe17c] hover:bg-[#fad866] text-[#171e19] font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 bg-gradient-to-r from-[#1b60b1] to-[#3d7fd6] hover:brightness-110 text-white font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer"
             >
-              <Sparkles className="w-4 h-4 text-[#171e19]" />
+              <Sparkles className="w-4 h-4 text-[#0a1630]" />
               <span>Book New Apparatus</span>
             </button>
 
             {user ? (
               <button
                 onClick={logout}
-                className="px-4 py-2.5 bg-[#171e19] text-white hover:bg-neutral-800 text-xs font-anton uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 shadow-xs cursor-pointer"
+                className="px-4 py-2.5 bg-[#0a1630] text-white hover:bg-neutral-800 text-xs font-anton uppercase tracking-wider rounded-xl transition-all flex items-center gap-2 shadow-xs cursor-pointer"
               >
-                <LogOut className="w-4 h-4 text-[#ffe17c]" />
+                <LogOut className="w-4 h-4 text-[#3d7fd6]" />
                 <span>Sign Out</span>
               </button>
             ) : (
               <button
                 onClick={() => openAuthModal('researcher')}
-                className="px-5 py-2.5 bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] text-xs font-anton uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
+                className="px-5 py-2.5 bg-[#0a1630] text-white hover:bg-[#1b60b1] hover:text-white text-xs font-anton uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
               >
                 Sign In With Gmail
               </button>
@@ -232,49 +232,49 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
         </div>
 
         {/* Detailed Institutional Attributes Grid */}
-        <div className="mt-6 pt-5 border-t border-[#171e19]/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-satoshi">
-          <div className="p-3 bg-white border border-[#171e19]/10 rounded-xl">
-            <span className="text-[10px] font-mono-code uppercase font-bold text-[#171e19]/60 block mb-0.5">
+        <div className="mt-6 pt-5 border-t border-[#d3dde8] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-satoshi">
+          <div className="p-3 bg-white border border-[#d3dde8] rounded-xl">
+            <span className="text-[10px] font-mono-code uppercase font-bold text-[#0a1630]/60 block mb-0.5">
               Supervising Principal Investigator
             </span>
-            <span className="font-semibold text-[#171e19]">
+            <span className="font-semibold text-[#0a1630]">
               {user?.supervisingPi || 'Dr. S. Meenakshi, Associate Professor'}
             </span>
           </div>
 
-          <div className="p-3 bg-white border border-[#171e19]/10 rounded-xl">
-            <span className="text-[10px] font-mono-code uppercase font-bold text-[#171e19]/60 block mb-0.5">
+          <div className="p-3 bg-white border border-[#d3dde8] rounded-xl">
+            <span className="text-[10px] font-mono-code uppercase font-bold text-[#0a1630]/60 block mb-0.5">
               Assigned Research Project
             </span>
-            <span className="font-semibold text-[#171e19] line-clamp-1">
+            <span className="font-semibold text-[#0a1630] line-clamp-1">
               {user?.researchProject || 'Engineered Microbial Enzymes for Second-Gen Biofuels'}
             </span>
           </div>
 
-          <div className="p-3 bg-white border border-[#171e19]/10 rounded-xl">
-            <span className="text-[10px] font-mono-code uppercase font-bold text-[#171e19]/60 block mb-0.5">
+          <div className="p-3 bg-white border border-[#d3dde8] rounded-xl">
+            <span className="text-[10px] font-mono-code uppercase font-bold text-[#0a1630]/60 block mb-0.5">
               Biosafety & Radiation Clearance
             </span>
-            <span className="font-semibold text-[#1E7E53] flex items-center gap-1">
+            <span className="font-semibold text-[#009767] flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5" />
               {user?.safetyClearance || 'BSL-2 Certified & Cleared'}
             </span>
           </div>
 
-          <div className="p-3 bg-white border border-[#171e19]/10 rounded-xl">
-            <span className="text-[10px] font-mono-code uppercase font-bold text-[#171e19]/60 block mb-0.5">
+          <div className="p-3 bg-white border border-[#d3dde8] rounded-xl">
+            <span className="text-[10px] font-mono-code uppercase font-bold text-[#0a1630]/60 block mb-0.5">
               Assigned Lab Location & Contact
             </span>
-            <span className="font-semibold text-[#171e19] block truncate">
+            <span className="font-semibold text-[#0a1630] block truncate">
               {user?.officeLocation || 'Biotech Research Block, Lab 302'}
             </span>
           </div>
         </div>
 
         {/* Verified Institutional Status */}
-        <div className="mt-4 pt-3 border-t border-[#171e19]/10 flex items-center justify-between text-xs font-mono-code text-[#171e19]/60">
+        <div className="mt-4 pt-3 border-t border-[#d3dde8] flex items-center justify-between text-xs font-mono-code text-[#0a1630]/60">
           <span>Official Institutional Scholar Session</span>
-          <span className="text-[#1E7E53] font-bold">✓ Identity Verified: {user?.scholarId || 'JRF-2026-44'}</span>
+          <span className="text-[#009767] font-bold">✓ Identity Verified: {user?.scholarId || 'JRF-2026-44'}</span>
         </div>
       </div>
 
@@ -295,19 +295,19 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
 
       {/* 2. My Assigned / Recommended Analytical Apparatus Fleet */}
       <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#171e19]/10 pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#d3dde8] pb-3">
           <div>
-            <h2 className="font-anton text-2xl uppercase tracking-tight text-[#171e19]">
+            <h2 className="font-anton text-2xl uppercase tracking-tight text-[#0a1630]">
               Assigned Core Apparatus Fleet ({assignedApparatusList.length})
             </h2>
-            <p className="text-xs text-[#171e19]/60 font-satoshi">
+            <p className="text-xs text-[#0a1630]/60 font-satoshi">
               Instrumentation cleared for your research topic. Request a standardized 2-hour atomic slot for Tomorrow ({tomorrowFormatted}).
             </p>
           </div>
 
           <button
             onClick={onGoToDirectory}
-            className="text-xs font-anton uppercase text-[#155A95] hover:text-[#171e19] flex items-center gap-1 cursor-pointer"
+            className="text-xs font-anton uppercase text-[#1b60b1] hover:text-[#0a1630] flex items-center gap-1 cursor-pointer"
           >
             <span>View All 30 Instruments &rarr;</span>
           </button>
@@ -319,43 +319,43 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
             return (
               <div
                 key={inst.sNo}
-                className="bg-[#f8f9fa] border border-[#171e19]/15 rounded-2xl p-4 flex flex-col justify-between hover:shadow-md transition-all shadow-xs"
+                className="bg-[#f8f9fa] border border-[#d3dde8] rounded-2xl p-4 flex flex-col justify-between hover:shadow-md transition-all shadow-xs"
               >
                 <div>
                   <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="font-mono-code text-[11px] font-bold text-[#171e19]/60">
+                    <span className="font-mono-code text-[11px] font-bold text-[#0a1630]/60">
                       #{String(inst.sNo).padStart(2, '0')} • {inst.company}
                     </span>
                     <span
                       className={`font-mono-code text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${isWorking
-                        ? 'bg-emerald-50 text-[#1E7E53] border-emerald-200'
-                        : 'bg-red-50 text-[#C83E3B] border-red-200'
+                        ? 'bg-emerald-50 text-[#009767] border-emerald-200'
+                        : 'bg-red-50 text-[#c0202a] border-red-200'
                         }`}
                     >
                       {isWorking ? 'Operational' : 'Hold'}
                     </span>
                   </div>
 
-                  <h3 className="font-anton text-lg uppercase text-[#171e19] leading-snug">
+                  <h3 className="font-anton text-lg uppercase text-[#0a1630] leading-snug">
                     {inst.name}
                   </h3>
-                  <p className="text-[11px] text-[#171e19]/60 font-satoshi mt-0.5">
+                  <p className="text-[11px] text-[#0a1630]/60 font-satoshi mt-0.5">
                     {inst.labLocation}
                   </p>
                   {inst.specNotes && (
-                    <p className="text-xs text-[#171e19]/70 italic font-satoshi mt-2 line-clamp-2">
+                    <p className="text-xs text-[#0a1630]/70 italic font-satoshi mt-2 line-clamp-2">
                       {inst.specNotes}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-[#171e19]/10">
+                <div className="mt-4 pt-3 border-t border-[#d3dde8]">
                   <button
                     onClick={() => handleQuickBook(inst)}
                     disabled={!isWorking || isCurrentInCooldown}
                     className={`w-full py-2 px-3 text-xs font-anton uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5 ${!isWorking || isCurrentInCooldown
                       ? 'bg-neutral-200 text-neutral-400 cursor-not-allowed'
-                      : 'bg-[#ffe17c] hover:bg-[#fad866] text-[#171e19]'
+                      : 'bg-gradient-to-r from-[#1b60b1] to-[#3d7fd6] hover:brightness-110 text-white'
                       }`}
                   >
                     <Sparkles className="w-3.5 h-3.5" />
@@ -370,29 +370,29 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
 
       {/* 3. My Requisition Passes & Allocation Ledger */}
       <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#171e19]/10 pb-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#d3dde8] pb-3">
           <div>
-            <h2 className="font-anton text-2xl uppercase tracking-tight text-[#171e19]">
+            <h2 className="font-anton text-2xl uppercase tracking-tight text-[#0a1630]">
               My Requisition Passes & Allocation Ledger ({myBookings.length})
             </h2>
-            <p className="text-xs text-[#171e19]/60 font-mono-code">
+            <p className="text-xs text-[#0a1630]/60 font-mono-code">
               Verified Form 404 electronic passes and mandatory post-session check-out declarations.
             </p>
           </div>
         </div>
 
         {myBookings.length === 0 ? (
-          <div className="p-10 text-center bg-[#f8f9fa] border border-[#171e19]/15 rounded-3xl shadow-xs">
-            <Calendar className="w-10 h-10 text-[#171e19]/30 mx-auto mb-2" />
-            <h3 className="font-anton text-2xl uppercase text-[#171e19]">
+          <div className="p-10 text-center bg-[#f8f9fa] border border-[#d3dde8] rounded-3xl shadow-xs">
+            <Calendar className="w-10 h-10 text-[#0a1630]/30 mx-auto mb-2" />
+            <h3 className="font-anton text-2xl uppercase text-[#0a1630]">
               No Active Requisition Passes
             </h3>
-            <p className="text-xs sm:text-sm text-[#171e19]/70 max-w-md mx-auto mt-1 font-satoshi">
+            <p className="text-xs sm:text-sm text-[#0a1630]/70 max-w-md mx-auto mt-1 font-satoshi">
               You do not currently have any active apparatus requisitions for tomorrow. Select one of your assigned instruments above to reserve a 2-hour atomic analytical slot.
             </p>
             <button
               onClick={onGoToDirectory}
-              className="mt-5 px-6 py-2.5 bg-[#ffe17c] hover:bg-[#fad866] text-[#171e19] font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer inline-flex items-center gap-2"
+              className="mt-5 px-6 py-2.5 bg-gradient-to-r from-[#1b60b1] to-[#3d7fd6] hover:brightness-110 text-white font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer inline-flex items-center gap-2"
             >
               <span>Explore Apparatus Directory</span>
               <ArrowRight className="w-4 h-4" />
@@ -405,22 +405,22 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
               return (
                 <div
                   key={b.id}
-                  className="bg-[#f8f9fa] border border-[#171e19]/15 rounded-2xl p-5 flex flex-col justify-between hover:shadow-md transition-all shadow-xs"
+                  className="bg-[#f8f9fa] border border-[#d3dde8] rounded-2xl p-5 flex flex-col justify-between hover:shadow-md transition-all shadow-xs"
                 >
                   {/* Top Bar */}
                   <div>
-                    <div className="flex items-center justify-between text-xs pb-3 border-b border-[#171e19]/10 mb-3">
-                      <span className="font-mono-code font-bold text-[#171e19] bg-white px-2.5 py-1 rounded-lg border border-[#171e19]/10 shadow-xs">
+                    <div className="flex items-center justify-between text-xs pb-3 border-b border-[#d3dde8] mb-3">
+                      <span className="font-mono-code font-bold text-[#0a1630] bg-white px-2.5 py-1 rounded-lg border border-[#d3dde8] shadow-xs">
                         {b.bookingRef}
                       </span>
                       <span
                         className={`font-mono-code font-bold px-2.5 py-0.5 rounded-full text-[10px] uppercase border ${b.checkOutStatus === 'Incident'
-                          ? 'bg-red-50 border-red-200 text-[#C83E3B]'
+                          ? 'bg-red-50 border-red-200 text-[#c0202a]'
                           : b.checkOutStatus === 'Completed'
-                            ? 'bg-emerald-50 border-emerald-200 text-[#1E7E53]'
+                            ? 'bg-emerald-50 border-emerald-200 text-[#009767]'
                             : b.checkOutStatus === 'No-Show'
                               ? 'bg-amber-50 border-amber-200 text-amber-700'
-                              : 'bg-emerald-50 border-emerald-200 text-[#1E7E53]'
+                              : 'bg-emerald-50 border-emerald-200 text-[#009767]'
                           }`}
                       >
                         {b.checkOutStatus === 'Incident'
@@ -433,37 +433,37 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
                       </span>
                     </div>
 
-                    <h3 className="font-anton uppercase text-xl text-[#171e19] tracking-tight leading-snug">
+                    <h3 className="font-anton uppercase text-xl text-[#0a1630] tracking-tight leading-snug">
                       {b.instrumentName}
                     </h3>
                     {b.productCode && b.productCode !== 'N/A' && (
-                      <span className="inline-block text-[11px] font-mono-code text-[#171e19]/60 mt-0.5">
+                      <span className="inline-block text-[11px] font-mono-code text-[#0a1630]/60 mt-0.5">
                         Code: {b.productCode}
                       </span>
                     )}
 
-                    <div className="mt-3.5 space-y-1.5 text-xs text-[#171e19]/80 font-satoshi bg-white border border-[#171e19]/10 rounded-xl p-3">
+                    <div className="mt-3.5 space-y-1.5 text-xs text-[#0a1630]/80 font-satoshi bg-white border border-[#d3dde8] rounded-xl p-3">
                       <div className="flex items-center gap-2">
-                        <Calendar className="w-3.5 h-3.5 text-[#155A95]" />
+                        <Calendar className="w-3.5 h-3.5 text-[#1b60b1]" />
                         <span className="font-medium">{formatEditorialDate(b.bookingDate)}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Clock className="w-3.5 h-3.5 text-[#155A95]" />
-                        <span className="font-mono-code font-bold text-[#171e19]">{b.slotLabel}</span>
+                        <Clock className="w-3.5 h-3.5 text-[#1b60b1]" />
+                        <span className="font-mono-code font-bold text-[#0a1630]">{b.slotLabel}</span>
                       </div>
                     </div>
 
-                    <div className="mt-3 p-3 bg-white/70 border border-[#171e19]/10 rounded-xl text-xs text-[#171e19]/70 italic font-satoshi">
+                    <div className="mt-3 p-3 bg-white/70 border border-[#d3dde8] rounded-xl text-xs text-[#0a1630]/70 italic font-satoshi">
                       &quot;{b.experimentPurpose}&quot;
                     </div>
 
                     {/* Check-Out Info Badge if completed */}
                     {isCheckedOut && (
-                      <div className="mt-3 p-3 bg-white border border-[#171e19]/15 rounded-xl text-xs font-satoshi space-y-1">
-                        <div className="font-mono-code font-bold text-[#171e19] text-[11px]">
+                      <div className="mt-3 p-3 bg-white border border-[#d3dde8] rounded-xl text-xs font-satoshi space-y-1">
+                        <div className="font-mono-code font-bold text-[#0a1630] text-[11px]">
                           Check-Out: {b.checkOutOutcome}
                         </div>
-                        {b.runNotes && <div className="text-[#171e19]/70 truncate text-[11px]">Notes: {b.runNotes}</div>}
+                        {b.runNotes && <div className="text-[#0a1630]/70 truncate text-[11px]">Notes: {b.runNotes}</div>}
                         {b.incidentNotes && (
                           <div className="text-red-700 truncate text-[11px] font-bold">
                             Incident: {b.incidentNotes}
@@ -474,17 +474,17 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
                   </div>
 
                   {/* Actions Bar */}
-                  <div className="mt-5 pt-3 border-t border-[#171e19]/10 flex items-center justify-between gap-2">
+                  <div className="mt-5 pt-3 border-t border-[#d3dde8] flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
                       <button
                         onClick={() => onOpenBookingPass(b)}
-                        className="px-3 py-1.5 bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] text-xs font-anton uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
+                        className="px-3 py-1.5 bg-[#0a1630] text-white hover:bg-[#1b60b1] hover:text-white text-xs font-anton uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
                       >
                         View Pass
                       </button>
                       <button
                         onClick={() => setPreviewBooking(b)}
-                        className="p-2 bg-white border border-[#171e19]/20 hover:bg-neutral-100 text-[#171e19] rounded-xl transition-all shadow-xs cursor-pointer"
+                        className="p-2 bg-white border border-[#d3dde8] hover:bg-neutral-100 text-[#0a1630] rounded-xl transition-all shadow-xs cursor-pointer"
                         title="Preview HTML Email Pass"
                       >
                         <Mail className="w-3.5 h-3.5" />
@@ -495,8 +495,8 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
                       <button
                         onClick={() => handleOpenCheckOut(b)}
                         className={`px-3 py-1.5 text-xs font-anton uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer ${isCheckedOut
-                          ? 'bg-white text-[#171e19] border border-[#171e19]/20 hover:bg-neutral-100'
-                          : 'bg-[#1E7E53] text-white hover:bg-[#16603F]'
+                          ? 'bg-white text-[#0a1630] border border-[#d3dde8] hover:bg-neutral-100'
+                          : 'bg-[#009767] text-white hover:bg-[#16603F]'
                           }`}
                       >
                         {isCheckedOut ? 'Edit Check-Out' : 'Check-Out'}
@@ -513,7 +513,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
                               cancelBooking(b.id);
                             }
                           }}
-                          className="p-2 text-[#171e19]/40 hover:text-[#C83E3B] hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
+                          className="p-2 text-[#0a1630]/40 hover:text-[#c0202a] hover:bg-red-50 rounded-xl transition-colors cursor-pointer"
                           title="Cancel Booking"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -529,7 +529,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
       </div>
 
       {/* 4. My Personal Archival Audit Ledger & Beamtime Hours (Form 404-S) */}
-      <div className="space-y-4 pt-6 border-t border-[#171e19]/10">
+      <div className="space-y-4 pt-6 border-t border-[#d3dde8]">
         <ArchivalLedgerGenerator
           scholarEmailFilter={user?.email || 'scholar.ananya@gmail.com'}
           scholarName={user?.name || 'Ananya Sengupta'}
@@ -541,11 +541,11 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
       {/* Mandatory Check-Out Modal */}
       {checkingOutBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-satoshi animate-in fade-in duration-150">
-          <div className="bg-white border border-[#171e19]/15 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+          <div className="bg-white border border-[#d3dde8] rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-[#171e19] text-white flex items-center justify-between">
+            <div className="px-6 py-4 bg-[#0a1630] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <ClipboardCheck className="w-5 h-5 text-[#ffe17c]" />
+                <ClipboardCheck className="w-5 h-5 text-[#3d7fd6]" />
                 <h3 className="font-anton text-xl uppercase tracking-tight text-white">
                   Post-Session Check-Out & Incident
                 </h3>
@@ -561,24 +561,24 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
 
             {/* Modal Body */}
             <form onSubmit={handleSubmitCheckOut} className="p-6 space-y-4">
-              <div className="p-3 bg-[#f8f9fa] border border-[#171e19]/10 rounded-xl space-y-1 text-xs font-mono-code">
+              <div className="p-3 bg-[#f8f9fa] border border-[#d3dde8] rounded-xl space-y-1 text-xs font-mono-code">
                 <div>
-                  <span className="text-[#171e19]/60 uppercase">Pass Ref:</span>{' '}
-                  <span className="font-bold text-[#171e19]">{checkingOutBooking.bookingRef}</span>
+                  <span className="text-[#0a1630]/60 uppercase">Pass Ref:</span>{' '}
+                  <span className="font-bold text-[#0a1630]">{checkingOutBooking.bookingRef}</span>
                 </div>
                 <div>
-                  <span className="text-[#171e19]/60 uppercase">Instrument:</span>{' '}
-                  <span className="font-semibold text-[#171e19]">{checkingOutBooking.instrumentName}</span>
+                  <span className="text-[#0a1630]/60 uppercase">Instrument:</span>{' '}
+                  <span className="font-semibold text-[#0a1630]">{checkingOutBooking.instrumentName}</span>
                 </div>
                 <div>
-                  <span className="text-[#171e19]/60 uppercase">Date & Slot:</span>{' '}
-                  <span className="text-[#171e19]">{checkingOutBooking.bookingDate} ({checkingOutBooking.slotLabel})</span>
+                  <span className="text-[#0a1630]/60 uppercase">Date & Slot:</span>{' '}
+                  <span className="text-[#0a1630]">{checkingOutBooking.bookingDate} ({checkingOutBooking.slotLabel})</span>
                 </div>
               </div>
 
               {/* Outcome Selection */}
               <div>
-                <label className="block text-xs font-mono-code uppercase tracking-wider text-[#171e19] font-bold mb-2">
+                <label className="block text-xs font-mono-code uppercase tracking-wider text-[#0a1630] font-bold mb-2">
                   1. Laboratory Session Outcome
                 </label>
                 <div className="grid grid-cols-2 gap-3">
@@ -587,7 +587,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
                     onClick={() => setCheckOutOutcome('Clean & Ready')}
                     className={`p-3 text-xs font-satoshi rounded-xl border text-left transition-all cursor-pointer ${checkOutOutcome === 'Clean & Ready'
                       ? 'bg-emerald-50 border-emerald-500 text-emerald-900 shadow-xs ring-1 ring-emerald-500'
-                      : 'bg-white border-[#171e19]/15 text-[#171e19] hover:bg-[#f8f9fa]'
+                      : 'bg-white border-[#d3dde8] text-[#0a1630] hover:bg-[#f8f9fa]'
                       }`}
                   >
                     <span className="font-anton uppercase text-xs block text-emerald-800">✓ Clean & Ready</span>
@@ -601,7 +601,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
                     onClick={() => setCheckOutOutcome('Hardware Issue Flagged')}
                     className={`p-3 text-xs font-satoshi rounded-xl border text-left transition-all cursor-pointer ${checkOutOutcome === 'Hardware Issue Flagged'
                       ? 'bg-red-50 border-red-500 text-red-900 shadow-xs ring-1 ring-red-500'
-                      : 'bg-white border-[#171e19]/15 text-[#171e19] hover:bg-[#f8f9fa]'
+                      : 'bg-white border-[#d3dde8] text-[#0a1630] hover:bg-[#f8f9fa]'
                       }`}
                   >
                     <span className="font-anton uppercase text-xs block text-red-800">⚠ Flag Hardware Fault</span>
@@ -614,7 +614,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
 
               {/* Run Notes */}
               <div>
-                <label className="block text-xs font-mono-code uppercase tracking-wider text-[#171e19] font-bold mb-1.5">
+                <label className="block text-xs font-mono-code uppercase tracking-wider text-[#0a1630] font-bold mb-1.5">
                   2. Sample & Run Notes (Mandatory)
                 </label>
                 <textarea
@@ -622,7 +622,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
                   onChange={(e) => setRunNotes(e.target.value)}
                   placeholder="e.g. 24-well cDNA PCR amplification completed. Block sanitized with 70% ethanol."
                   rows={2}
-                  className="w-full text-xs font-satoshi p-3 border border-[#171e19]/20 rounded-xl bg-white focus:outline-none focus:border-[#171e19]"
+                  className="w-full text-xs font-satoshi p-3 border border-[#d3dde8] rounded-xl bg-white focus:outline-none focus:border-[#0a1630]"
                   required
                 />
               </div>
@@ -630,7 +630,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
               {/* Incident Notes if flagged */}
               {checkOutOutcome === 'Hardware Issue Flagged' && (
                 <div>
-                  <label className="block text-xs font-mono-code uppercase tracking-wider text-[#C83E3B] font-bold mb-1.5">
+                  <label className="block text-xs font-mono-code uppercase tracking-wider text-[#c0202a] font-bold mb-1.5">
                     3. Technical Fault / Incident Description
                   </label>
                   <textarea
@@ -638,34 +638,34 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
                     onChange={(e) => setIncidentNotes(e.target.value)}
                     placeholder="Describe temperature fluctuations, sensor errors, physical damage, or leakages..."
                     rows={3}
-                    className="w-full text-xs font-satoshi p-3 border border-red-300 rounded-xl bg-red-50/50 text-[#171e19] focus:outline-none focus:border-red-500"
+                    className="w-full text-xs font-satoshi p-3 border border-red-300 rounded-xl bg-red-50/50 text-[#0a1630] focus:outline-none focus:border-red-500"
                     required
                   />
-                  <p className="text-[11px] font-mono-code text-[#C83E3B] mt-1.5">
+                  <p className="text-[11px] font-mono-code text-[#c0202a] mt-1.5">
                     * Submitting will automatically alert the Chief Superintendent and log an open ticket.
                   </p>
                 </div>
               )}
 
               {checkOutSuccessMsg && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 text-[#1E7E53] rounded-xl text-xs font-mono-code font-bold">
+                <div className="p-3 bg-emerald-50 border border-emerald-200 text-[#009767] rounded-xl text-xs font-mono-code font-bold">
                   {checkOutSuccessMsg}
                 </div>
               )}
 
               {/* Submit Buttons */}
-              <div className="pt-3 border-t border-[#171e19]/10 flex items-center justify-end gap-2.5">
+              <div className="pt-3 border-t border-[#d3dde8] flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setCheckingOutBooking(null)}
-                  className="px-4 py-2 text-xs font-anton uppercase tracking-wider rounded-xl border border-[#171e19]/20 bg-white hover:bg-neutral-100 text-[#171e19] cursor-pointer"
+                  className="px-4 py-2 text-xs font-anton uppercase tracking-wider rounded-xl border border-[#d3dde8] bg-white hover:bg-neutral-100 text-[#0a1630] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={checkOutSubmitting}
-                  className="px-5 py-2 text-xs font-anton uppercase tracking-wider rounded-xl bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] transition-all shadow-xs cursor-pointer"
+                  className="px-5 py-2 text-xs font-anton uppercase tracking-wider rounded-xl bg-[#0a1630] text-white hover:bg-[#1b60b1] hover:text-white transition-all shadow-xs cursor-pointer"
                 >
                   {checkOutSubmitting ? 'Recording...' : 'Submit Session Check-Out'}
                 </button>

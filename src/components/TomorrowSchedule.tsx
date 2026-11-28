@@ -83,21 +83,21 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({ onGoToDirect
   return (
     <div className="bg-white min-h-[70vh] font-satoshi max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       {/* Header Bar */}
-      <div className="border-b border-[#171e19]/10 bg-white pb-6 pt-2">
+      <div className="border-b border-[#d3dde8] bg-white pb-6 pt-2">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#171e19] text-[#ffe17c] px-2.5 py-0.5 rounded-md">
+              <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#0a1630] text-[#3d7fd6] px-2.5 py-0.5 rounded-md">
                 ALLOCATION TIMETABLE
               </span>
-              <span className="text-xs text-[#171e19]/60 font-mono-code">
+              <span className="text-xs text-[#0a1630]/60 font-mono-code">
                 TARGET WINDOW: {tomorrowStr}
               </span>
             </div>
-            <h2 className="font-anton text-3xl sm:text-5xl text-[#171e19] uppercase mt-1 tracking-tight">
+            <h2 className="font-anton text-3xl sm:text-5xl text-[#0a1630] uppercase mt-1 tracking-tight">
               Active Apparatus Booking Schedule
             </h2>
-            <p className="text-sm text-[#171e19]/70 mt-1 font-satoshi">
+            <p className="text-sm text-[#0a1630]/70 mt-1 font-satoshi">
               Confirmed apparatus reservations for <strong>{tomorrowFormatted}</strong> across all operational sessions
             </p>
           </div>
@@ -106,7 +106,7 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({ onGoToDirect
             <button
               onClick={exportScheduleCSV}
               disabled={filteredBookings.length === 0}
-              className="px-4 py-2.5 text-xs font-anton uppercase tracking-wider bg-white text-[#171e19] border border-[#171e19]/20 rounded-xl hover:bg-neutral-100 transition-colors flex items-center gap-1.5 shadow-xs disabled:opacity-50"
+              className="px-4 py-2.5 text-xs font-anton uppercase tracking-wider bg-white text-[#0a1630] border border-[#d3dde8] rounded-xl hover:bg-neutral-100 transition-colors flex items-center gap-1.5 shadow-xs disabled:opacity-50"
             >
               <FileDown className="w-3.5 h-3.5" />
               <span>Export Daily Roster</span>
@@ -114,7 +114,7 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({ onGoToDirect
 
             <button
               onClick={onGoToDirectory}
-              className="px-5 py-2.5 text-xs font-anton uppercase tracking-wider bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] transition-all rounded-xl flex items-center gap-1.5 shadow-xs"
+              className="px-5 py-2.5 text-xs font-anton uppercase tracking-wider bg-[#0a1630] text-white hover:bg-[#1b60b1] hover:text-white transition-all rounded-xl flex items-center gap-1.5 shadow-xs"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Reserve New Slot</span>
@@ -125,7 +125,7 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({ onGoToDirect
         {/* Filter and search */}
         <div className="mt-6 grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-6 relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#171e19]/50">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#0a1630]/50">
               <Search className="w-4 h-4" />
             </div>
             <input
@@ -133,17 +133,17 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({ onGoToDirect
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search bookings by researcher, department, instrument name, or ref..."
-              className="w-full pl-10 pr-4 py-2.5 bg-[#f8f9fa] border border-[#171e19]/15 rounded-xl text-sm font-satoshi text-[#171e19] focus:outline-none focus:border-[#171e19]"
+              className="w-full pl-10 pr-4 py-2.5 bg-[#f8f9fa] border border-[#d3dde8] rounded-xl text-sm font-satoshi text-[#0a1630] focus:outline-none focus:border-[#0a1630]"
             />
           </div>
 
-          <div className="md:col-span-6 flex border border-[#171e19]/15 rounded-xl bg-[#f8f9fa] p-1">
+          <div className="md:col-span-6 flex border border-[#d3dde8] rounded-xl bg-[#f8f9fa] p-1">
             <button
               onClick={() => setSlotFilter('ALL')}
               className={`flex-1 py-1.5 px-2 text-xs font-anton uppercase tracking-wider text-center rounded-lg transition-colors ${
                 slotFilter === 'ALL'
-                  ? 'bg-[#171e19] text-white'
-                  : 'text-[#171e19]/70 hover:bg-neutral-200'
+                  ? 'bg-[#0a1630] text-white'
+                  : 'text-[#0a1630]/70 hover:bg-neutral-200'
               }`}
             >
               All Slots ({tomorrowBookings.length})
@@ -156,8 +156,8 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({ onGoToDirect
                   onClick={() => setSlotFilter(s.id)}
                   className={`flex-1 py-1.5 px-2 text-xs font-anton uppercase tracking-wider text-center rounded-lg transition-colors ${
                     slotFilter === s.id
-                      ? 'bg-[#171e19] text-white'
-                      : 'text-[#171e19]/70 hover:bg-neutral-200'
+                      ? 'bg-[#0a1630] text-white'
+                      : 'text-[#0a1630]/70 hover:bg-neutral-200'
                   }`}
                 >
                   {s.id.replace('slot-', 'S')} ({count})
@@ -171,30 +171,30 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({ onGoToDirect
       {/* Bookings Table / Empty State */}
       <div className="py-6">
         {filteredBookings.length === 0 ? (
-          <div className="p-12 text-center bg-[#f8f9fa] border border-[#171e19]/10 rounded-2xl">
-            <div className="inline-block p-3 bg-white border border-[#171e19]/15 rounded-full mb-3">
-              <CalendarDays className="w-6 h-6 text-[#171e19]" />
+          <div className="p-12 text-center bg-[#f8f9fa] border border-[#d3dde8] rounded-2xl">
+            <div className="inline-block p-3 bg-white border border-[#d3dde8] rounded-full mb-3">
+              <CalendarDays className="w-6 h-6 text-[#0a1630]" />
             </div>
-            <h3 className="font-anton text-2xl uppercase text-[#171e19]">
+            <h3 className="font-anton text-2xl uppercase text-[#0a1630]">
               No Confirmed Slots Found
             </h3>
-            <p className="text-sm text-[#171e19]/60 max-w-md mx-auto mt-1 font-satoshi">
+            <p className="text-sm text-[#0a1630]/60 max-w-md mx-auto mt-1 font-satoshi">
               {searchQuery
                 ? `No reservations matched your query "${searchQuery}".`
                 : `There are currently no slots booked under this filter.`}
             </p>
             <button
               onClick={onGoToDirectory}
-              className="mt-5 px-6 py-2.5 bg-[#ffe17c] text-[#171e19] font-anton text-sm rounded-xl uppercase tracking-wider hover:bg-[#fad866] transition-colors"
+              className="mt-5 px-6 py-2.5 bg-[#1b60b1] text-white font-anton text-sm rounded-xl uppercase tracking-wider hover:bg-[#fad866] transition-colors"
             >
               Browse 30 Instruments & Book
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto border border-[#171e19]/15 rounded-2xl bg-white shadow-xs">
+          <div className="overflow-x-auto border border-[#d3dde8] rounded-2xl bg-white shadow-xs">
             <table className="w-full text-left border-collapse font-satoshi text-sm">
               <thead>
-                <tr className="bg-[#f8f9fa] border-b border-[#171e19]/15 text-[11px] font-mono-code uppercase tracking-wider text-[#171e19]/80">
+                <tr className="bg-[#f8f9fa] border-b border-[#d3dde8] text-[11px] font-mono-code uppercase tracking-wider text-[#0a1630]/80">
                   <th className="py-3 px-4">REF CODE</th>
                   <th className="py-3 px-4">SLOT WINDOW</th>
                   <th className="py-3 px-4">INSTRUMENT</th>
@@ -204,27 +204,27 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({ onGoToDirect
                   <th className="py-3 px-4 text-center">ACTION</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#171e19]/10">
+              <tbody className="divide-y divide-[#0a1630]/10">
                 {filteredBookings.map((b) => (
                   <tr key={b.id} className="hover:bg-[#f8f9fa] transition-colors">
-                    <td className="py-3 px-4 font-mono-code font-bold text-xs text-[#155A95]">
+                    <td className="py-3 px-4 font-mono-code font-bold text-xs text-[#1b60b1]">
                       {b.bookingRef}
                     </td>
-                    <td className="py-3 px-4 font-mono-code font-bold text-xs text-[#171e19]">
-                      <span className="bg-[#171e19]/5 border border-[#171e19]/10 px-2 py-0.5 rounded-md">
+                    <td className="py-3 px-4 font-mono-code font-bold text-xs text-[#0a1630]">
+                      <span className="bg-[#0a1630]/5 border border-[#d3dde8] px-2 py-0.5 rounded-md">
                         {b.slotLabel}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-satoshi font-bold text-sm text-[#171e19]">
+                    <td className="py-3 px-4 font-satoshi font-bold text-sm text-[#0a1630]">
                       {b.instrumentName}
                     </td>
-                    <td className="py-3 px-4 font-bold text-[#171e19]">
+                    <td className="py-3 px-4 font-bold text-[#0a1630]">
                       {b.researcherName}
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#171e19]/70">
+                    <td className="py-3 px-4 text-xs text-[#0a1630]/70">
                       {b.department}
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#171e19]/70 italic max-w-xs truncate" title={b.experimentPurpose}>
+                    <td className="py-3 px-4 text-xs text-[#0a1630]/70 italic max-w-xs truncate" title={b.experimentPurpose}>
                       &quot;{b.experimentPurpose}&quot;
                     </td>
                     <td className="py-3 px-4 text-center">
@@ -238,7 +238,7 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({ onGoToDirect
                           </button>
                           <button
                             onClick={() => setCancellingId(null)}
-                            className="px-2 py-1 bg-neutral-200 text-[#171e19] text-[11px] font-anton uppercase rounded-md"
+                            className="px-2 py-1 bg-neutral-200 text-[#0a1630] text-[11px] font-anton uppercase rounded-md"
                           >
                             Cancel
                           </button>

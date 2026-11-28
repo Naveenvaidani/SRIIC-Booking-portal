@@ -82,8 +82,8 @@ function TrackingPortalContent() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-[#171e19] selection:bg-[#ffe17c] selection:text-[#171e19] font-satoshi overflow-x-hidden">
-      {/* 1. Fixed Flux Navbar with SRIIF Logo & Matching Blue Name */}
+    <div className="min-h-screen bg-[#f8fafc] text-[#0a1630] selection:bg-[#1b60b1] selection:text-white font-satoshi overflow-x-hidden">
+      {/* 1. Fixed Institutional Navbar with Dual SRIHER + SRIIF Logos */}
       <Navbar
         onNavigateTab={(tab) => {
           if (tab === 'inventory') {
@@ -118,22 +118,22 @@ function TrackingPortalContent() {
 
       {/* If currently in a dedicated sub-view (Schedule, Manual, Admin, or Scholar), render sub-view header */}
       {activeView !== 'portal' && (
-        <div className="pt-24 pb-4 px-4 sm:px-6 lg:px-8 bg-white border-b border-[#171e19]/10">
+        <div className="pt-24 pb-4 px-4 sm:px-6 lg:px-8 bg-white border-b border-[#d3dde8]">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <button
               onClick={() => {
                 setActiveView('portal');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] text-xs font-anton uppercase tracking-wider transition-all shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0a1630] text-white hover:bg-[#1b60b1] text-xs font-anton uppercase tracking-wider transition-all shadow-xs cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Portal Overview</span>
             </button>
 
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#1E7E53] animate-pulse"></span>
-              <span className="font-mono-code text-xs font-bold text-[#171e19]/70 uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-[#009767] animate-pulse"></span>
+              <span className="font-mono-code text-xs font-bold text-[#0a1630]/75 uppercase tracking-wider">
                 SRIIF LIVE SYSTEM • {
                   activeView === 'manual'
                     ? 'SOP & PROTOCOL'
