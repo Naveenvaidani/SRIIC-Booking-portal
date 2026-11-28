@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth, UserRole } from '../context/AuthContext';
-import { X, Lock, User, Mail, Shield, Sparkles, AlertCircle, ArrowRight, Check, UserCheck } from 'lucide-react';
+import { X, Lock, User, Mail, Shield, Sparkles, AlertCircle, ArrowRight, Check, UserCheck, KeyRound, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { sendRegistrationOtpEmail } from '../services/emailService';
 
 const GoogleGIcon = () => (
   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
@@ -39,6 +40,10 @@ export const AuthModal: React.FC = () => {
 
   const [selectedRole, setSelectedRole] = useState<UserRole>('researcher');
   const [authMode, setAuthMode] = useState<'signin' | 'register'>('signin');
+  const [regStep, setRegStep] = useState<'form' | 'otp_verify'>('form');
+  const [otpInput, setOtpInput] = useState('');
+  const [generatedOtp, setGeneratedOtp] = useState('');
+  const [otpNotice, setOtpNotice] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -52,6 +57,10 @@ export const AuthModal: React.FC = () => {
     if (isAuthModalOpen) {
       setSelectedRole(authModalInitialRole);
       setErrorMsg(null);
+      setRegStep('form');
+      setOtpInput('');
+      setGeneratedOtp('');
+      setOtpNotice(null);
       setEmail(
         authModalInitialRole === 'admin'
           ? 'admin.superintendent@gmail.com'
@@ -112,28 +121,77 @@ export const AuthModal: React.FC = () => {
       return;
     }
 
-    setIsLoading(true);
-
     if (authMode === 'register') {
-      const res = await registerWithEmail({
-        email,
-        name: fullName,
-        password,
-        role: selectedRole,
-        department,
-        scholarId,
-        supervisingPi,
-      });
-      setIsLoading(false);
-      if (!res.success) {
-        setErrorMsg(res.error || 'Failed to register account.');
+      if (!fullName.trim()) {
+        setErrorMsg('Please enter your full name.');
+        return;
+      }
+      if (password.length < 6) {
+        setErrorMsg('Password must be at least 6 characters.');
+        return;
+      }
+
+      setIsLoading(true);
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      setGeneratedOtp(code);
+
+      try {
+        await sendRegistrationOtpEmail(fullName.trim(), email.trim(), code);
+        setOtpNotice(`Verification passcode sent to ${email.trim()}`);
+        setRegStep('otp_verify');
+      } catch (err: any) {
+        setErrorMsg('Failed to send registration OTP email. Please try again.');
+      } finally {
+        setIsLoading(false);
       }
     } else {
+      setIsLoading(true);
       const res = await loginWithEmail(email, password, selectedRole);
       setIsLoading(false);
       if (!res.success) {
         setErrorMsg(res.error || 'Invalid credentials or user not registered.');
       }
+    }
+  };
+
+  const handleResendRegistrationOtp = async () => {
+    setIsLoading(true);
+    setErrorMsg(null);
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    setGeneratedOtp(code);
+    try {
+      await sendRegistrationOtpEmail(fullName.trim() || 'Scholar', email.trim(), code);
+      setOtpNotice(`Fresh registration passcode sent to ${email.trim()}`);
+    } catch (err: any) {
+      setErrorMsg('Failed to resend code. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleVerifyRegistrationOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+
+    if (otpInput.trim() !== generatedOtp.trim()) {
+      setErrorMsg('Invalid registration OTP. Check your inbox or use the Dev Quick-Fill helper.');
+      return;
+    }
+
+    setIsLoading(true);
+    const res = await registerWithEmail({
+      email: email.trim(),
+      name: fullName.trim(),
+      password,
+      role: selectedRole,
+      department: department.trim(),
+      scholarId: scholarId.trim(),
+      supervisingPi: supervisingPi.trim(),
+    });
+    setIsLoading(false);
+
+    if (!res.success) {
+      setErrorMsg(res.error || 'Failed to complete registration.');
     }
   };
 
@@ -188,7 +246,114 @@ export const AuthModal: React.FC = () => {
 
         {/* Body */}
         <div className="p-6 space-y-5 bg-white overflow-y-auto">
-          {/* Institutional Verified Profile Banner */}
+          {regStep === 'otp_verify' ? (
+            <div className="space-y-4 animate-in fade-in duration-150">
+              <button
+                type="button"
+                onClick={() => {
+                  setRegStep('form');
+                  setErrorMsg(null);
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-mono-code font-bold uppercase text-[#171e19]/70 hover:text-[#171e19] transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to Registration Details</span>
+              </button>
+
+              <div className="p-4 bg-[#f8f9fa] border-2 border-[#171e19] rounded-2xl space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-code text-[10px] font-bold uppercase tracking-wider bg-[#171e19] text-[#ffe17c] px-2 py-0.5 rounded-md flex items-center gap-1">
+                    <KeyRound className="w-3 h-3" />
+                    ACCOUNT VERIFICATION
+                  </span>
+                  <span className="text-[10px] font-mono-code text-[#171e19]/60 font-bold uppercase">
+                    EMAIL OTP
+                  </span>
+                </div>
+                <h3 className="font-anton text-xl uppercase text-[#171e19]">
+                  Verify Email Address
+                </h3>
+                <p className="text-xs font-satoshi text-[#171e19]/70 leading-relaxed">
+                  We sent a 6-digit verification passcode to <strong>{email}</strong> for scholar account activation.
+                </p>
+
+                {/* Quick-fill helper */}
+                <div className="pt-2 border-t border-[#171e19]/10 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono-code text-[#171e19]/60">
+                    Direct Code Test Helper:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpInput(generatedOtp);
+                      setErrorMsg(null);
+                    }}
+                    className="px-2.5 py-1 bg-[#171e19] text-[#ffe17c] hover:bg-black font-mono-code text-xs font-bold rounded-lg transition-all border border-[#ffe17c]/40 cursor-pointer shadow-xs"
+                    title="Click to automatically fill generated OTP for testing"
+                  >
+                    Quick-Fill: {generatedOtp}
+                  </button>
+                </div>
+              </div>
+
+              {otpNotice && (
+                <div className="p-2.5 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs rounded-xl flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                  <span>{otpNotice}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleVerifyRegistrationOtp} className="space-y-3">
+                <div>
+                  <label className="block text-[11px] font-mono-code uppercase font-bold text-[#171e19]/70 mb-1">
+                    Enter 6-Digit Passcode
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    value={otpInput}
+                    onChange={(e) => {
+                      setOtpInput(e.target.value.replace(/\D/g, ''));
+                      setErrorMsg(null);
+                    }}
+                    placeholder="••••••"
+                    className="w-full text-center text-2xl font-mono-code font-bold tracking-[0.5em] py-2.5 px-3 bg-white border-2 border-[#171e19] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#ffe17c] text-[#171e19]"
+                    autoFocus
+                  />
+                </div>
+
+                {errorMsg && (
+                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-satoshi flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={otpInput.length < 6 || isLoading}
+                  className="w-full py-2.5 px-4 bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                >
+                  {isLoading ? 'Verifying...' : 'Verify OTP & Complete Registration'}
+                </button>
+
+                <div className="flex items-center justify-between text-xs font-mono-code text-[#171e19]/60 pt-1">
+                  <span>Didn&apos;t receive email?</span>
+                  <button
+                    type="button"
+                    onClick={handleResendRegistrationOtp}
+                    disabled={isLoading}
+                    className="text-[#155A95] font-bold underline hover:text-[#171e19] cursor-pointer"
+                  >
+                    Resend Code
+                  </button>
+                </div>
+              </form>
+            </div>
+          ) : (
+            <>
+              {/* Institutional Verified Profile Banner */}
           <div className="p-3.5 bg-[#f8f9fa] border border-[#171e19]/15 rounded-2xl text-xs font-satoshi space-y-1">
             <div className="flex items-center justify-between">
               <span className="font-mono-code text-[10px] font-bold uppercase tracking-wider text-[#171e19]/60">
@@ -346,21 +511,23 @@ export const AuthModal: React.FC = () => {
             </button>
           </form>
 
-          {/* Toggle Register / Sign In */}
-          <div className="text-center pt-2 border-t border-[#171e19]/10">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode(authMode === 'signin' ? 'register' : 'signin');
-                setErrorMsg(null);
-              }}
-              className="text-xs font-satoshi text-[#171e19]/70 hover:text-[#171e19] underline underline-offset-4"
-            >
-              {authMode === 'signin'
-                ? "Don't have an institutional profile? Register here"
-                : 'Already registered? Sign in here'}
-            </button>
-          </div>
+              {/* Toggle Register / Sign In */}
+              <div className="text-center pt-2 border-t border-[#171e19]/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode(authMode === 'signin' ? 'register' : 'signin');
+                    setErrorMsg(null);
+                  }}
+                  className="text-xs font-satoshi text-[#171e19]/70 hover:text-[#171e19] underline underline-offset-4"
+                >
+                  {authMode === 'signin'
+                    ? "Don't have an institutional profile? Register here"
+                    : 'Already registered? Sign in here'}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

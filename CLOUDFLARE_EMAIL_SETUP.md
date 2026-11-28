@@ -1,59 +1,97 @@
-# Cloudflare & Gmail SMTP Setup Guide
+# Cloudflare Worker Mail Dispatch & SMTP Integration Guide
 
-This guide explains how to connect your **Gmail SMTP** or **Resend API** to the SRIIF Core Instrumentation Tracker to automatically send responsive HTML confirmation emails with Form 404 passes to researchers.
-
----
-
-## Why Use Cloudflare for SMTP?
-
-1. **Security**: Browsers run client-side JavaScript on GitHub Pages. You must **never** put your Gmail App Password in frontend code because visitors can inspect the source code and extract your password.
-2. **Protocol Compatibility**: Modern web browsers cannot open raw TCP sockets (`port 465` or `port 587`) to speak directly to `smtp.gmail.com`.
-3. **100% Free**: Cloudflare Workers and Cloudflare Pages Functions offer **100,000 free requests per day**, which is more than enough for research facility bookings.
+This guide details how to deploy and configure the **Multi-Action Cloudflare Worker** for the **SRIIF Central Research Portal (BIRAC-BioNEST @ SRIHER)**. The gateway handles institutional scholar verification, slot authorization OTPs, Form 404 confirmation passes, and real-time Chief Superintendent incident alerts.
 
 ---
 
-## Option 1: Standalone Cloudflare Worker (Quickest & Works with GitHub Pages)
+## Architecture Overview
 
-### Step 1: Generate a Gmail App Password
-1. Go to your Google Account: [https://myaccount.google.com/security](https://myaccount.google.com/security)
-2. Ensure **2-Step Verification** is enabled.
-3. Search for **App passwords** or visit [https://myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords).
-4. Enter an App Name (e.g. `SRIIF Portal`) and click **Create**.
-5. Copy the generated **16-character password** (e.g. `abcd efgh ijkl mnop`).
+Browsers on GitHub Pages cannot open raw TCP sockets (`port 465` / `587`) directly to mail servers, and secret API keys / SMTP credentials must never be exposed client-side. The Cloudflare Worker functions as a high-speed, secure, edge proxy.
 
-### Step 2: Deploy the Cloudflare Worker
-1. Log in to [Cloudflare Dashboard](https://dash.cloudflare.com/) (free account).
-2. In the left sidebar, click **Workers & Pages** &rarr; **Create Application** &rarr; **Create Worker**.
-3. Name it (e.g., `sriif-email-dispatcher`) and click **Deploy**.
-4. Click **Edit Code**, replace the entire code with the contents of [`cloudflare-worker/worker.js`](./cloudflare-worker/worker.js), and click **Deploy**.
-5. Go back to your Worker &rarr; **Settings** &rarr; **Variables and Secrets**:
-   - Add Secret: `GMAIL_USER` = your Gmail address (e.g. `yourfacility@gmail.com`).
-   - Add Secret: `GMAIL_APP_PASSWORD` = your 16-character App Password.
-   - *(Optional)*: `RESEND_API_KEY` if using Resend.
-6. Copy your Worker URL (e.g. `https://sriif-email-dispatcher.yourname.workers.dev`).
-
-### Step 3: Connect Worker in the Admin Portal
-1. Open the SRIIF Portal &rarr; Navigate to **Admin Supervision**.
-2. Sign in with your Gmail.
-3. Click **Tab 4: SMTP & Email Dispatch Logs**.
-4. Paste your Worker URL into the **Endpoint** box and click **Save Endpoint**.
-5. Enter your email in the **Send Test Pass** box and click **Dispatch Test Pass**!
+```mermaid
+flowchart LR
+    A["SRIIF Web Portal (GitHub Pages)"] -->|"HTTPS POST (JSON Payload)"| B["Cloudflare Worker Gateway"]
+    B -->|"Action: 'registration_otp'"| C["Scholar Email (6-Digit OTP)"]
+    B -->|"Action: 'booking_otp'"| D["Scholar Email (Slot Passcode)"]
+    B -->|"Action: 'booking_confirmation'"| E["Scholar Email (Form 404 Pass)"]
+    B -->|"Action: 'incident_alert'"| F["Chief Superintendent (Urgent Malfunction Alert)"]
+    B -->|"Action: 'booking_cancellation'"| G["Scholar Email (Cancellation Slip)"]
+```
 
 ---
 
-## Option 2: Deploy Frontend + Backend directly to Cloudflare Pages
+## Supported Notification Actions
 
-If you choose to host the site directly on Cloudflare Pages instead of GitHub Pages:
-1. Connect your GitHub repository to Cloudflare Pages.
-2. Build command: `pnpm run build`
-3. Output directory: `out`
-4. The file [`functions/api/send-confirmation.ts`](./functions/api/send-confirmation.ts) will automatically deploy as an edge API at `/api/send-confirmation`.
-5. Under Cloudflare Pages &rarr; Settings &rarr; Environment variables, add `GMAIL_USER` and `GMAIL_APP_PASSWORD`.
+| Action Key | Trigger Point | Recipient | Content & Purpose |
+| :--- | :--- | :--- | :--- |
+| **`registration_otp`** | New Scholar Registration in `AuthModal` | Scholar Email | 6-digit institutional verification code to activate account. |
+| **`booking_otp`** | Apparatus Reservation in `BookingDrawer` | Scholar Email | 6-digit authorization passcode to confirm booking requisition. |
+| **`booking_confirmation`** | Booking finalized | Scholar Email | Form 404 Pass with apparatus specs, company, bay, PI, barcode, safety SOP. |
+| **`incident_alert`** | Post-run check-out flagged as "Hardware Issue" | Chief Superintendent (`admin.superintendent@gmail.com`) | Urgent red priority alert with instrument details, scholar ID, and malfunction notes. |
+| **`booking_cancellation`** | Slot revoked by Scholar or Superintendent | Scholar Email | Official revocation notice confirming release of slot back to availability. |
 
 ---
 
-## Live Features Already Active in This Codebase:
-- **Gmail Validation**: Checks that emails end with `@gmail.com` or authorized academic domains.
-- **Admin Portal**: Sign in with Gmail, view delivery logs, test email dispatches, and configure endpoints.
-- **HTML Email Pass**: Responsive table-based email formatted for Gmail mobile and desktop with Form 404 allocation slip, reference barcode, and biosafety guidelines.
-- **Email Preview**: Live modal to preview, copy raw HTML, or download `.html` files directly in-browser.
+## Deployment Steps (Cloudflare Worker)
+
+### Step 1: Sign up & Create a Free Cloudflare Worker
+1. Go to [dash.cloudflare.com](https://dash.cloudflare.com/) and sign in or create a free account.
+2. In the left navigation, click **Workers & Pages** &rarr; **Create Application** &rarr; **Create Worker**.
+3. Name your worker (e.g., `sriif-mail-dispatcher`) and click **Deploy**.
+4. Click **Edit Code** in the top right.
+5. Replace the entire worker code with the contents of [`cloudflare-worker/worker.js`](./cloudflare-worker/worker.js).
+6. Click **Deploy**.
+
+---
+
+### Step 2: Configure Secrets (Variables & Secrets)
+
+The worker supports two delivery providers:
+- **Provider A: Resend REST API (Recommended)** — 3,000 free emails/month, 100% deliverability, bypasses Gmail rate limits.
+- **Provider B: Gmail SMTP / Relay** — Uses standard Gmail credentials.
+
+In the Cloudflare Dashboard, navigate to your Worker &rarr; **Settings** &rarr; **Variables and Secrets**:
+
+#### Recommended: Resend API
+1. Sign up for free at [resend.com](https://resend.com).
+2. Create an API Key (starts with `re_...`).
+3. In Cloudflare Worker Secrets, click **Add**:
+   - `RESEND_API_KEY` = your API key (e.g. `re_123456789...`)
+   - `ADMIN_EMAIL` = `admin.superintendent@gmail.com`
+   - `GMAIL_USER` = your registered domain email or `onboarding@resend.dev` (default test domain)
+
+#### Alternative: Gmail SMTP Credentials
+If using direct Gmail SMTP:
+1. Generate an App Password in your Google Account: [https://myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords).
+2. In Cloudflare Worker Secrets, add:
+   - `GMAIL_USER` = your Gmail address (e.g. `facility@gmail.com`)
+   - `GMAIL_APP_PASSWORD` = your 16-character App Password
+   - `ADMIN_EMAIL` = `admin.superintendent@gmail.com`
+
+---
+
+### Step 3: Connect Worker URL in SRIIF Portal
+
+1. Copy your worker endpoint URL from Cloudflare:
+   ```
+   https://sriif-mail-dispatcher.<your-subdomain>.workers.dev
+   ```
+2. Open the live portal: [https://naveenvaidani.github.io/SRIIC-Booking-portal/](https://naveenvaidani.github.io/SRIIC-Booking-portal/)
+3. Navigate to **Admin Supervision** &rarr; Sign in as **Facility Admin** (`admin.superintendent@gmail.com`).
+4. Click **Tab 7: SMTP & Cloudflare Gateway**.
+5. Paste your URL into the **Custom Worker Webhook Endpoint** input and click **Save URL**.
+6. Select any of the 5 actions, enter your email, and click **Dispatch Test Notification**!
+7. Watch the live **Recent Email Dispatch Logs** table update with confirmation timestamps and HTTP status codes.
+
+---
+
+## Additional Operational Recommendations & Suggestions
+
+1. **Custom Institutional Domain (e.g., `mailer.sriher.edu.in`):**
+   - In Resend or Cloudflare Email Routing, verify your university domain DNS records (DKIM, SPF, DMARC) so emails arrive directly from `@sriher.edu.in` with zero spam flagging.
+2. **Scheduled Superintendent Daily Digest:**
+   - Configure a Cloudflare Cron Trigger (e.g. `0 8 * * *` at 8:00 AM IST) that dispatches a consolidated summary of all bookings, maintenance states, and open incident tickets to `admin.superintendent@gmail.com`.
+3. **Automated Session Expiry Reminder:**
+   - Send an email or SMS to the scholar 30 minutes before their slot ends reminding them to wipe optical lenses / counterbalance centrifuges and perform official check-out.
+4. **Hardware Incident Cooldown Automation:**
+   - When a scholar reports a critical issue, our system automatically flags the instrument and issues an incident ticket. Cooldown holds can be enforced or lifted with 1-click in Admin Supervision Tab 2 & 8.

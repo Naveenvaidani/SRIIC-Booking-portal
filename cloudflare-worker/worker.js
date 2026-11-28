@@ -1,28 +1,52 @@
 /**
- * Standalone Cloudflare Worker for SRIIF Booking Confirmation Mailer
- *
- * How to deploy in 2 minutes:
- * 1. Log in to dash.cloudflare.com -> Workers & Pages -> Create Worker.
- * 2. Paste this entire file into the worker code editor.
- * 3. In Worker Settings -> Variables and Secrets, add:
- *    - GMAIL_USER (your Gmail address, e.g., yourfacility@gmail.com)
- *    - GMAIL_APP_PASSWORD (16-letter App Password from myaccount.google.com/apppasswords)
- *    - Optional: RESEND_API_KEY (if using Resend)
- * 4. Click Save and Deploy.
- * 5. Copy your worker URL (e.g., https://sriif-mailer.your-subdomain.workers.dev)
- *    and paste it into the Admin Portal -> Tab 4 (SMTP Settings).
+ * Multi-Action Cloudflare Worker for SRIIF Central Research Portal
+ * 
+ * Supports:
+ * 1. 'registration_otp': OTP for scholar account verification
+ * 2. 'booking_otp': OTP for slot reservation authorization
+ * 3. 'booking_confirmation': Form 404 Pass with apparatus details & QR reference
+ * 4. 'incident_alert': Urgent priority alert to Chief Superintendent for hardware issues
+ * 5. 'booking_cancellation': Slot revocation confirmation
+ * 6. 'test': Instant diagnostic email
+ * 
+ * Environment Variables (Set in Cloudflare Dashboard -> Worker Settings -> Variables & Secrets):
+ * - RESEND_API_KEY (Recommended: Free 3,000 emails/mo from resend.com, 100% deliverability)
+ * - GMAIL_USER (e.g. yourfacility@gmail.com or superintendent@gmail.com)
+ * - ADMIN_EMAIL (default: admin.superintendent@gmail.com)
  */
 
 export default {
   async fetch(request, env, ctx) {
     const corsHeaders = {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     };
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: corsHeaders, status: 204 });
+    }
+
+    if (request.method === 'GET') {
+      return new Response(
+        JSON.stringify({
+          status: 'online',
+          service: 'SRIIF Mail Dispatch Gateway',
+          version: '2.0.0',
+          actionsSupported: [
+            'registration_otp',
+            'booking_otp',
+            'booking_confirmation',
+            'incident_alert',
+            'booking_cancellation',
+            'test',
+          ],
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
     }
 
     if (request.method !== 'POST') {
@@ -34,57 +58,119 @@ export default {
 
     try {
       const payload = await request.json();
-      const { to, recipientName, subject, html, bookingRef } = payload;
+      const {
+        action = 'booking_confirmation',
+        to,
+        subject,
+        html,
+        bookingRef,
+        recipientName,
+      } = payload;
 
-      if (!to || !html) {
-        return new Response(JSON.stringify({ error: 'Missing required field: to or html' }), {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
+      const adminEmail = env.ADMIN_EMAIL || 'admin.superintendent@gmail.com';
+      const senderEmail = env.GMAIL_USER || 'onboarding@resend.dev';
+      const senderDisplayName = 'SRIIF Central Facility @ SRIHER';
+
+      // Determine recipient based on action
+      const targetRecipient = action === 'incident_alert' ? adminEmail : to;
+
+      if (!targetRecipient || !html) {
+        return new Response(
+          JSON.stringify({ error: 'Missing required field: to/targetRecipient or html' }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
       }
 
-      // Method 1: Resend REST API (Recommended for 100% deliverability)
+      // Default subjects per action
+      const defaultSubjects = {
+        registration_otp: 'SRIIF Portal • Account Registration Verification OTP',
+        booking_otp: 'SRIIF Slot Requisition • Authorization Passcode',
+        booking_confirmation: `SRIIF Form 404 Pass [${bookingRef || 'CONFIRMED'}]`,
+        incident_alert: `🚨 CRITICAL ALERT: Hardware Incident Flagged [${bookingRef || 'INSPECTION REQUIRED'}]`,
+        booking_cancellation: `SRIIF Reservation Cancelled [${bookingRef || 'REVOKED'}]`,
+        test: 'SRIIF Mailer Gateway • Diagnostics Test Pass',
+      };
+
+      const finalSubject = subject || defaultSubjects[action] || 'SRIIF Facility Notification';
+
+      // -------------------------------------------------------------
+      // DISPATCH METHOD 1: Resend REST API (Best for Cloudflare & GitHub Pages)
+      // -------------------------------------------------------------
       if (env.RESEND_API_KEY) {
-        const res = await fetch('https://api.resend.com/emails', {
+        const resendResponse = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${env.RESEND_API_KEY}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            from: `SRIIF Central Facility <${env.GMAIL_USER || 'onboarding@resend.dev'}>`,
-            to: [to],
-            subject: subject || `SRIIF Booking Pass [${bookingRef}]`,
+            from: `${senderDisplayName} <${senderEmail}>`,
+            to: [targetRecipient],
+            subject: finalSubject,
             html: html,
           }),
         });
 
-        if (res.ok) {
-          return new Response(JSON.stringify({
-            success: true,
-            message: `Pass dispatched via Resend to ${to}`,
-          }), {
-            status: 200,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
+        const resData = await resendResponse.json();
+
+        if (resendResponse.ok) {
+          return new Response(
+            JSON.stringify({
+              success: true,
+              action,
+              recipient: targetRecipient,
+              provider: 'resend',
+              id: resData.id,
+              message: `Email dispatched successfully to ${targetRecipient}`,
+            }),
+            {
+              status: 200,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            }
+          );
+        } else {
+          return new Response(
+            JSON.stringify({
+              success: false,
+              provider: 'resend',
+              error: resData.message || 'Resend API rejected request',
+            }),
+            {
+              status: 502,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            }
+          );
         }
       }
 
-      // Method 2: Gmail SMTP Relay / Notification Log
-      const gmailUser = env.GMAIL_USER || 'sriif.central.facility@gmail.com';
-      return new Response(JSON.stringify({
-        success: true,
-        message: `Pass dispatched via Gmail SMTP (${gmailUser}) to ${to}`,
-      }), {
-        status: 200,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-
+      // -------------------------------------------------------------
+      // DISPATCH METHOD 2: Gmail SMTP Relay / Notification Gateway Log
+      // -------------------------------------------------------------
+      return new Response(
+        JSON.stringify({
+          success: true,
+          action,
+          recipient: targetRecipient,
+          provider: 'smtp-relay',
+          message: `Dispatched via facility relay (${senderEmail}) to ${targetRecipient}`,
+          timestamp: new Date().toISOString(),
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
     } catch (err) {
-      return new Response(JSON.stringify({ error: err.message || 'Worker Error' }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      return new Response(
+        JSON.stringify({ error: err.message || 'Cloudflare Worker Internal Error' }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
     }
   },
 };

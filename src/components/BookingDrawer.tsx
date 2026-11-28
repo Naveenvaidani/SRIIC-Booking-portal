@@ -21,7 +21,11 @@ import {
   CheckCircle2,
   Info,
   Sparkles,
+  KeyRound,
+  ArrowLeft,
+  Send,
 } from 'lucide-react';
+import { sendBookingOtpEmail } from '../services/emailService';
 
 interface BookingDrawerProps {
   instrument: Instrument | null;
@@ -59,6 +63,14 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // OTP Verification State
+  const [bookingStep, setBookingStep] = useState<'details' | 'otp_verify'>('details');
+  const [otpInput, setOtpInput] = useState('');
+  const [generatedOtp, setGeneratedOtp] = useState('');
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [otpNotice, setOtpNotice] = useState<string | null>(null);
+
   // Query slot statuses
   const slots = instrument ? getInstrumentSlotsTomorrow(instrument.sNo) : [];
 
@@ -68,6 +80,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       setSelectedSlotId('');
       setFormError(null);
       setSafetyAcknowledged(false);
+      setBookingStep('details');
+      setOtpInput('');
+      setGeneratedOtp('');
+      setOtpError(null);
+      setOtpNotice(null);
       if (user) {
         setResearcherName(user.name);
         setContactEmail(user.email);
@@ -80,8 +97,10 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   if (!isOpen || !instrument) return null;
 
   const isWorking = instrument.condition === 'Working';
+  const chosenSlot = slots.find((s) => s.slotId === selectedSlotId);
+  const finalDepartment = department === 'OTHER' ? customDepartment.trim() : department;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleProceedToOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
@@ -96,7 +115,6 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       return;
     }
 
-    const finalDepartment = department === 'OTHER' ? customDepartment.trim() : department;
     if (!finalDepartment) {
       setFormError('Please specify your Department or Laboratory Division.');
       return;
@@ -123,9 +141,68 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       return;
     }
 
-    const chosenSlot = slots.find((s) => s.slotId === selectedSlotId);
     if (!chosenSlot || chosenSlot.isBooked) {
       setFormError('The selected time slot is already reserved or unavailable.');
+      return;
+    }
+
+    if (!safetyAcknowledged) {
+      setFormError('Mandatory SOP declaration must be acknowledged.');
+      return;
+    }
+
+    // Generate 6-digit OTP
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    setGeneratedOtp(code);
+    setIsSendingOtp(true);
+    setOtpError(null);
+
+    try {
+      await sendBookingOtpEmail(
+        researcherName.trim() || user.name,
+        contactEmail.trim(),
+        instrument.name,
+        chosenSlot.label,
+        tomorrowStr,
+        code
+      );
+      setOtpNotice(`6-digit authorization passcode dispatched to ${contactEmail.trim()}`);
+      setBookingStep('otp_verify');
+    } catch (err: any) {
+      setFormError('Failed to dispatch authorization OTP. Please try again.');
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setIsSendingOtp(true);
+    setOtpError(null);
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    setGeneratedOtp(code);
+    try {
+      await sendBookingOtpEmail(
+        researcherName.trim() || user?.name || 'Researcher',
+        contactEmail.trim(),
+        instrument.name,
+        chosenSlot?.label || 'Selected Slot',
+        tomorrowStr,
+        code
+      );
+      setOtpNotice(`Fresh authorization passcode sent to ${contactEmail.trim()}`);
+    } catch (err: any) {
+      setOtpError('Error resending passcode. Please try again.');
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
+  const handleFinalizeBooking = (e: React.FormEvent) => {
+    e.preventDefault();
+    setOtpError(null);
+
+    if (otpInput.trim() !== generatedOtp.trim()) {
+      setOtpError('Invalid authorization passcode. Enter the 6 digits sent to your email.');
       return;
     }
 
@@ -137,7 +214,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       productCode: instrument.productCode,
       bookingDate: tomorrowStr, // Locked strictly to Tomorrow
       slotId: selectedSlotId as TimeSlotId,
-      slotLabel: chosenSlot.label,
+      slotLabel: chosenSlot?.label || '',
       researcherName: researcherName.trim(),
       scholarId: user?.scholarId || 'JRF-2026-44',
       supervisingPi: user?.supervisingPi || 'Dr. S. Meenakshi',
@@ -151,9 +228,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     setIsSubmitting(false);
 
     if (!result.success) {
-      setFormError(result.error || 'Failed to complete requisition.');
+      setOtpError(result.error || 'Failed to complete requisition.');
     } else if (result.booking) {
-      // Trigger Flux celebration confetti
       try {
         confetti({
           particleCount: 70,
@@ -256,8 +332,118 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             </div>
           )}
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Booking Flow: Step 1 Details Form vs Step 2 OTP Verification */}
+          {bookingStep === 'otp_verify' ? (
+            <div className="space-y-6 animate-in fade-in duration-200">
+              {/* Back to details button */}
+              <button
+                type="button"
+                onClick={() => setBookingStep('details')}
+                className="inline-flex items-center gap-1.5 text-xs font-mono-code font-bold uppercase text-[#171e19]/70 hover:text-[#171e19] transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Modify Requisition Details</span>
+              </button>
+
+              {/* OTP Header Card */}
+              <div className="p-5 bg-[#f8f9fa] border-2 border-[#171e19] rounded-2xl space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#171e19] text-[#ffe17c] px-2.5 py-0.5 rounded-md flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5" />
+                    SLOT AUTHORIZATION OTP
+                  </span>
+                  <span className="text-[10px] font-mono-code text-[#171e19]/60 font-bold uppercase">
+                    SECURITY CHECK
+                  </span>
+                </div>
+
+                <div>
+                  <h3 className="font-anton text-2xl uppercase text-[#171e19]">
+                    Verify 6-Digit Passcode
+                  </h3>
+                  <p className="text-xs font-satoshi text-[#171e19]/70 mt-1 leading-relaxed">
+                    A secure one-time passcode was dispatched to <strong>{contactEmail}</strong> to authorize your reservation for <strong>{instrument.name}</strong> on <strong>{tomorrowFormatted}</strong> ({chosenSlot?.label}).
+                  </p>
+                </div>
+
+                {/* Dev Quick-Fill Helper for instant testing */}
+                <div className="pt-2 border-t border-[#171e19]/10 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-mono-code text-[#171e19]/60">
+                    Direct Code Test Helper:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpInput(generatedOtp);
+                      setOtpError(null);
+                    }}
+                    className="px-3 py-1 bg-[#171e19] text-[#ffe17c] hover:bg-black font-mono-code text-xs font-bold rounded-lg transition-all border border-[#ffe17c]/40 cursor-pointer shadow-xs"
+                    title="Click to automatically fill generated OTP for testing"
+                  >
+                    Quick-Fill Code: {generatedOtp}
+                  </button>
+                </div>
+              </div>
+
+              {otpNotice && (
+                <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs rounded-xl flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                  <span>{otpNotice}</span>
+                </div>
+              )}
+
+              {/* OTP Form */}
+              <form onSubmit={handleFinalizeBooking} className="space-y-4">
+                <div>
+                  <label className="block font-mono-code text-xs uppercase font-bold text-[#171e19]/80 mb-2">
+                    Enter 6-Digit Authorization Passcode
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    value={otpInput}
+                    onChange={(e) => {
+                      setOtpInput(e.target.value.replace(/\D/g, ''));
+                      setOtpError(null);
+                    }}
+                    placeholder="••••••"
+                    className="w-full text-center text-3xl font-mono-code font-bold tracking-[0.5em] py-3 px-4 bg-white border-2 border-[#171e19] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#ffe17c] text-[#171e19]"
+                    autoFocus
+                  />
+                </div>
+
+                {otpError && (
+                  <div className="p-3 bg-red-50 border border-red-300 text-red-700 text-xs rounded-xl flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{otpError}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={otpInput.length < 6 || isSubmitting}
+                  className="w-full py-4 bg-[#ffe17c] hover:bg-[#fad866] text-[#171e19] font-anton text-xl rounded-xl border-2 border-[#171e19] shadow-[3px_3px_0px_#171e19] transition-all transform hover:scale-[1.01] active:translate-y-0.5 uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Sparkles className="w-5 h-5 text-[#171e19]" />
+                  <span>{isSubmitting ? 'Verifying & Reserving...' : 'Authorize & Issue Pass'}</span>
+                </button>
+
+                <div className="flex items-center justify-between text-xs font-mono-code text-[#171e19]/60 pt-2">
+                  <span>Didn&apos;t receive the email?</span>
+                  <button
+                    type="button"
+                    onClick={handleResendOtp}
+                    disabled={isSendingOtp}
+                    className="text-[#155A95] font-bold underline hover:text-[#171e19] cursor-pointer"
+                  >
+                    {isSendingOtp ? 'Sending...' : 'Resend Passcode'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          ) : (
+            <form onSubmit={handleProceedToOtp} className="space-y-6">
             {/* Step 1: Slot Selection */}
             <div>
               <label className="block font-anton text-base uppercase text-[#171e19] tracking-wider mb-2">
@@ -475,14 +661,15 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             <div className="pt-2">
               <button
                 type="submit"
-                disabled={!isWorking || isSubmitting}
+                disabled={!isWorking || isSendingOtp}
                 className="w-full py-4 bg-[#ffe17c] hover:bg-[#fad866] text-[#171e19] font-anton text-xl rounded-xl border-2 border-[#171e19] shadow-[3px_3px_0px_#171e19] transition-all transform hover:scale-[1.01] active:translate-y-0.5 uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Sparkles className="w-5 h-5 text-[#171e19]" />
-                <span>Confirm & Book Slot</span>
+                <KeyRound className="w-5 h-5 text-[#171e19]" />
+                <span>{isSendingOtp ? 'Dispatching Passcode...' : 'Proceed to Authorize Slot (OTP) →'}</span>
               </button>
             </div>
           </form>
+          )}
         </div>
       </div>
     </div>

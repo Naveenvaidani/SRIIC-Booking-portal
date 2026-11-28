@@ -32,6 +32,11 @@ import {
   mapDbToInstrument,
   mapDbToIncident,
 } from '../lib/supabase';
+import {
+  sendBookingConfirmationEmail,
+  sendIncidentAlertEmail,
+  sendBookingCancellationEmail,
+} from '../services/emailService';
 
 const STORAGE_KEY_INSTRUMENTS = 'sriif_instruments_v2';
 const STORAGE_KEY_BOOKINGS = 'sriif_bookings_v2';
@@ -482,6 +487,11 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       saveBookingToCloud(newBooking);
     }
 
+    // Dispatch official Form 404 Confirmation Pass with apparatus specs in background
+    sendBookingConfirmationEmail(newBooking, targetInstrument).catch((err) => {
+      console.warn('Background confirmation email dispatch failed:', err);
+    });
+
     return { success: true, booking: newBooking };
   };
 
@@ -493,7 +503,7 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     incidentNotes?: string
   ): { success: boolean; error?: string } => {
     let affectedBooking: Booking | undefined;
-    
+
     setBookings((prev) =>
       prev.map((b) => {
         if (b.id === bookingId) {
@@ -534,6 +544,12 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (isCloudConnected) {
         saveIncidentToCloud(newTicket);
       }
+
+      // Dispatch urgent red alert email to Chief Superintendent Admin
+      const affectedInst = instruments.find((i) => i.sNo === affectedBooking?.instrumentId);
+      sendIncidentAlertEmail(newTicket, affectedInst).catch((err) => {
+        console.warn('Background incident alert email dispatch failed:', err);
+      });
     }
 
     // Sync booking status to cloud
@@ -605,9 +621,16 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Cancel booking
   const cancelBooking = (bookingId: string) => {
+    const toCancel = bookings.find((b) => b.id === bookingId);
     setBookings((prev) => prev.filter((b) => b.id !== bookingId));
     if (isCloudConnected) {
       cancelBookingInCloud(bookingId);
+    }
+    // Dispatch cancellation email to scholar
+    if (toCancel) {
+      sendBookingCancellationEmail(toCancel).catch((err) => {
+        console.warn('Background cancellation email dispatch failed:', err);
+      });
     }
   };
 

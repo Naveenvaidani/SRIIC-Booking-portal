@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Booking } from '../types';
-import { generateBookingConfirmationHtml } from '../utils/bookingEmailTemplate';
+import { generateBookingConfirmationHtml } from '../utils/emailTemplates';
 import { X, Mail, Check, Copy, Download, ExternalLink, Send } from 'lucide-react';
 import { sendBookingConfirmationEmail } from '../services/emailService';
 

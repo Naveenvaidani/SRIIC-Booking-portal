@@ -45,6 +45,10 @@ import {
   setCustomWorkerUrl,
   getEmailDeliveryLogs,
   sendBookingConfirmationEmail,
+  sendRegistrationOtpEmail,
+  sendBookingOtpEmail,
+  sendIncidentAlertEmail,
+  sendBookingCancellationEmail,
   EmailDispatchResult,
 } from '../services/emailService';
 import { EmailPreviewModal } from './EmailPreviewModal';
@@ -244,6 +248,9 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
   const [workerUrlInput, setWorkerUrlInput] = useState('');
   const [workerUrlSaved, setWorkerUrlSaved] = useState(false);
   const [testRecipientEmail, setTestRecipientEmail] = useState('');
+  const [testActionType, setTestActionType] = useState<
+    'booking_confirmation' | 'registration_otp' | 'booking_otp' | 'incident_alert' | 'booking_cancellation'
+  >('booking_confirmation');
   const [testMailStatus, setTestMailStatus] = useState<string | null>(null);
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [emailLogs, setEmailLogs] = useState<EmailDispatchResult[]>([]);
@@ -345,8 +352,37 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
       createdAt: new Date().toISOString(),
     };
 
+    const sampleInstrument = instruments[2] || instruments[0];
+
+    const sampleIncident: IncidentTicket = {
+      id: 'inc-test-' + Date.now(),
+      bookingId: sampleBooking.id,
+      bookingRef: sampleBooking.bookingRef,
+      instrumentId: sampleInstrument?.sNo || 1,
+      instrumentName: sampleInstrument?.name || 'Automated Sample Apparatus',
+      scholarName: sampleBooking.researcherName,
+      scholarEmail: sampleBooking.contactEmail,
+      scholarId: 'JRF-2026-44',
+      department: sampleBooking.department,
+      dateLogged: todayStr,
+      incidentNotes: 'Automated test alert: Optical sensor signal fluctuation reported.',
+      status: 'Open',
+    };
+
     try {
-      const res = await sendBookingConfirmationEmail(sampleBooking);
+      let res: EmailDispatchResult;
+      if (testActionType === 'registration_otp') {
+        res = await sendRegistrationOtpEmail(sampleBooking.researcherName, target, '849201');
+      } else if (testActionType === 'booking_otp') {
+        res = await sendBookingOtpEmail(sampleBooking.researcherName, target, sampleInstrument?.name || 'Apparatus', '09:00 – 11:00', tomorrowStr, '492810');
+      } else if (testActionType === 'incident_alert') {
+        res = await sendIncidentAlertEmail(sampleIncident, sampleInstrument);
+      } else if (testActionType === 'booking_cancellation') {
+        res = await sendBookingCancellationEmail(sampleBooking);
+      } else {
+        res = await sendBookingConfirmationEmail(sampleBooking, sampleInstrument);
+      }
+
       setTestMailStatus(res.message);
       setEmailLogs(getEmailDeliveryLogs());
     } catch (e: any) {
@@ -1198,32 +1234,150 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
               </div>
             </div>
 
-            {/* Test Mail Section */}
-            <div className="pt-4 border-t border-[#171e19]/10 space-y-3">
+            {/* Select Action */}
+            <div className="space-y-2 pt-3 border-t border-[#171e19]/10">
               <label className="block text-xs font-mono-code uppercase font-bold text-[#171e19]/80">
-                Dispatch Live HTML Pass Test:
+                Select Dispatch Action to Test:
               </label>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+                {[
+                  { id: 'booking_confirmation', label: '1. Form 404 Pass' },
+                  { id: 'registration_otp', label: '2. Reg OTP' },
+                  { id: 'booking_otp', label: '3. Slot OTP' },
+                  { id: 'incident_alert', label: '4. Incident Alert' },
+                  { id: 'booking_cancellation', label: '5. Cancellation' },
+                ].map((act) => (
+                  <button
+                    key={act.id}
+                    type="button"
+                    onClick={() => setTestActionType(act.id as any)}
+                    className={`py-2 px-2 text-[11px] font-anton uppercase tracking-wider rounded-xl transition-all cursor-pointer border text-center ${
+                      testActionType === act.id
+                        ? 'bg-[#171e19] text-[#ffe17c] border-[#171e19] shadow-xs'
+                        : 'bg-white text-[#171e19]/70 border-[#171e19]/15 hover:bg-neutral-100'
+                    }`}
+                  >
+                    {act.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Test Mail Section */}
+            <div className="pt-3 border-t border-[#171e19]/10 space-y-3">
+              <label className="block text-xs font-mono-code uppercase font-bold text-[#171e19]/80">
+                Dispatch Test Notification:
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="email"
                   value={testRecipientEmail}
                   onChange={(e) => setTestRecipientEmail(e.target.value)}
-                  placeholder="Enter recipient Gmail address..."
+                  placeholder="Enter recipient Gmail address (e.g. yourname@gmail.com)..."
                   className="flex-1 px-4 py-2 bg-white border border-[#171e19]/20 rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#171e19]"
                 />
                 <button
                   onClick={handleSendTestEmail}
                   disabled={isSendingTest}
-                  className="px-5 py-2 bg-[#ffe17c] text-[#171e19] hover:bg-[#fad866] rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs disabled:opacity-50 flex items-center gap-2"
+                  className="px-5 py-2 bg-[#ffe17c] text-[#171e19] hover:bg-[#fad866] rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs disabled:opacity-50 flex items-center justify-center gap-2 shrink-0"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>{isSendingTest ? 'Dispatching...' : 'Send Form 404 Pass'}</span>
+                  <span>{isSendingTest ? 'Dispatching...' : `Dispatch ${testActionType.replace('_', ' ')}`}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const sampleInst = instruments[0];
+                    setPreviewBooking({
+                      id: 'sample-preview',
+                      bookingRef: 'SRIIF-TEST-PREVIEW',
+                      instrumentId: sampleInst?.sNo || 1,
+                      instrumentName: sampleInst?.name || 'High Speed Centrifuge',
+                      productCode: sampleInst?.productCode || 'THERMO-CENTRIFUGE',
+                      bookingDate: tomorrowStr,
+                      slotId: 'slot-1',
+                      slotLabel: '09:00 – 11:00',
+                      researcherName: user?.name || 'Ananya Sengupta',
+                      department: user?.department || 'Biotechnology',
+                      contactEmail: testRecipientEmail.trim() || 'scholar.ananya@gmail.com',
+                      contactPhone: '+91 98401 22334',
+                      experimentPurpose: 'Sample DNA plasmid purification & spectrophotometry',
+                      safetyAcknowledged: true,
+                      createdAt: new Date().toISOString(),
+                    });
+                  }}
+                  className="px-4 py-2 bg-white hover:bg-neutral-100 text-[#171e19] border border-[#171e19]/20 rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs shrink-0"
+                >
+                  Preview HTML Pass
                 </button>
               </div>
 
               {testMailStatus && (
                 <div className="p-3 bg-white border border-[#171e19]/15 rounded-xl text-xs font-mono-code text-[#171e19]">
                   {testMailStatus}
+                </div>
+              )}
+            </div>
+
+            {/* Email Dispatch Logs Table */}
+            <div className="pt-4 border-t border-[#171e19]/10 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-mono-code uppercase font-bold text-[#171e19]/80">
+                  Recent Email Dispatch Logs ({emailLogs.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setEmailLogs(getEmailDeliveryLogs())}
+                  className="text-[10px] font-mono-code text-[#155A95] underline cursor-pointer hover:text-black"
+                >
+                  Refresh Logs
+                </button>
+              </div>
+
+              {emailLogs.length === 0 ? (
+                <div className="p-4 bg-white border border-[#171e19]/10 rounded-2xl text-xs font-mono-code text-[#171e19]/60 text-center">
+                  No emails logged in this session yet. Trigger a test above or book a slot to see live logs.
+                </div>
+              ) : (
+                <div className="overflow-x-auto max-h-56 overflow-y-auto border border-[#171e19]/15 rounded-2xl bg-white shadow-xs">
+                  <table className="w-full text-left border-collapse text-xs font-satoshi">
+                    <thead className="sticky top-0 bg-[#f8f9fa] border-b border-[#171e19]/15">
+                      <tr className="text-[10px] font-mono-code uppercase text-[#171e19]/70">
+                        <th className="py-2 px-3">Timestamp</th>
+                        <th className="py-2 px-3">Action</th>
+                        <th className="py-2 px-3">Recipient</th>
+                        <th className="py-2 px-3">Provider</th>
+                        <th className="py-2 px-3">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#171e19]/10 font-mono-code text-[11px]">
+                      {emailLogs.slice(0, 15).map((log, idx) => (
+                        <tr key={idx} className="hover:bg-neutral-50">
+                          <td className="py-2 px-3 text-[#171e19]/60">
+                            {new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                          </td>
+                          <td className="py-2 px-3 font-bold text-[#171e19]">
+                            {log.action || 'booking_confirmation'}
+                          </td>
+                          <td className="py-2 px-3 text-[#171e19]">
+                            {log.recipient}
+                          </td>
+                          <td className="py-2 px-3">
+                            <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border ${
+                              log.deliveryMethod === 'cloudflare-worker'
+                                ? 'bg-emerald-50 text-[#1E7E53] border-emerald-200'
+                                : 'bg-neutral-100 text-neutral-600 border-neutral-200'
+                            }`}>
+                              {log.deliveryMethod}
+                            </span>
+                          </td>
+                          <td className="py-2 px-3 text-[#171e19]/70 truncate max-w-xs" title={log.message}>
+                            {log.message}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>
@@ -1472,6 +1626,13 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
           </div>
         </div>
       )}
+
+      {/* Form 404 HTML Email Pass Preview Modal */}
+      <EmailPreviewModal
+        booking={previewBooking}
+        isOpen={!!previewBooking}
+        onClose={() => setPreviewBooking(null)}
+      />
     </div>
   );
 };
