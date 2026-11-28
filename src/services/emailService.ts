@@ -17,9 +17,20 @@ export interface EmailDispatchResult {
 }
 
 const STORAGE_KEY_WORKER_URL = 'sriif_cf_worker_url';
+const STORAGE_KEY_ADMIN_EMAIL = 'sriif_admin_alert_email_v1';
 const STORAGE_KEY_EMAIL_LOGS = 'sriif_email_logs_v1';
-const DEFAULT_ADMIN_EMAIL = 'admin.superintendent@gmail.com';
+export const DEFAULT_ADMIN_EMAIL = 'admin.superintendent@gmail.com';
 export const DEFAULT_WORKER_URL = 'https://sriic-booking-portal.vnaveensomashekarvarma.workers.dev';
+
+export function getAdminNotificationEmail(): string {
+  if (typeof window === 'undefined') return DEFAULT_ADMIN_EMAIL;
+  return localStorage.getItem(STORAGE_KEY_ADMIN_EMAIL) || DEFAULT_ADMIN_EMAIL;
+}
+
+export function setAdminNotificationEmail(email: string) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(STORAGE_KEY_ADMIN_EMAIL, email.trim());
+}
 
 export function getCustomWorkerUrl(): string {
   if (typeof window === 'undefined') return DEFAULT_WORKER_URL;
@@ -173,8 +184,8 @@ export async function sendIncidentAlertEmail(incident: IncidentTicket, instrumen
 
   return dispatchToWorker({
     action: 'incident_alert',
-    to: DEFAULT_ADMIN_EMAIL,
-    recipientName: 'Chief Superintendent Dr. K. Rajasekaran',
+    to: getAdminNotificationEmail(),
+    recipientName: 'Chief Superintendent Admin',
     subject,
     html: htmlContent,
     bookingRef: incident.bookingRef,

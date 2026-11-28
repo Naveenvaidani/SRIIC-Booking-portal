@@ -83,8 +83,8 @@ export default {
       const senderEmail = env.GMAIL_USER || 'onboarding@resend.dev';
       const senderDisplayName = 'SRIIF Central Facility @ SRIHER';
 
-      // Determine recipient based on action
-      const targetRecipient = action === 'incident_alert' ? adminEmail : to;
+      // Determine recipient based on action (allows frontend custom admin email or env.ADMIN_EMAIL fallback)
+      const targetRecipient = action === 'incident_alert' ? (to || adminEmail) : to;
 
       if (!targetRecipient || !html) {
         return new Response(

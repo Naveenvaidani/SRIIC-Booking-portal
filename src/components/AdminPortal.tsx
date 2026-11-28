@@ -43,6 +43,8 @@ import {
 import {
   getCustomWorkerUrl,
   setCustomWorkerUrl,
+  getAdminNotificationEmail,
+  setAdminNotificationEmail,
   getEmailDeliveryLogs,
   sendBookingConfirmationEmail,
   sendRegistrationOtpEmail,
@@ -247,6 +249,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
   // SMTP Settings & Test Mail State
   const [workerUrlInput, setWorkerUrlInput] = useState('');
   const [workerUrlSaved, setWorkerUrlSaved] = useState(false);
+  const [adminAlertEmailInput, setAdminAlertEmailInput] = useState('');
+  const [adminAlertEmailSaved, setAdminAlertEmailSaved] = useState(false);
   const [testRecipientEmail, setTestRecipientEmail] = useState('');
   const [testActionType, setTestActionType] = useState<
     'booking_confirmation' | 'registration_otp' | 'booking_otp' | 'incident_alert' | 'booking_cancellation'
@@ -256,10 +260,11 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
   const [emailLogs, setEmailLogs] = useState<EmailDispatchResult[]>([]);
   const [previewBooking, setPreviewBooking] = useState<Booking | null>(null);
 
-  // Restore worker url & logs
+  // Restore worker url, admin email & logs
   useEffect(() => {
     try {
       setWorkerUrlInput(getCustomWorkerUrl());
+      setAdminAlertEmailInput(getAdminNotificationEmail());
       setEmailLogs(getEmailDeliveryLogs());
     } catch (e) {
       // ignore
@@ -1230,6 +1235,32 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
                   className="px-5 py-2 bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs"
                 >
                   {workerUrlSaved ? 'Saved!' : 'Save URL'}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-[#171e19]/10">
+              <label className="block text-xs font-mono-code uppercase font-bold text-[#171e19]/80">
+                Superintendent Incident Alert Recipient (Your Demo Email):
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="email"
+                  value={adminAlertEmailInput}
+                  onChange={(e) => setAdminAlertEmailInput(e.target.value)}
+                  placeholder="Enter your personal email to receive incident alerts..."
+                  className="flex-1 px-4 py-2 bg-white border border-[#171e19]/20 rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#171e19]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdminNotificationEmail(adminAlertEmailInput.trim());
+                    setAdminAlertEmailSaved(true);
+                    setTimeout(() => setAdminAlertEmailSaved(false), 2500);
+                  }}
+                  className="px-5 py-2 bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs"
+                >
+                  {adminAlertEmailSaved ? 'Saved Email!' : 'Save Email'}
                 </button>
               </div>
             </div>
