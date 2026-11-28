@@ -111,11 +111,25 @@ export default {
     }
 
     if (request.method === 'GET') {
+      const isGmailConfigured = Boolean(env.GMAIL_USER && env.GMAIL_APP_PASSWORD);
+      const isBrevoConfigured = Boolean(env.BREVO_API_KEY);
+      const isResendConfigured = Boolean(env.RESEND_API_KEY);
+      const maskedSender = env.GMAIL_USER 
+        ? env.GMAIL_USER.replace(/(.{2})(.*)(@.*)/, '$1***$3') 
+        : 'Not Configured in Cloudflare Secrets';
+
       return new Response(
         JSON.stringify({
           status: 'online',
           service: 'SRIIF Mail Dispatch Gateway',
-          version: '2.0.0',
+          version: '2.1.0',
+          gatewayStatus: {
+            gmailSmtpReady: isGmailConfigured,
+            brevoApiReady: isBrevoConfigured,
+            resendApiReady: isResendConfigured,
+            senderConfigured: isGmailConfigured || isBrevoConfigured || isResendConfigured,
+            senderPreview: maskedSender,
+          },
           actionsSupported: [
             'registration_otp',
             'booking_otp',
@@ -150,12 +164,11 @@ export default {
         recipientName,
       } = payload;
 
-      const adminEmail = env.ADMIN_EMAIL || 'admin.superintendent@gmail.com';
-      const senderEmail = env.GMAIL_USER || 'onboarding@resend.dev';
+      const adminEmail = env.ADMIN_EMAIL || env.GMAIL_USER || to;
       const senderDisplayName = 'SRIIF Central Facility @ SRIHER';
 
-      // Determine recipient based on action (allows frontend custom admin email or env.ADMIN_EMAIL fallback)
-      const targetRecipient = action === 'incident_alert' ? (to || adminEmail) : to;
+      // Determine recipient based on action (strictly uses user-supplied recipient or configured admin)
+      const targetRecipient = action === 'incident_alert' ? (to || env.ADMIN_EMAIL || env.GMAIL_USER) : to;
 
       if (!targetRecipient || !html) {
         return new Response(
@@ -235,7 +248,13 @@ export default {
       // DISPATCH METHOD 2: Brevo REST API (Free 300/day to any recipient)
       // -------------------------------------------------------------
       if (brevoKey) {
-        const brevoSender = gmailUser || 'central.sriif.facility@gmail.com';
+        const brevoSender = gmailUser || env.GMAIL_USER;
+        if (!brevoSender) {
+          return new Response(
+            JSON.stringify({ success: false, error: 'Brevo requires a verified sender email in GMAIL_USER' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
         const brevoResponse = await fetch('https://api.brevo.com/v3/smtp/email', {
           method: 'POST',
           headers: {

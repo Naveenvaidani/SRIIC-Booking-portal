@@ -24,7 +24,7 @@ const STORAGE_KEY_EMAIL_API_KEY = 'sriif_email_api_key_v1';
 const STORAGE_KEY_GMAIL_USER = 'sriif_gmail_user_v1';
 const STORAGE_KEY_GMAIL_PASS = 'sriif_gmail_pass_v1';
 
-export const DEFAULT_ADMIN_EMAIL = 'admin.superintendent@gmail.com';
+export const DEFAULT_ADMIN_EMAIL = '';
 export const DEFAULT_WORKER_URL = 'https://sriic-booking-portal.vnaveensomashekarvarma.workers.dev';
 
 export function getEmailProviderConfig() {
