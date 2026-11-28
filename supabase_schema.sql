@@ -80,7 +80,14 @@ CREATE INDEX IF NOT EXISTS idx_bookings_email ON public.bookings(contact_email);
 CREATE INDEX IF NOT EXISTS idx_bookings_instrument ON public.bookings(instrument_id);
 CREATE INDEX IF NOT EXISTS idx_incidents_status ON public.incident_tickets(status);
 
--- 6. ROW LEVEL SECURITY (RLS) POLICIES
+-- 6. GRANT SCHEMA & TABLE PRIVILEGES TO ANON AND AUTHENTICATED ROLES
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated;
+
+-- ROW LEVEL SECURITY (RLS) POLICIES
 -- Allows frontend anon key to read, book slots, checkout, and allow admin overrides
 ALTER TABLE public.instruments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.bookings ENABLE ROW LEVEL SECURITY;
