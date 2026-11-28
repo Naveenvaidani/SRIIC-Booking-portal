@@ -201,6 +201,25 @@ export default {
             { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         } catch (smtpErr) {
+          // If custom payload credentials failed, attempt fallback to server-configured env credentials if available
+          if (env.GMAIL_USER && env.GMAIL_APP_PASSWORD && (gmailUser !== env.GMAIL_USER || gmailPass !== env.GMAIL_APP_PASSWORD)) {
+            try {
+              await sendViaGmailSmtp(env.GMAIL_USER, env.GMAIL_APP_PASSWORD, targetRecipient, finalSubject, html, senderDisplayName);
+              return new Response(
+                JSON.stringify({
+                  success: true,
+                  action,
+                  recipient: targetRecipient,
+                  provider: 'gmail-smtp-server-fallback',
+                  message: `Email dispatched successfully via Server Gmail SMTP to ${targetRecipient}`,
+                }),
+                { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+              );
+            } catch (fallbackErr) {
+              // fallback failed as well
+            }
+          }
+
           return new Response(
             JSON.stringify({
               success: false,
