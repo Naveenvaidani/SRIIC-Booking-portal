@@ -158,7 +158,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     setOtpError(null);
 
     try {
-      await sendBookingOtpEmail(
+      const emailRes = await sendBookingOtpEmail(
         researcherName.trim() || user.name,
         contactEmail.trim(),
         instrument.name,
@@ -166,7 +166,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         tomorrowStr,
         code
       );
-      setOtpNotice(`6-digit authorization passcode dispatched to ${contactEmail.trim()}`);
+      if (!emailRes.success) {
+        setFormError(`Failed to dispatch OTP: ${emailRes.message}. Please configure your email provider credentials in Admin Supervision Tab 7.`);
+        return;
+      }
+      setOtpNotice(`6-digit authorization passcode dispatched to ${contactEmail.trim()}. Please check your email inbox.`);
       setBookingStep('otp_verify');
     } catch (err: any) {
       setFormError('Failed to dispatch authorization OTP. Please try again.');
@@ -362,26 +366,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     Verify 6-Digit Passcode
                   </h3>
                   <p className="text-xs font-satoshi text-[#171e19]/70 mt-1 leading-relaxed">
-                    A secure one-time passcode was dispatched to <strong>{contactEmail}</strong> to authorize your reservation for <strong>{instrument.name}</strong> on <strong>{tomorrowFormatted}</strong> ({chosenSlot?.label}).
+                    A secure one-time passcode was dispatched to <strong>{contactEmail}</strong> to authorize your reservation for <strong>{instrument.name}</strong> on <strong>{tomorrowFormatted}</strong> ({chosenSlot?.label}). Check your inbox and enter the 6-digit code below.
                   </p>
-                </div>
-
-                {/* Dev Quick-Fill Helper for instant testing */}
-                <div className="pt-2 border-t border-[#171e19]/10 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-mono-code text-[#171e19]/60">
-                    Direct Code Test Helper:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOtpInput(generatedOtp);
-                      setOtpError(null);
-                    }}
-                    className="px-3 py-1 bg-[#171e19] text-[#ffe17c] hover:bg-black font-mono-code text-xs font-bold rounded-lg transition-all border border-[#ffe17c]/40 cursor-pointer shadow-xs"
-                    title="Click to automatically fill generated OTP for testing"
-                  >
-                    Quick-Fill Code: {generatedOtp}
-                  </button>
                 </div>
               </div>
 

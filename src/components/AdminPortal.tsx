@@ -45,6 +45,8 @@ import {
   setCustomWorkerUrl,
   getAdminNotificationEmail,
   setAdminNotificationEmail,
+  getEmailProviderConfig,
+  saveEmailProviderConfig,
   getEmailDeliveryLogs,
   sendBookingConfirmationEmail,
   sendRegistrationOtpEmail,
@@ -251,6 +253,11 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
   const [workerUrlSaved, setWorkerUrlSaved] = useState(false);
   const [adminAlertEmailInput, setAdminAlertEmailInput] = useState('');
   const [adminAlertEmailSaved, setAdminAlertEmailSaved] = useState(false);
+  const [emailProvider, setEmailProvider] = useState<'gmail' | 'brevo' | 'resend'>('gmail');
+  const [emailApiKeyInput, setEmailApiKeyInput] = useState('');
+  const [gmailUserInput, setGmailUserInput] = useState('');
+  const [gmailPassInput, setGmailPassInput] = useState('');
+  const [providerSaved, setProviderSaved] = useState(false);
   const [testRecipientEmail, setTestRecipientEmail] = useState('');
   const [testActionType, setTestActionType] = useState<
     'booking_confirmation' | 'registration_otp' | 'booking_otp' | 'incident_alert' | 'booking_cancellation'
@@ -260,16 +267,32 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
   const [emailLogs, setEmailLogs] = useState<EmailDispatchResult[]>([]);
   const [previewBooking, setPreviewBooking] = useState<Booking | null>(null);
 
-  // Restore worker url, admin email & logs
+  // Restore worker url, admin email, provider & logs
   useEffect(() => {
     try {
       setWorkerUrlInput(getCustomWorkerUrl());
       setAdminAlertEmailInput(getAdminNotificationEmail());
       setEmailLogs(getEmailDeliveryLogs());
+      const pConfig = getEmailProviderConfig();
+      setEmailProvider((pConfig.provider as any) || 'gmail');
+      setEmailApiKeyInput(pConfig.apiKey);
+      setGmailUserInput(pConfig.gmailUser);
+      setGmailPassInput(pConfig.gmailPass);
     } catch (e) {
       // ignore
     }
   }, []);
+
+  const handleSaveEmailCredentials = () => {
+    saveEmailProviderConfig({
+      provider: emailProvider,
+      apiKey: emailApiKeyInput,
+      gmailUser: gmailUserInput,
+      gmailPass: gmailPassInput,
+    });
+    setProviderSaved(true);
+    setTimeout(() => setProviderSaved(false), 2500);
+  };
 
   const isAdmin = isAuthenticated && user?.role === 'admin';
 
@@ -1261,6 +1284,101 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
                   className="px-5 py-2 bg-[#171e19] text-white hover:bg-[#ffe17c] hover:text-[#171e19] rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs"
                 >
                   {adminAlertEmailSaved ? 'Saved Email!' : 'Save Email'}
+                </button>
+              </div>
+            </div>
+
+            {/* Live Real-Time Email Provider Configuration */}
+            <div className="p-4 bg-white border border-[#171e19]/15 rounded-2xl space-y-3">
+              <div>
+                <h4 className="font-anton text-base uppercase text-[#171e19]">
+                  Live Email Gateway Authentication (Inbox Delivery)
+                </h4>
+                <p className="text-[11px] font-satoshi text-[#171e19]/60">
+                  Select your provider to deliver real-time OTPs, confirmation passes, and incident alerts to recipient inboxes.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {[
+                  { id: 'gmail', label: '1. Gmail App Password (Any Recipient)' },
+                  { id: 'brevo', label: '2. Brevo API (Free 300/Day)' },
+                  { id: 'resend', label: '3. Resend API (3,000/Mo)' },
+                ].map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setEmailProvider(p.id as any)}
+                    className={`p-2 rounded-xl border text-[11px] font-anton uppercase text-left transition-all cursor-pointer ${
+                      emailProvider === p.id
+                        ? 'bg-[#171e19] text-[#ffe17c] border-[#171e19] shadow-xs'
+                        : 'bg-neutral-50 text-[#171e19]/70 border-neutral-200 hover:bg-neutral-100'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              {emailProvider === 'gmail' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                  <div>
+                    <label className="block text-[10px] font-mono-code uppercase font-bold text-[#171e19]/70 mb-1">
+                      Your Gmail Address:
+                    </label>
+                    <input
+                      type="email"
+                      value={gmailUserInput}
+                      onChange={(e) => setGmailUserInput(e.target.value)}
+                      placeholder="e.g. yourname@gmail.com"
+                      className="w-full px-3 py-2 bg-neutral-50 border border-[#171e19]/20 rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#171e19]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-mono-code uppercase font-bold text-[#171e19]/70 mb-1">
+                      16-Character Google App Password:
+                    </label>
+                    <input
+                      type="password"
+                      value={gmailPassInput}
+                      onChange={(e) => setGmailPassInput(e.target.value)}
+                      placeholder="abcd efgh ijkl mnop"
+                      className="w-full px-3 py-2 bg-neutral-50 border border-[#171e19]/20 rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#171e19]"
+                    />
+                    <span className="text-[9px] text-[#171e19]/50 block mt-0.5">
+                      Generate from: <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer" className="underline font-bold text-[#155A95]">myaccount.google.com/apppasswords</a>
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {(emailProvider === 'brevo' || emailProvider === 'resend') && (
+                <div className="pt-2">
+                  <label className="block text-[10px] font-mono-code uppercase font-bold text-[#171e19]/70 mb-1">
+                    {emailProvider === 'brevo' ? 'Brevo API Key (starts with xkeysib-...):' : 'Resend API Key (starts with re_...):'}
+                  </label>
+                  <input
+                    type="password"
+                    value={emailApiKeyInput}
+                    onChange={(e) => setEmailApiKeyInput(e.target.value)}
+                    placeholder={emailProvider === 'brevo' ? 'xkeysib-...' : 're_...'}
+                    className="w-full px-3 py-2 bg-neutral-50 border border-[#171e19]/20 rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#171e19]"
+                  />
+                  <span className="text-[9px] text-[#171e19]/50 block mt-0.5">
+                    {emailProvider === 'brevo'
+                      ? 'Free 300 emails/day to any recipient: brevo.com'
+                      : 'Free 3,000 emails/month: resend.com'}
+                  </span>
+                </div>
+              )}
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="button"
+                  onClick={handleSaveEmailCredentials}
+                  className="px-5 py-2 bg-[#171e19] text-[#ffe17c] hover:bg-black rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs"
+                >
+                  {providerSaved ? 'Saved Credentials!' : 'Save Email Provider Credentials'}
                 </button>
               </div>
             </div>

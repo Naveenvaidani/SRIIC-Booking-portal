@@ -136,8 +136,12 @@ export const AuthModal: React.FC = () => {
       setGeneratedOtp(code);
 
       try {
-        await sendRegistrationOtpEmail(fullName.trim(), email.trim(), code);
-        setOtpNotice(`Verification passcode sent to ${email.trim()}`);
+        const emailRes = await sendRegistrationOtpEmail(fullName.trim(), email.trim(), code);
+        if (!emailRes.success) {
+          setErrorMsg(`Failed to send verification email: ${emailRes.message}. Please configure your email provider credentials in Admin Supervision Tab 7.`);
+          return;
+        }
+        setOtpNotice(`Verification passcode dispatched to ${email.trim()}. Please check your inbox.`);
         setRegStep('otp_verify');
       } catch (err: any) {
         setErrorMsg('Failed to send registration OTP email. Please try again.');
@@ -274,26 +278,8 @@ export const AuthModal: React.FC = () => {
                   Verify Email Address
                 </h3>
                 <p className="text-xs font-satoshi text-[#171e19]/70 leading-relaxed">
-                  We sent a 6-digit verification passcode to <strong>{email}</strong> for scholar account activation.
+                  We sent a 6-digit verification passcode to <strong>{email}</strong> for scholar account activation. Check your email inbox and enter the 6-digit passcode below.
                 </p>
-
-                {/* Quick-fill helper */}
-                <div className="pt-2 border-t border-[#171e19]/10 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[10px] font-mono-code text-[#171e19]/60">
-                    Direct Code Test Helper:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOtpInput(generatedOtp);
-                      setErrorMsg(null);
-                    }}
-                    className="px-2.5 py-1 bg-[#171e19] text-[#ffe17c] hover:bg-black font-mono-code text-xs font-bold rounded-lg transition-all border border-[#ffe17c]/40 cursor-pointer shadow-xs"
-                    title="Click to automatically fill generated OTP for testing"
-                  >
-                    Quick-Fill: {generatedOtp}
-                  </button>
-                </div>
               </div>
 
               {otpNotice && (

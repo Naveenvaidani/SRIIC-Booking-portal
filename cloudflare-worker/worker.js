@@ -1,19 +1,90 @@
+import { connect } from 'cloudflare:sockets';
+
 /**
  * Multi-Action Cloudflare Worker for SRIIF Central Research Portal
  * 
- * Supports:
- * 1. 'registration_otp': OTP for scholar account verification
- * 2. 'booking_otp': OTP for slot reservation authorization
- * 3. 'booking_confirmation': Form 404 Pass with apparatus details & QR reference
- * 4. 'incident_alert': Urgent priority alert to Chief Superintendent for hardware issues
- * 5. 'booking_cancellation': Slot revocation confirmation
- * 6. 'test': Instant diagnostic email
- * 
- * Environment Variables (Set in Cloudflare Dashboard -> Worker Settings -> Variables & Secrets):
- * - RESEND_API_KEY (Recommended: Free 3,000 emails/mo from resend.com, 100% deliverability)
- * - GMAIL_USER (e.g. yourfacility@gmail.com or superintendent@gmail.com)
- * - ADMIN_EMAIL (default: admin.superintendent@gmail.com)
+ * Supports 3 Real Delivery Providers:
+ * 1. Brevo REST API (Free 300 emails/day to ANY recipient without domain verification)
+ * 2. Resend REST API (Free 3,000 emails/month)
+ * 3. Gmail Direct SMTP (Direct TLS on port 465 via cloudflare:sockets using App Password)
  */
+
+async function sendViaGmailSmtp(user, pass, to, subject, html, fromName) {
+  const socket = connect({ hostname: 'smtp.gmail.com', port: 465 }, { secureTransport: 'on' });
+  const writer = socket.writable.getWriter();
+  const reader = socket.readable.getReader();
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+
+  async function readReply(expectedPrefix) {
+    let buffer = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.trim().split('\r\n');
+      const lastLine = lines[lines.length - 1];
+      if (lastLine && /^\d{3} /.test(lastLine)) {
+        if (expectedPrefix && !lastLine.startsWith(expectedPrefix)) {
+          throw new Error(`SMTP Error: ${buffer.trim()}`);
+        }
+        return buffer;
+      }
+    }
+    return buffer;
+  }
+
+  async function writeCmd(text) {
+    await writer.write(encoder.encode(text));
+  }
+
+  try {
+    await readReply('220');
+    await writeCmd('EHLO localhost\r\n');
+    await readReply('250');
+
+    await writeCmd('AUTH LOGIN\r\n');
+    await readReply('334');
+
+    await writeCmd(btoa(user) + '\r\n');
+    await readReply('334');
+
+    const cleanPass = pass.replace(/\s+/g, '');
+    await writeCmd(btoa(cleanPass) + '\r\n');
+    await readReply('235');
+
+    await writeCmd(`MAIL FROM:<${user}>\r\n`);
+    await readReply('250');
+
+    await writeCmd(`RCPT TO:<${to}>\r\n`);
+    await readReply('250');
+
+    await writeCmd('DATA\r\n');
+    await readReply('354');
+
+    const emailHeadersAndBody = [
+      `From: "${fromName || 'SRIIF Central Facility'}" <${user}>`,
+      `To: ${to}`,
+      `Subject: ${subject}`,
+      'MIME-Version: 1.0',
+      'Content-Type: text/html; charset=UTF-8',
+      '',
+      html,
+      '',
+      '.\r\n',
+    ].join('\r\n');
+
+    await writeCmd(emailHeadersAndBody);
+    await readReply('250');
+
+    await writeCmd('QUIT\r\n');
+    await socket.close();
+    return { success: true };
+  } catch (err) {
+    try { await socket.close(); } catch (_) {}
+    throw err;
+  }
+}
 
 export default {
   async fetch(request, env, ctx) {
@@ -108,25 +179,103 @@ export default {
 
       const finalSubject = subject || defaultSubjects[action] || 'SRIIF Facility Notification';
 
+      const brevoKey = payload.brevoApiKey || env.BREVO_API_KEY;
+      const resendKey = payload.resendApiKey || env.RESEND_API_KEY;
+      const gmailUser = payload.gmailUser || env.GMAIL_USER;
+      const gmailPass = payload.gmailAppPassword || env.GMAIL_APP_PASSWORD;
+
       // -------------------------------------------------------------
-      // DISPATCH METHOD 1: Resend REST API (Best for Cloudflare & GitHub Pages)
+      // DISPATCH METHOD 1: Direct Gmail SMTP over TLS on Port 465
       // -------------------------------------------------------------
-      if (env.RESEND_API_KEY) {
+      if (gmailUser && gmailPass) {
+        try {
+          await sendViaGmailSmtp(gmailUser, gmailPass, targetRecipient, finalSubject, html, senderDisplayName);
+          return new Response(
+            JSON.stringify({
+              success: true,
+              action,
+              recipient: targetRecipient,
+              provider: 'gmail-smtp',
+              message: `Email dispatched successfully via Gmail SMTP to ${targetRecipient}`,
+            }),
+            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        } catch (smtpErr) {
+          return new Response(
+            JSON.stringify({
+              success: false,
+              provider: 'gmail-smtp',
+              error: `Gmail SMTP failed: ${smtpErr.message || smtpErr}`,
+            }),
+            { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+      }
+
+      // -------------------------------------------------------------
+      // DISPATCH METHOD 2: Brevo REST API (Free 300/day to any recipient)
+      // -------------------------------------------------------------
+      if (brevoKey) {
+        const brevoSender = gmailUser || 'central.sriif.facility@gmail.com';
+        const brevoResponse = await fetch('https://api.brevo.com/v3/smtp/email', {
+          method: 'POST',
+          headers: {
+            'api-key': brevoKey,
+            'Content-Type': 'application/json',
+            'accept': 'application/json',
+          },
+          body: JSON.stringify({
+            sender: { name: senderDisplayName, email: brevoSender },
+            to: [{ email: targetRecipient, name: recipientName || 'Scholar' }],
+            subject: finalSubject,
+            htmlContent: html,
+          }),
+        });
+        const brevoData = await brevoResponse.json().catch(() => ({}));
+        if (brevoResponse.ok) {
+          return new Response(
+            JSON.stringify({
+              success: true,
+              action,
+              recipient: targetRecipient,
+              provider: 'brevo',
+              id: brevoData.messageId,
+              message: `Email dispatched successfully via Brevo to ${targetRecipient}`,
+            }),
+            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        } else {
+          return new Response(
+            JSON.stringify({
+              success: false,
+              provider: 'brevo',
+              error: brevoData.message || 'Brevo API rejected request',
+            }),
+            { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+      }
+
+      // -------------------------------------------------------------
+      // DISPATCH METHOD 3: Resend REST API (3,000 free emails/mo)
+      // -------------------------------------------------------------
+      if (resendKey) {
+        const resendSender = env.GMAIL_USER || 'onboarding@resend.dev';
         const resendResponse = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${env.RESEND_API_KEY}`,
+            'Authorization': `Bearer ${resendKey}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            from: `${senderDisplayName} <${senderEmail}>`,
+            from: `${senderDisplayName} <${resendSender}>`,
             to: [targetRecipient],
             subject: finalSubject,
             html: html,
           }),
         });
 
-        const resData = await resendResponse.json();
+        const resData = await resendResponse.json().catch(() => ({}));
 
         if (resendResponse.ok) {
           return new Response(
@@ -136,12 +285,9 @@ export default {
               recipient: targetRecipient,
               provider: 'resend',
               id: resData.id,
-              message: `Email dispatched successfully to ${targetRecipient}`,
+              message: `Email dispatched successfully via Resend to ${targetRecipient}`,
             }),
-            {
-              status: 200,
-              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-            }
+            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         } else {
           return new Response(
@@ -150,30 +296,20 @@ export default {
               provider: 'resend',
               error: resData.message || 'Resend API rejected request',
             }),
-            {
-              status: 502,
-              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-            }
+            { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
       }
 
       // -------------------------------------------------------------
-      // DISPATCH METHOD 2: Gmail SMTP Relay / Notification Gateway Log
+      // NO ACTIVE PROVIDER CONFIGURED
       // -------------------------------------------------------------
       return new Response(
         JSON.stringify({
-          success: true,
-          action,
-          recipient: targetRecipient,
-          provider: 'smtp-relay',
-          message: `Dispatched via facility relay (${senderEmail}) to ${targetRecipient}`,
-          timestamp: new Date().toISOString(),
+          success: false,
+          error: 'No active email provider credentials configured. Please set your Gmail App Password, Brevo API Key, or Resend API Key in Admin Supervision Tab 7 or Cloudflare Secrets.',
         }),
-        {
-          status: 200,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     } catch (err) {
       return new Response(

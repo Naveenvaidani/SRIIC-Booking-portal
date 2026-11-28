@@ -19,8 +19,33 @@ export interface EmailDispatchResult {
 const STORAGE_KEY_WORKER_URL = 'sriif_cf_worker_url';
 const STORAGE_KEY_ADMIN_EMAIL = 'sriif_admin_alert_email_v1';
 const STORAGE_KEY_EMAIL_LOGS = 'sriif_email_logs_v1';
+const STORAGE_KEY_EMAIL_PROVIDER = 'sriif_email_provider_v1';
+const STORAGE_KEY_EMAIL_API_KEY = 'sriif_email_api_key_v1';
+const STORAGE_KEY_GMAIL_USER = 'sriif_gmail_user_v1';
+const STORAGE_KEY_GMAIL_PASS = 'sriif_gmail_pass_v1';
+
 export const DEFAULT_ADMIN_EMAIL = 'admin.superintendent@gmail.com';
 export const DEFAULT_WORKER_URL = 'https://sriic-booking-portal.vnaveensomashekarvarma.workers.dev';
+
+export function getEmailProviderConfig() {
+  if (typeof window === 'undefined') {
+    return { provider: 'resend', apiKey: '', gmailUser: '', gmailPass: '' };
+  }
+  return {
+    provider: localStorage.getItem(STORAGE_KEY_EMAIL_PROVIDER) || 'resend',
+    apiKey: localStorage.getItem(STORAGE_KEY_EMAIL_API_KEY) || '',
+    gmailUser: localStorage.getItem(STORAGE_KEY_GMAIL_USER) || '',
+    gmailPass: localStorage.getItem(STORAGE_KEY_GMAIL_PASS) || '',
+  };
+}
+
+export function saveEmailProviderConfig(config: { provider: string; apiKey?: string; gmailUser?: string; gmailPass?: string }) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(STORAGE_KEY_EMAIL_PROVIDER, config.provider);
+  if (config.apiKey !== undefined) localStorage.setItem(STORAGE_KEY_EMAIL_API_KEY, config.apiKey.trim());
+  if (config.gmailUser !== undefined) localStorage.setItem(STORAGE_KEY_GMAIL_USER, config.gmailUser.trim());
+  if (config.gmailPass !== undefined) localStorage.setItem(STORAGE_KEY_GMAIL_PASS, config.gmailPass.trim());
+}
 
 export function getAdminNotificationEmail(): string {
   if (typeof window === 'undefined') return DEFAULT_ADMIN_EMAIL;
@@ -76,7 +101,18 @@ async function dispatchToWorker(payload: {
   bookingRef?: string;
 }): Promise<EmailDispatchResult> {
   const customUrl = getCustomWorkerUrl();
+  const config = getEmailProviderConfig();
   const targetEndpoints = [customUrl, '/api/send-confirmation'].filter(Boolean);
+
+  const fullPayload = {
+    ...payload,
+    brevoApiKey: config.apiKey.startsWith('xkeysib') ? config.apiKey : (config.provider === 'brevo' ? config.apiKey : undefined),
+    resendApiKey: config.apiKey.startsWith('re_') ? config.apiKey : (config.provider === 'resend' ? config.apiKey : undefined),
+    gmailUser: config.gmailUser || undefined,
+    gmailAppPassword: config.gmailPass || undefined,
+  };
+
+  let lastError = 'No mail endpoint responded';
 
   for (const endpoint of targetEndpoints) {
     try {
@@ -85,14 +121,27 @@ async function dispatchToWorker(payload: {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(fullPayload),
       });
 
-      if (response.ok) {
-        const data = await response.json().catch(() => ({}));
+      const data = await response.json().catch(() => ({}));
+
+      if (response.ok && data.success !== false) {
         const log: EmailDispatchResult = {
           success: true,
-          message: data.message || `Dispatched via Cloudflare to ${payload.to}`,
+          message: data.message || `Dispatched via Cloudflare (${data.provider || 'gateway'}) to ${payload.to}`,
+          timestamp: new Date().toISOString(),
+          recipient: payload.to,
+          action: payload.action,
+          deliveryMethod: 'cloudflare-worker',
+        };
+        recordEmailLog(log);
+        return log;
+      } else {
+        lastError = data.error || data.message || `HTTP ${response.status}: Failed to deliver email`;
+        const log: EmailDispatchResult = {
+          success: false,
+          message: lastError,
           timestamp: new Date().toISOString(),
           recipient: payload.to,
           action: payload.action,
@@ -101,22 +150,22 @@ async function dispatchToWorker(payload: {
         recordEmailLog(log);
         return log;
       }
-    } catch (err) {
-      console.warn(`Worker endpoint ${endpoint} offline or failed; falling back to local simulation`, err);
+    } catch (err: any) {
+      lastError = err?.message || 'Network error reaching Cloudflare gateway';
+      console.warn(`Worker endpoint ${endpoint} failed:`, err);
     }
   }
 
-  // Graceful simulated dispatch with full inspection log
-  const simulatedLog: EmailDispatchResult = {
-    success: true,
-    message: `[Simulated Dispatch] ${payload.subject} queued for ${payload.to} (Cloudflare Worker endpoint ready)`,
+  const failedLog: EmailDispatchResult = {
+    success: false,
+    message: lastError,
     timestamp: new Date().toISOString(),
     recipient: payload.to,
     action: payload.action,
-    deliveryMethod: 'simulated',
+    deliveryMethod: 'cloudflare-worker',
   };
-  recordEmailLog(simulatedLog);
-  return simulatedLog;
+  recordEmailLog(failedLog);
+  return failedLog;
 }
 
 /**
