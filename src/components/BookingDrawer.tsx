@@ -88,6 +88,27 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       return;
     }
 
+    const trimmedEmail = contactEmail.trim().toLowerCase();
+    const isEmailValid = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(trimmedEmail);
+    const isGmailOrResearch =
+      trimmedEmail.endsWith('@gmail.com') ||
+      trimmedEmail.endsWith('@googlemail.com') ||
+      trimmedEmail.includes('.ac.in') ||
+      trimmedEmail.includes('.edu') ||
+      trimmedEmail.includes('.res.in') ||
+      trimmedEmail.includes('sriif') ||
+      trimmedEmail.includes('sriher');
+
+    if (!isEmailValid) {
+      setFormError('Please provide a valid email address to receive your allocation pass.');
+      return;
+    }
+
+    if (!isGmailOrResearch) {
+      setFormError('Please enter a valid Gmail address (@gmail.com) or registered academic email (.ac.in / .edu / sriher).');
+      return;
+    }
+
     const chosenSlot = slots.find((s) => s.slotId === selectedSlotId);
     if (!chosenSlot || chosenSlot.isBooked) {
       setFormError('The selected time slot is already reserved or unavailable.');
@@ -238,13 +259,12 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       type="button"
                       disabled={!isWorking || isBooked}
                       onClick={() => setSelectedSlotId(slot.slotId)}
-                      className={`p-3.5 rounded-xl border text-left transition-all duration-150 relative ${
-                        !isWorking || isBooked
+                      className={`p-3.5 rounded-xl border text-left transition-all duration-150 relative ${!isWorking || isBooked
                           ? 'bg-neutral-100 border-neutral-300 text-neutral-400 cursor-not-allowed opacity-75'
                           : isSelected
-                          ? 'bg-[#171e19] border-[#171e19] text-white shadow-md ring-2 ring-[#ffe17c]'
-                          : 'bg-white border-[#171e19]/20 hover:border-[#171e19] hover:bg-[#f8f9fa] text-[#171e19]'
-                      }`}
+                            ? 'bg-[#171e19] border-[#171e19] text-white shadow-md ring-2 ring-[#ffe17c]'
+                            : 'bg-white border-[#171e19]/20 hover:border-[#171e19] hover:bg-[#f8f9fa] text-[#171e19]'
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-mono-code text-xs font-bold uppercase tracking-wider">
@@ -341,7 +361,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-satoshi text-xs font-bold uppercase text-[#171e19]/70 mb-1">
-                    Institutional Email
+                    Gmail / Institutional Email
                   </label>
                   <div className="relative">
                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#171e19]/40">
@@ -352,10 +372,27 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       required
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
-                      placeholder="scholar@sriif-research.ac.in"
+                      placeholder="scholar@gmail.com or @sriif-research.ac.in"
                       className="w-full pl-9 pr-3 py-2.5 bg-white border border-[#171e19]/20 rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#171e19]"
                     />
                   </div>
+                  {contactEmail.trim().length > 3 && (
+                    <div className="mt-1 flex items-center gap-1.5 text-[11px] font-mono-code">
+                      {contactEmail.toLowerCase().endsWith('@gmail.com') || contactEmail.toLowerCase().endsWith('@googlemail.com') ? (
+                        <span className="text-[#1E7E53] font-bold">
+                          ✓ Gmail verified for instant HTML pass delivery
+                        </span>
+                      ) : contactEmail.includes('@') && (contactEmail.includes('.edu') || contactEmail.includes('.ac.in') || contactEmail.includes('sriher')) ? (
+                        <span className="text-[#155A95] font-bold">
+                          ✓ Academic institution email verified
+                        </span>
+                      ) : (
+                        <span className="text-amber-600">
+                          ⓘ Please use @gmail.com or registered academic email
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div>

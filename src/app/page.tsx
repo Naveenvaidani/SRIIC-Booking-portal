@@ -12,7 +12,7 @@ import { Footer } from '../components/Footer';
 import { TomorrowSchedule } from '../components/TomorrowSchedule';
 import { InstructionPage } from '../components/InstructionPage';
 import { InstructionGuideModal } from '../components/InstructionGuideModal';
-import { AdminControls } from '../components/AdminControls';
+import { AdminPortal } from '../components/AdminPortal';
 import { PrintLedger } from '../components/PrintLedger';
 import { BookingDrawer } from '../components/BookingDrawer';
 import { BookingPassModal } from '../components/BookingPassModal';
@@ -177,7 +177,7 @@ function TrackingPortalContent() {
         </main>
       ) : activeView === 'admin' ? (
         <main className="py-8">
-          <AdminControls />
+          <AdminPortal />
         </main>
       ) : null}
 
