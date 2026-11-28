@@ -19,10 +19,11 @@ export interface EmailDispatchResult {
 const STORAGE_KEY_WORKER_URL = 'sriif_cf_worker_url';
 const STORAGE_KEY_EMAIL_LOGS = 'sriif_email_logs_v1';
 const DEFAULT_ADMIN_EMAIL = 'admin.superintendent@gmail.com';
+export const DEFAULT_WORKER_URL = 'https://sriic-booking-portal.vnaveensomashekarvarma.workers.dev';
 
 export function getCustomWorkerUrl(): string {
-  if (typeof window === 'undefined') return '';
-  return localStorage.getItem(STORAGE_KEY_WORKER_URL) || '';
+  if (typeof window === 'undefined') return DEFAULT_WORKER_URL;
+  return localStorage.getItem(STORAGE_KEY_WORKER_URL) || DEFAULT_WORKER_URL;
 }
 
 export function setCustomWorkerUrl(url: string) {
