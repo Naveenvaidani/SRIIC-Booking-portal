@@ -2,13 +2,14 @@
 
 import React, { useState } from 'react';
 import { LabProvider, useLab } from '../context/LabContext';
-import { AuthProvider } from '../context/AuthContext';
+import { AuthProvider, useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
 import { HeroSection } from '../components/HeroSection';
 import { BentoGrid } from '../components/BentoGrid';
 import { HowItWorks } from '../components/HowItWorks';
 import { FinalCTA } from '../components/FinalCTA';
 import { Footer } from '../components/Footer';
+import { WelcomeModal } from '../components/WelcomeModal';
 import { TomorrowSchedule } from '../components/TomorrowSchedule';
 import { InstructionPage } from '../components/InstructionPage';
 import { InstructionGuideModal } from '../components/InstructionGuideModal';
@@ -38,6 +39,29 @@ function TrackingPortalContent() {
   const [activeView, setActiveView] = useState<'portal' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print'>('portal');
   const [heroSearchQuery, setHeroSearchQuery] = useState('');
   const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
+  const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState(false);
+  const { isAuthenticated, openAuthModal } = useAuth();
+
+  // Automatically show the portal overview modal on initial visit
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsWelcomeModalOpen(true);
+    }, 700);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const handleWelcomeBookSlot = () => {
+    handleScrollToEquipments();
+  };
+
+  const handleWelcomeCheckInOut = () => {
+    if (isAuthenticated) {
+      setActiveView('researcher');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      openAuthModal('researcher');
+    }
+  };
 
   // Trigger booking drawer for a specific instrument
   const handleReserveClick = (instrument: Instrument) => {
@@ -109,6 +133,7 @@ function TrackingPortalContent() {
         }}
         onOpenQuickReserve={handleScrollToEquipments}
         onOpenManual={() => setIsGuideModalOpen(true)}
+        onOpenWelcome={() => setIsWelcomeModalOpen(true)}
       />
 
       {/* If currently in a dedicated sub-view (Schedule, Manual, Admin, or Scholar), render sub-view header */}
@@ -154,6 +179,7 @@ function TrackingPortalContent() {
             onSearchSubmit={handleHeroSearch}
             onQuickBookClick={handleScrollToEquipments}
             onOpenGuidelines={() => setIsGuideModalOpen(true)}
+            onOpenWelcomeModal={() => setIsWelcomeModalOpen(true)}
           />
 
                     {/* Bento Feature Grid: 30 Core Laboratory Instruments with photos, telemetry, slot bars, and reserve actions */}
@@ -241,6 +267,14 @@ function TrackingPortalContent() {
           setActiveView('manual');
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+      />
+
+      {/* 8. Welcome / Portal Overview Modal matching reference */}
+      <WelcomeModal
+        isOpen={isWelcomeModalOpen}
+        onClose={() => setIsWelcomeModalOpen(false)}
+        onBookSlot={handleWelcomeBookSlot}
+        onCheckInOut={handleWelcomeCheckInOut}
       />
 
       {/* 7. Institutional Role Authentication Modal (Gmail & Google OAuth) */}

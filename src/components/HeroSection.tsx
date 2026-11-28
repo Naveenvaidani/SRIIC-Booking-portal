@@ -8,12 +8,14 @@ interface HeroSectionProps {
   onSearchSubmit: (query: string) => void;
   onQuickBookClick: () => void;
   onOpenGuidelines: () => void;
+  onOpenWelcomeModal?: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({
   onSearchSubmit,
   onQuickBookClick,
   onOpenGuidelines,
+  onOpenWelcomeModal,
 }) => {
   const { tomorrowFormatted, stats, virtualDaysOffset } = useLab();
   const [searchInput, setSearchInput] = useState('');
@@ -30,12 +32,19 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
       <div className="max-w-6xl mx-auto text-center relative z-10">
         {/* Institutional Badge matching sriif-web style */}
-        <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#eef4fb] border border-[#1b60b1]/20 shadow-xs mb-6 sm:mb-8 transition-transform hover:scale-105 duration-200 cursor-default">
+        <button
+          onClick={onOpenWelcomeModal}
+          className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#eef4fb] border border-[#1b60b1]/20 shadow-xs mb-6 sm:mb-8 transition-all hover:scale-105 duration-200 cursor-pointer group"
+          title="Click to view what this portal is for"
+        >
           <span className="w-2.5 h-2.5 rounded-full bg-[#c0202a] ring-4 ring-[#c0202a]/20 animate-pulse"></span>
           <span className="font-satoshi text-xs font-bold uppercase tracking-widest text-[#0a1630]">
             SRIIF · SRIHER, CHENNAI • CENTRAL INSTRUMENTATION PORTAL
           </span>
-        </div>
+          <span className="text-[11px] font-bold text-[#1b60b1] group-hover:translate-x-0.5 transition-transform hidden sm:inline">
+            Overview ›
+          </span>
+        </button>
 
         {/* Display Headline in Bricolage / Anton with modern brand highlight */}
         <h1 className="font-anton text-3xl sm:text-4xl md:text-5xl lg:text-5xl text-[#0a1630] uppercase leading-[1.08] sm:leading-tight tracking-tight max-w-4xl mx-auto">

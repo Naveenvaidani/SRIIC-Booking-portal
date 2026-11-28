@@ -11,12 +11,14 @@ interface NavbarProps {
   onNavigateTab?: (tab: 'inventory' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print') => void;
   onOpenQuickReserve?: () => void;
   onOpenManual?: () => void;
+  onOpenWelcome?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   onNavigateTab,
   onOpenQuickReserve,
   onOpenManual,
+  onOpenWelcome,
 }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -180,6 +182,22 @@ export const Navbar: React.FC<NavbarProps> = ({
                   CORE APPARATUS NAVIGATION
                 </span>
                 <div className="space-y-1.5 font-satoshi">
+                  <button
+                    onClick={() => {
+                      if (onOpenWelcome) onOpenWelcome();
+                      setDrawerOpen(false);
+                    }}
+                    className="w-full text-left p-3 rounded-xl bg-[#fdeeee] border border-[#c0202a]/20 text-[#c0202a] transition-colors flex items-center justify-between group cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Sparkles className="w-4 h-4 text-[#c0202a]" />
+                      <div>
+                        <div className="font-bold text-sm">What is this Portal for?</div>
+                        <div className="text-[11px] text-[#c0202a]/80">Overview, live capabilities & SOP</div>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-[#c0202a] group-hover:translate-x-1 transition-transform" />
+                  </button>
                   <button
                     onClick={() => {
                       onNavigateTab?.('inventory');
