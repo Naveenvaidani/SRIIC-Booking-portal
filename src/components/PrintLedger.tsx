@@ -49,15 +49,22 @@ export const PrintLedger: React.FC<PrintLedgerProps> = ({ onBack }) => {
           <div className="flex items-center justify-center gap-3 mb-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
+              src={getAssetPath('/sriher-logo.png')}
+              alt="SRIHER Crest"
+              className="h-11 w-auto object-contain"
+            />
+            <div className="h-7 w-[1px] bg-slate-300"></div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
               src={getAssetPath('/sriif-logo-c.png')}
               alt="SRIIF Seal"
-              className="w-14 h-14 rounded-full object-cover border-2 border-[#1b60b1]"
+              className="w-11 h-11 object-contain"
             />
-            <div className="text-left">
-              <span className="font-anton text-3xl tracking-tight text-[#1b60b1] block leading-none">
-                SRIIF
+            <div className="text-left ml-1">
+              <span className="font-anton text-2xl tracking-tight text-[#0a1630] block leading-none">
+                SRIIF<span className="text-[#c0202a]">.</span>
               </span>
-              <span className="text-xs font-mono-code font-bold uppercase text-[#c0202a] tracking-wider">
+              <span className="text-[10px] font-mono-code font-bold uppercase text-[#1b60b1] tracking-wider">
                 BIRAC-BioNEST @ SRIHER
               </span>
             </div>

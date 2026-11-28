@@ -159,8 +159,19 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       const storedBookings = localStorage.getItem(STORAGE_KEY_BOOKINGS);
+      const initialSeed = getInitialBookings(getTomorrowDateStr(new Date()));
       if (storedBookings) {
-        setBookings(JSON.parse(storedBookings));
+        const parsed: Booking[] = JSON.parse(storedBookings);
+        const existingIds = new Set(parsed.map((b) => b.id));
+        const merged = [...parsed];
+        for (const seed of initialSeed) {
+          if (!existingIds.has(seed.id)) {
+            merged.push(seed);
+          }
+        }
+        setBookings(merged);
+      } else {
+        setBookings(initialSeed);
       }
 
       const storedIncidents = localStorage.getItem(STORAGE_KEY_INCIDENTS);

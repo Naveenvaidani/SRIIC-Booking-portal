@@ -91,7 +91,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
 
   const handleOpenCheckOut = (booking: Booking) => {
     setCheckingOutBooking(booking);
-    setCheckOutOutcome(booking.checkOutOutcome || 'Clean & Ready');
+    setCheckOutOutcome(booking.checkOutOutcome === 'Hardware Issue Flagged' ? 'Hardware Issue Flagged' : 'Clean & Ready');
     setRunNotes(booking.runNotes || '');
     setIncidentNotes(booking.incidentNotes || '');
     setCheckOutSuccessMsg(null);

@@ -51,7 +51,7 @@ export interface Booking {
   scholarId?: string;
   supervisingPi?: string;
   checkOutStatus?: 'Reserved' | 'Completed' | 'Incident' | 'No-Show' | 'Cancelled';
-  checkOutOutcome?: 'Clean & Ready' | 'Hardware Issue Flagged';
+  checkOutOutcome?: 'Clean & Ready' | 'Hardware Issue Flagged' | 'Scholar Absent' | 'Slot Cancelled';
   runNotes?: string;
   incidentNotes?: string;
   checkedOutAt?: string;

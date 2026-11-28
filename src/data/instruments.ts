@@ -1,5 +1,6 @@
 import { Instrument, Booking } from '../types';
 import { getAssetPath } from '../utils/assetPath';
+import { OFFICIAL_404D_RECORDS } from './mockLedgerRecords';
 
 const RAW_INSTRUMENTS: Instrument[] = [
   {
@@ -565,5 +566,6 @@ export function getInitialBookings(tomorrowDateStr: string): Booking[] {
       checkOutStatus: 'No-Show',
       createdAt: '2026-11-27T09:30:00.000Z',
     },
+    ...OFFICIAL_404D_RECORDS,
   ];
 }

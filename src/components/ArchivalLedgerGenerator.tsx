@@ -181,7 +181,7 @@ export default function ArchivalLedgerGenerator({
                   : 'bg-[#0a1630] text-[#3d7fd6]'
               }`}
             >
-              {isScholarView ? 'FORM 404-S / SCHOLAR AUDIT' : 'FORM 404-B / MASTER AUDIT'}
+              {isScholarView ? 'FORM 404-S / SCHOLAR AUDIT' : 'FORM 404-D / DIGITAL UTILIZATION REGISTER'}
             </span>
             <span className="font-mono-code text-xs text-[#0a1630]/60 uppercase tracking-wider">
               {isScholarView
@@ -192,8 +192,8 @@ export default function ArchivalLedgerGenerator({
 
           <h2 className="font-anton text-2xl sm:text-3xl uppercase tracking-tight text-[#0a1630]">
             {isScholarView
-              ? 'My Scholar Beamtime & Usage Audit Ledger'
-              : 'Archival Usage Ledger & PDF Generator'}
+              ? 'My Scholar Beamtime & Usage Audit Ledger (Form 404-S)'
+              : 'SRIIF Digital Utilization Register & Archival Ledger (Form 404-D)'}
           </h2>
           <p className="text-xs sm:text-sm text-[#0a1630]/70 font-satoshi mt-1 max-w-2xl">
             {isScholarView
@@ -219,7 +219,7 @@ export default function ArchivalLedgerGenerator({
             className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-anton uppercase tracking-wider rounded-xl bg-[#0a1630] text-white hover:bg-[#1b60b1] hover:text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs"
           >
             <Download className="w-4 h-4" />
-            <span>{isGenerating ? 'Compiling PDF...' : isScholarView ? 'Download My Form 404-S PDF' : 'Download Master PDF'}</span>
+            <span>{isGenerating ? 'Compiling PDF...' : isScholarView ? 'Download Form 404-S PDF' : 'Download Form 404-D PDF'}</span>
           </button>
         </div>
       </div>
@@ -504,7 +504,7 @@ export default function ArchivalLedgerGenerator({
                 <h3 className="font-anton text-xl uppercase tracking-tight text-white">
                   {isScholarView
                     ? 'Form 404-S Scholar Beamtime Ledger — Print Preview'
-                    : 'Form 404-B Master Archival Ledger — Print Preview'}
+                    : 'SRIIF Digital Utilization Register (Form 404-D) — Live Preview'}
                 </h3>
               </div>
               <button

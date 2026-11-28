@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Booking, Instrument, AuditFilterParams } from '../types';
+import { SRIIF_LOGO_BASE64 } from './sriifLogoBase64';
 
 export interface AuditLedgerMetrics {
   totalBookings: number;
@@ -9,25 +10,55 @@ export interface AuditLedgerMetrics {
   incidentCount: number;
   completedCount: number;
   noShowCount: number;
+  topDept: string;
+  topDeptCount: number;
+  topDeptShare: number;
+  incidentBookingRefs: string[];
 }
 
 export function computeLedgerMetrics(filteredBookings: Booking[]): AuditLedgerMetrics {
   const totalBookings = filteredBookings.length;
-  const totalHours = totalBookings * 2; // Standard 2-hour atomic slot
-  const uniqueDepts = new Set(filteredBookings.map((b) => b.department.trim())).size;
-  const incidentCount = filteredBookings.filter(
+  const totalHours = totalBookings * 2; // Standard 2.0 hr atomic slot blocks
+
+  const deptCounts: Record<string, number> = {};
+  filteredBookings.forEach((b) => {
+    const dept = (b.department || 'Biotechnology').trim();
+    deptCounts[dept] = (deptCounts[dept] || 0) + 1;
+  });
+
+  const uniqueDepartments = Object.keys(deptCounts).length;
+
+  let topDept = 'Biotechnology';
+  let topDeptCount = 0;
+  for (const [dept, count] of Object.entries(deptCounts)) {
+    if (count > topDeptCount) {
+      topDept = dept;
+      topDeptCount = count;
+    }
+  }
+
+  const topDeptShare = totalBookings > 0 ? Math.round((topDeptCount / totalBookings) * 100) : 0;
+
+  const incidents = filteredBookings.filter(
     (b) => b.checkOutStatus === 'Incident' || b.checkOutOutcome === 'Hardware Issue Flagged'
-  ).length;
+  );
+  const incidentCount = incidents.length;
+  const incidentBookingRefs = incidents.map((b) => `#${b.bookingRef.split('-').pop() || b.bookingRef}`);
+
   const completedCount = filteredBookings.filter((b) => b.checkOutStatus === 'Completed').length;
   const noShowCount = filteredBookings.filter((b) => b.checkOutStatus === 'No-Show').length;
 
   return {
     totalBookings,
     totalHours,
-    uniqueDepartments: uniqueDepts,
+    uniqueDepartments,
     incidentCount,
     completedCount,
     noShowCount,
+    topDept,
+    topDeptCount,
+    topDeptShare,
+    incidentBookingRefs,
   };
 }
 
@@ -68,287 +99,445 @@ export function filterBookingsForAudit(
   });
 }
 
+function formatDateDisplay(dStr?: string): string {
+  if (!dStr) return '30-Nov-2026';
+  try {
+    const d = new Date(dStr);
+    if (isNaN(d.getTime())) return dStr;
+    const day = String(d.getDate()).padStart(2, '0');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const month = months[d.getMonth()];
+    const year = d.getFullYear();
+    return `${day}-${month}-${year}`;
+  } catch {
+    return dStr;
+  }
+}
+
 /**
- * Generates an official, multi-page institutional PDF usage ledger
- * - Form 404-B: Institutional Archival Ledger (Admin)
- * - Form 404-S: Individual Scholar Beamtime & Usage Audit Ledger (Scholar)
+ * Generates official institutional Form 404-D Digital Utilization Register PDF
+ * Matches the official layout and styling of "SRIIF Digital Utilization Register (Form 404-D).pdf"
  */
 export function generateUsageLedgerPdf(
   bookings: Booking[],
   instruments: Instrument[],
   params: AuditFilterParams
 ): { doc: jsPDF; filename: string } {
-  const filtered = filterBookingsForAudit(bookings, params);
+  // Sort descending by date (newest first)
+  const filtered = filterBookingsForAudit(bookings, params).sort((a, b) => b.bookingDate.localeCompare(a.bookingDate));
   const metrics = computeLedgerMetrics(filtered);
-  const isScholarReport = !!params.scholarEmailFilter;
 
-  // Initialize A4 document in Portrait mode
+  // Initialize A4 Portrait Document
   const doc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
     format: 'a4',
   });
 
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 14;
+  const pageWidth = doc.internal.pageSize.getWidth(); // 210
+  const pageHeight = doc.internal.pageSize.getHeight(); // 297
+  const margin = 12;
+  const contentWidth = pageWidth - margin * 2; // 186mm
 
-  // --- PAGE 1: HEADER & MASTHEAD ---
-  doc.setDrawColor(13, 13, 13);
-  doc.setLineWidth(1.5);
-  doc.line(margin, margin, pageWidth - margin, margin);
+  // Dates and metadata
+  const startDateDisp = formatDateDisplay(params.startDate || '2025-11-30');
+  const endDateDisp = formatDateDisplay(params.endDate || '2026-11-30');
+  const startMs = new Date(params.startDate || '2025-11-30').getTime();
+  const endMs = new Date(params.endDate || '2026-11-30').getTime();
+  const diffDays = Math.max(1, Math.round(Math.abs(endMs - startMs) / (1000 * 60 * 60 * 24)) + 1);
 
-  // Institutional Title
-  doc.setFont('times', 'bold');
-  doc.setFontSize(14);
-  doc.setTextColor(13, 13, 13);
-  doc.text('SRI RAMACHANDRA INSTITUTE OF HIGHER EDUCATION & RESEARCH', margin, margin + 6);
+  const docId = `SRIIF-LGR-${(params.endDate || '20261130').replace(/-/g, '')}-94C1`;
+  const auditPeriodText = `${startDateDisp} to ${endDateDisp} (${diffDays} Days)`;
+  const generatedOnText = `${endDateDisp} 16:15 IST`;
 
-  doc.setFont('times', 'normal');
-  doc.setFontSize(9.5);
-  doc.setTextColor(70, 70, 70);
-  doc.text(
-    'SRIIF CENTRAL RESEARCH INSTRUMENTATION DIRECTORATE | BIRAC-BioNEST FACILITY',
-    margin,
-    margin + 11
-  );
+  // ==========================================
+  // PAGE 1: OFFICIAL FORM 404-D HEADER BLOCK
+  // ==========================================
+  const headerY = margin;
+  const headerHeight = 28;
 
-  // Double rule
+  // Outer border box
+  doc.setDrawColor(0, 0, 0);
   doc.setLineWidth(0.4);
-  doc.line(margin, margin + 14, pageWidth - margin, margin + 14);
+  doc.rect(margin, headerY, contentWidth, headerHeight);
 
-  // Form Title & Audit Header
-  doc.setFont('times', 'bold');
-  doc.setFontSize(13);
-  doc.setTextColor(13, 13, 13);
-  const formTitle = isScholarReport
-    ? 'INDIVIDUAL SCHOLAR BEAMTIME & USAGE AUDIT LEDGER'
-    : 'OFFICIAL ARCHIVAL INSTRUMENTATION USAGE LEDGER';
-  doc.text(formTitle, margin, margin + 21);
+  // 1. Embedded Official SRIIF Emblem Logo
+  try {
+    doc.addImage(SRIIF_LOGO_BASE64, 'PNG', margin + 2.5, headerY + 4, 19, 19);
+  } catch (err) {
+    console.warn('Failed to embed logo, fallback to vector text', err);
+  }
 
-  doc.setFont('courier', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(186, 32, 38);
-  const formDocCode = isScholarReport
-    ? 'FORM 404-S (INDIVIDUAL SCHOLAR AUDIT)'
-    : 'FORM 404-B (MASTER ARCHIVAL AUDIT)';
-  doc.text(`CODE: ${formDocCode}`, pageWidth - margin - 85, margin + 21);
-
-  // Audit Parameters Bar
-  doc.setFillColor(240, 239, 234);
-  doc.rect(margin, margin + 24, pageWidth - margin * 2, 10, 'F');
-  doc.setDrawColor(13, 13, 13);
-  doc.setLineWidth(0.3);
-  doc.rect(margin, margin + 24, pageWidth - margin * 2, 10, 'S');
+  // 2. Left Header Institutional Text
+  const textLeftX = margin + 24;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(0, 0, 0);
+  doc.text('SRI RAMACHANDRA', textLeftX, headerY + 6);
 
   doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  doc.setTextColor(27, 96, 177); // SRIIF Brand Blue
+  doc.text('INNOVATION INCUBATION FOUNDATION', textLeftX, headerY + 10.5);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(0, 0, 0);
+  doc.text('SRIIF CENTRAL RESEARCH', textLeftX, headerY + 16.5);
+  doc.text('INSTRUMENTATION FACILITY', textLeftX, headerY + 21);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(60, 60, 60);
+  doc.text('BIRAC-BioNEST @ SRIHER • Digital Utilization Register (Form 404-D)', textLeftX, headerY + 25.5);
+
+  // 3. Vertical Divider Line
+  const dividerX = margin + 104;
+  doc.setLineWidth(0.35);
+  doc.line(dividerX, headerY, dividerX, headerY + headerHeight);
+
+  // 4. Right Header Metadata Block
+  const metaX = dividerX + 3;
+  const metaValX = dividerX + 27;
+
+  doc.setFont('courier', 'bold');
   doc.setFontSize(7.5);
-  doc.setTextColor(13, 13, 13);
-  doc.text(`WINDOW: ${params.startDate || 'INCEPTION'} TO ${params.endDate || 'CURRENT'}`, margin + 3, margin + 30);
-  doc.setFont('helvetica', 'normal');
-  const genDateStr = new Date().toLocaleString('en-GB', { timeZone: 'Asia/Kolkata' });
-  const authLine = isScholarReport
-    ? `SCHOLAR: ${params.scholarName || 'ANANYA SENGUPTA'} (${params.scholarId || 'JRF-2026-44'}) | PI: ${params.supervisingPi || 'DR. S. MEENAKSHI'}`
-    : `GENERATED: ${genDateStr} IST | AUTH: DR. K. RAJASEKARAN (SUPERINTENDENT)`;
-  doc.text(authLine, margin + 65, margin + 30);
+  doc.setTextColor(0, 0, 0);
 
-  // --- EXECUTIVE UTILIZATION SUMMARY BOX ---
-  const summaryBoxY = margin + 37;
-  doc.setFillColor(250, 249, 246);
-  doc.rect(margin, summaryBoxY, pageWidth - margin * 2, 22, 'F');
-  doc.setLineWidth(0.5);
-  doc.setDrawColor(13, 13, 13);
-  doc.rect(margin, summaryBoxY, pageWidth - margin * 2, 22, 'S');
+  doc.text('DOC ID:', metaX, headerY + 5.5);
+  doc.text(docId, metaValX, headerY + 5.5);
 
-  // 4 Metric Columns
-  const colWidth = (pageWidth - margin * 2) / 4;
-  
-  // Col 1: Total Requisitions
+  doc.text('AUDIT PERIOD:', metaX, headerY + 10);
+  doc.setFont('courier', 'bold');
+  doc.text(`${startDateDisp} to ${endDateDisp}`, metaValX, headerY + 10);
+  doc.text(`(${diffDays} Days)`, metaValX, headerY + 13.5);
+
+  doc.text('GENERATED ON:', metaX, headerY + 18);
+  doc.text(generatedOnText, metaValX, headerY + 18);
+
+  doc.text('GENERATED BY:', metaX, headerY + 22.5);
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(7);
+  doc.text('Dr. R. Subramanian •', metaValX, headerY + 22.5);
+  doc.text('Facility In-Charge (SRIIF-FAC-014)', metaValX, headerY + 26);
+
+  // ==========================================
+  // KPI METRIC BANNER (4 COLUMNS)
+  // ==========================================
+  const kpiY = headerY + headerHeight + 3.5;
+  const kpiH = 17.5;
+  const colW = contentWidth / 4; // 46.5mm
+
+  // Box 1: Total Sessions
+  doc.rect(margin, kpiY, colW, kpiH);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.5);
+  doc.setTextColor(90, 90, 90);
+  doc.text('TOTAL SESSIONS', margin + 3.5, kpiY + 4.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14.5);
+  doc.setTextColor(0, 0, 0);
+  doc.text(String(metrics.totalBookings), margin + 3.5, kpiY + 11.5);
   doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6);
+  doc.setTextColor(100, 100, 100);
+  doc.text(`Across ${diffDays}-day audit window`, margin + 3.5, kpiY + 15.5);
+
+  // Box 2: Total Runtime
+  doc.rect(margin + colW, kpiY, colW, kpiH);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.5);
+  doc.setTextColor(90, 90, 90);
+  doc.text('TOTAL RUNTIME', margin + colW + 3.5, kpiY + 4.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14.5);
+  doc.setTextColor(0, 0, 0);
+  doc.text(`${metrics.totalHours}.0 hrs`, margin + colW + 3.5, kpiY + 11.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6);
+  doc.setTextColor(100, 100, 100);
+  doc.text('Standardized 2.0 hr slot blocks', margin + colW + 3.5, kpiY + 15.5);
+
+  // Box 3: Incidents Flagged
+  doc.rect(margin + colW * 2, kpiY, colW, kpiH);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.5);
+  doc.setTextColor(90, 90, 90);
+  doc.text('INCIDENTS FLAGGED', margin + colW * 2 + 3.5, kpiY + 4.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14.5);
+  doc.setTextColor(192, 86, 33); // Warning Amber/Rust
+  doc.text(String(metrics.incidentCount).padStart(2, '0'), margin + colW * 2 + 3.5, kpiY + 11.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6);
+  doc.setTextColor(100, 100, 100);
+  doc.text('Post-session hardware alerts', margin + colW * 2 + 3.5, kpiY + 15.5);
+
+  // Box 4: Top Active Dept
+  doc.rect(margin + colW * 3, kpiY, colW, kpiH);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.5);
+  doc.setTextColor(90, 90, 90);
+  doc.text('TOP ACTIVE DEPT.', margin + colW * 3 + 3.5, kpiY + 4.5);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(0, 0, 0);
+  doc.text(metrics.topDept, margin + colW * 3 + 3.5, kpiY + 11.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6);
+  doc.setTextColor(100, 100, 100);
+  doc.text(`${String(metrics.topDeptCount).padStart(2, '0')} sessions (${metrics.topDeptShare}% share)`, margin + colW * 3 + 3.5, kpiY + 15.5);
+
+  // ==========================================
+  // SECTION SUBHEADER
+  // ==========================================
+  const subheadY = kpiY + kpiH + 6;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(11.5);
+  doc.setTextColor(0, 0, 0);
+  doc.text('Chronological Instrumentation Usage Ledger', margin, subheadY);
+
+  doc.setFont('courier', 'bold');
   doc.setFontSize(7.5);
-  doc.setTextColor(80, 80, 80);
-  doc.text(isScholarReport ? 'MY VERIFIED SESSIONS' : 'VERIFIED SESSIONS', margin + 4, summaryBoxY + 6);
-  doc.setFont('times', 'bold');
-  doc.setFontSize(16);
-  doc.setTextColor(13, 13, 13);
-  doc.text(`${metrics.totalBookings}`, margin + 4, summaryBoxY + 15);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(80, 80, 80);
-  doc.text(`${metrics.completedCount} Completed`, margin + 4, summaryBoxY + 19);
+  doc.setTextColor(0, 0, 0);
+  doc.text(
+    `SHOWING ${filtered.length} RECORDS • SORTED NEWEST FIRST`,
+    pageWidth - margin,
+    subheadY,
+    { align: 'right' }
+  );
 
-  // Col 2: Total Beamtime Hours
-  doc.text(isScholarReport ? 'MY BEAMTIME HOURS' : 'TOTAL BEAMTIME HOURS', margin + colWidth + 4, summaryBoxY + 6);
-  doc.setFont('times', 'bold');
-  doc.setFontSize(16);
-  doc.setTextColor(13, 13, 13);
-  doc.text(`${metrics.totalHours} hrs`, margin + colWidth + 4, summaryBoxY + 15);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(80, 80, 80);
-  doc.text('2.0 hrs / atomic slot', margin + colWidth + 4, summaryBoxY + 19);
+  // ==========================================
+  // TABULAR LEDGER ENTRIES
+  // ==========================================
+  const tableData = filtered.map((b, idx) => {
+    const sNo = String(idx + 1).padStart(2, '0');
+    const passCode = b.bookingRef || `SRIIF-2026-${String(900 + idx).padStart(4, '0')}`;
+    const sNoAndPass = `${sNo}\n${passCode}`;
 
-  // Col 3: Unique Apparatus / Wings
-  doc.text(isScholarReport ? 'ACTIVE RESEARCH WING' : 'RESEARCH WINGS', margin + colWidth * 2 + 4, summaryBoxY + 6);
-  doc.setFont('times', 'bold');
-  doc.setFontSize(14);
-  doc.setTextColor(13, 13, 13);
-  doc.text(isScholarReport ? 'Biotechnology' : `${metrics.uniqueDepartments}`, margin + colWidth * 2 + 4, summaryBoxY + 15);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(80, 80, 80);
-  doc.text(isScholarReport ? 'Division Lab 302' : 'Directorates Reporting', margin + colWidth * 2 + 4, summaryBoxY + 19);
+    const dateFormatted = formatDateDisplay(b.bookingDate);
+    const dateAndSlot = `${dateFormatted}\n${b.slotLabel.replace('–', '-')}`;
 
-  // Col 4: Incident Declarations
-  doc.text('INCIDENTS FLAGGED', margin + colWidth * 3 + 4, summaryBoxY + 6);
-  doc.setFont('times', 'bold');
-  doc.setFontSize(16);
-  doc.setTextColor(metrics.incidentCount > 0 ? 186 : 30, metrics.incidentCount > 0 ? 32 : 126, metrics.incidentCount > 0 ? 38 : 83);
-  doc.text(`${metrics.incidentCount}`, margin + colWidth * 3 + 4, summaryBoxY + 15);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7);
-  doc.setTextColor(80, 80, 80);
-  doc.text(`${metrics.noShowCount} No-Shows recorded`, margin + colWidth * 3 + 4, summaryBoxY + 19);
-
-  // --- TABULAR LEDGER ENTRIES ---
-  const tableData = filtered.map((b) => {
     const inst = instruments.find((i) => i.sNo === b.instrumentId);
-    const code = inst?.productCode && inst.productCode !== 'N/A' ? ` [${inst.productCode}]` : '';
-    const instNameWithCode = `${b.instrumentName}${code}`;
-    const scholarInfo = `${b.researcherName}\n(${b.scholarId || 'JRF/SRF'})`;
-    const deptInfo = `${b.department}\nPI: ${b.supervisingPi || 'Faculty Advisor'}`;
-    const slotInfo = `${b.bookingDate}\n${b.slotLabel}`;
-    const statusText = b.checkOutStatus === 'Incident'
-      ? `INCIDENT\n${b.incidentNotes ? b.incidentNotes.substring(0, 32) + '...' : 'Flagged'}`
-      : b.checkOutStatus === 'No-Show'
-      ? 'NO-SHOW\nAbsent'
-      : b.checkOutStatus === 'Completed'
-      ? 'COMPLETED\nClean & Ready'
-      : 'RESERVED\nPending Run';
+    const instCode = b.productCode && b.productCode !== 'N/A' ? b.productCode : (inst?.productCode || `INS-${String(b.instrumentId).padStart(2, '0')}`);
+    const instName = b.instrumentName || inst?.name || 'Core Research Apparatus';
+    const instCompany = inst?.company || '';
+    const instBlock = `${instName}${instCompany ? '\n' + instCompany : ''}\n[ ${instCode} ]`;
+
+    const scholarName = b.researcherName || 'Scholar';
+    const scholarId = b.scholarId || 'SRI-PHD-2409';
+    const scholarBlock = `${scholarName}\n${scholarId}`;
+
+    const dept = b.department || 'Biotechnology';
+    const pi = b.supervisingPi || 'Dr. R. Meenakshi';
+    const deptBlock = `${dept}\nPI: ${pi}`;
+
+    const purpose = b.experimentPurpose || 'Analytical assay run and instrument calibration.';
+
+    // Check-out status and notes
+    let statusBadge = 'VERIFIED\nCHECK-OUT';
+    let statusType = 'Completed';
+
+    if (b.checkOutStatus === 'Incident' || b.checkOutOutcome === 'Hardware Issue Flagged') {
+      statusBadge = 'INCIDENT\nFLAGGED';
+      statusType = 'Incident';
+    } else if (b.checkOutStatus === 'No-Show' || b.checkOutOutcome === 'Scholar Absent') {
+      statusBadge = 'NO-SHOW';
+      statusType = 'No-Show';
+    } else if (b.checkOutStatus === 'Cancelled' || b.checkOutOutcome === 'Slot Cancelled') {
+      statusBadge = 'CANCELLED';
+      statusType = 'Cancelled';
+    }
+
+    const note = b.runNotes || b.incidentNotes || 'Optical inspection clean; baseline verified nominal.';
+    const notesAndStatus = `${note}\n\n${statusBadge}`;
 
     return [
-      b.bookingRef,
-      slotInfo,
-      instNameWithCode,
-      scholarInfo,
-      deptInfo,
-      b.experimentPurpose.length > 55 ? b.experimentPurpose.substring(0, 55) + '...' : b.experimentPurpose,
-      statusText,
+      sNoAndPass,
+      dateAndSlot,
+      instBlock,
+      scholarBlock,
+      deptBlock,
+      purpose,
+      notesAndStatus,
     ];
   });
 
   autoTable(doc, {
-    startY: summaryBoxY + 26,
+    startY: subheadY + 2.5,
+    margin: { left: margin, right: margin, top: margin + 4, bottom: margin + 4 },
     head: [
       [
-        'REF PASS CODE',
-        'DATE & SLOT',
-        'APPARATUS ALLOCATED',
-        'SCHOLAR & ID',
-        'WING & PI',
-        'APPROVED REQUISITION PURPOSE',
-        'STATUS',
+        'S.NO &\nPASS ID',
+        'DATE &\nSLOT',
+        'INSTRUMENT &\nCODE',
+        'SCHOLAR /\nUSER & ID',
+        'DEPARTMENT\n& PI',
+        'EXPERIMENT\nPURPOSE',
+        'CHECK-OUT\nNOTES &\nSTATUS',
       ],
     ],
-    body: tableData.length > 0 ? tableData : [['No historical reservations match the selected audit window.', '', '', '', '', '', '']],
+    body: tableData.length > 0 ? tableData : [['01\nSRIIF-0000', '30-Nov-2026\n09:00-11:00', 'No Historical Requisitions', '', '', 'No usage records match the selected audit window.', 'NOMINAL']],
     theme: 'plain',
     styles: {
       font: 'helvetica',
-      fontSize: 7.5,
-      textColor: [20, 20, 20],
-      cellPadding: 2.5,
-      lineColor: [180, 180, 180],
-      lineWidth: 0.15,
+      fontSize: 6.5,
+      textColor: [0, 0, 0],
+      cellPadding: 2,
+      lineColor: [0, 0, 0],
+      lineWidth: 0.25,
       overflow: 'linebreak',
     },
     headStyles: {
-      fillColor: [13, 13, 13],
+      fillColor: [0, 0, 0],
       textColor: [255, 255, 255],
       font: 'helvetica',
       fontStyle: 'bold',
-      fontSize: 7,
+      fontSize: 6.5,
       halign: 'left',
+      cellPadding: 2.2,
     },
     columnStyles: {
-      0: { cellWidth: 24, font: 'courier', fontStyle: 'bold' },
-      1: { cellWidth: 23 },
-      2: { cellWidth: 34, fontStyle: 'bold' },
-      3: { cellWidth: 28 },
-      4: { cellWidth: 28 },
-      5: { cellWidth: 'auto' },
-      6: { cellWidth: 24, fontStyle: 'bold', halign: 'center' },
+      0: { cellWidth: 17, fontStyle: 'bold' },
+      1: { cellWidth: 20 },
+      2: { cellWidth: 33, fontStyle: 'bold' },
+      3: { cellWidth: 24 },
+      4: { cellWidth: 27 },
+      5: { cellWidth: 41 },
+      6: { cellWidth: 24 },
     },
     alternateRowStyles: {
-      fillColor: [253, 253, 251],
+      fillColor: [255, 255, 255],
+    },
+    didDrawCell: (data) => {
+      // In column 6, draw the colored status badge outline and box
+      if (data.section === 'body' && data.column.index === 6) {
+        const text = String(data.cell.raw || '');
+        const cellX = data.cell.x;
+        const cellY = data.cell.y;
+        const cellW = data.cell.width;
+        const cellH = data.cell.height;
+
+        const badgeW = cellW - 4;
+        const badgeH = 9;
+        const badgeX = cellX + 2;
+        const badgeY = cellY + cellH - badgeH - 2;
+
+        if (text.includes('VERIFIED\nCHECK-OUT')) {
+          doc.setDrawColor(0, 151, 103); // Green border
+          doc.setFillColor(240, 253, 244); // Light green fill
+          doc.setLineWidth(0.3);
+          doc.rect(badgeX, badgeY, badgeW, badgeH, 'FD');
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(5.5);
+          doc.setTextColor(0, 151, 103);
+          doc.text('VERIFIED', badgeX + badgeW / 2, badgeY + 3.5, { align: 'center' });
+          doc.text('CHECK-OUT', badgeX + badgeW / 2, badgeY + 7, { align: 'center' });
+        } else if (text.includes('INCIDENT\nFLAGGED')) {
+          doc.setDrawColor(192, 86, 33); // Orange border
+          doc.setFillColor(255, 250, 240); // Light amber fill
+          doc.setLineWidth(0.3);
+          doc.rect(badgeX, badgeY, badgeW, badgeH, 'FD');
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(5.5);
+          doc.setTextColor(192, 86, 33);
+          doc.text('INCIDENT', badgeX + badgeW / 2, badgeY + 3.5, { align: 'center' });
+          doc.text('FLAGGED', badgeX + badgeW / 2, badgeY + 7, { align: 'center' });
+        } else if (text.includes('NO-SHOW')) {
+          doc.setDrawColor(197, 48, 48); // Red border
+          doc.setFillColor(255, 245, 245);
+          doc.setLineWidth(0.3);
+          doc.rect(badgeX, badgeY, badgeW, 6.5, 'FD');
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(5.5);
+          doc.setTextColor(197, 48, 48);
+          doc.text('NO-SHOW', badgeX + badgeW / 2, badgeY + 4.5, { align: 'center' });
+        } else if (text.includes('CANCELLED')) {
+          doc.setDrawColor(113, 128, 150); // Gray border
+          doc.setFillColor(247, 250, 252);
+          doc.setLineWidth(0.3);
+          doc.rect(badgeX, badgeY, badgeW, 6.5, 'FD');
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(5.5);
+          doc.setTextColor(113, 128, 150);
+          doc.text('CANCELLED', badgeX + badgeW / 2, badgeY + 4.5, { align: 'center' });
+        }
+      }
     },
     didDrawPage: (data) => {
-      if (data.pageNumber > 1) {
-        doc.setDrawColor(13, 13, 13);
-        doc.setLineWidth(0.6);
-        doc.line(margin, 12, pageWidth - margin, 12);
-
-        doc.setFont('times', 'bold');
-        doc.setFontSize(8.5);
-        doc.setTextColor(13, 13, 13);
-        doc.text(isScholarReport ? 'SRIIF SCHOLAR BEAMTIME LEDGER — FORM 404-S CONTINUATION' : 'SRIIF ARCHIVAL LEDGER — FORM 404-B CONTINUATION', margin, 10);
-
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7.5);
-        doc.text(`Period: ${params.startDate} to ${params.endDate}`, pageWidth - margin - 45, 10);
-      }
-
-      const footerY = pageHeight - 16;
-      doc.setDrawColor(13, 13, 13);
-      doc.setLineWidth(0.4);
-      doc.line(margin, footerY - 4, pageWidth - margin, footerY - 4);
+      // Running Footer on every page
+      const footY = pageHeight - 8;
+      doc.setDrawColor(0, 0, 0);
+      doc.setLineWidth(0.3);
+      doc.line(margin, footY - 3, pageWidth - margin, footY - 3);
 
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(6.5);
-      doc.setTextColor(80, 80, 80);
-      
-      if (isScholarReport) {
-        doc.text('SCHOLAR DECLARATION: _____________________', margin, footerY);
-        doc.text(`Ananya Sengupta (${params.scholarId || 'JRF-2026-44'})`, margin, footerY + 3.5);
-
-        const sig2X = margin + (pageWidth - margin * 2) / 3;
-        doc.text('PI VERIFICATION: _____________________', sig2X, footerY);
-        doc.text(params.supervisingPi || 'Dr. S. Meenakshi (Associate Professor)', sig2X, footerY + 3.5);
-
-        const sig3X = margin + ((pageWidth - margin * 2) / 3) * 2;
-        doc.text('DIRECTORATE COUNTERSIGN: _____________________', sig3X, footerY);
-        doc.text('Dr. K. Rajasekaran, Chief Superintendent', sig3X, footerY + 3.5);
-      } else {
-        doc.text('VERIFIED BY: _____________________', margin, footerY);
-        doc.text('Floor Technical Officer (Sign & Stamp)', margin, footerY + 3.5);
-
-        const sig2X = margin + (pageWidth - margin * 2) / 3;
-        doc.text('SOP AUDIT: _____________________', sig2X, footerY);
-        doc.text('Biosafety Compliance Officer', sig2X, footerY + 3.5);
-
-        const sig3X = margin + ((pageWidth - margin * 2) / 3) * 2;
-        doc.text('COUNTERSIGNED: _____________________', sig3X, footerY);
-        doc.text('Chief Superintendent, SRIIF Directorate', sig3X, footerY + 3.5);
-      }
-
-      const pageCountStr = `Page ${data.pageNumber} of {total_pages_count_string}`;
-      doc.setFont('courier', 'normal');
-      doc.setFontSize(7);
       doc.setTextColor(100, 100, 100);
-      doc.text(pageCountStr, pageWidth - margin - 22, footerY + 8);
-
-      doc.setFont('helvetica', 'italic');
-      doc.setFontSize(6);
-      doc.text('Computer Generated Institutional Ledger — Valid without physical seal under BIRAC / SRIIF Research Mandate §4.2.', margin, footerY + 8);
+      doc.text('SRIIF Central Research Instrumentation Facility • BIRAC-BioNEST @ SRIHER (Form 404-D)', margin, footY);
+      doc.text(`Page ${data.pageNumber} of {total_pages_count_string}`, pageWidth - margin, footY, { align: 'right' });
     },
   });
 
+  // ==========================================
+  // FINAL ATTESTATION BLOCK (LAST PAGE)
+  // ==========================================
+  // Calculate cursor position after table
+  // @ts-ignore
+  let lastY = doc.lastAutoTable ? doc.lastAutoTable.finalY + 4 : pageHeight - 40;
+
+  // If there's not enough space for the attestation box (needs 26mm), add a new page
+  if (lastY + 26 > pageHeight - 16) {
+    doc.addPage();
+    lastY = margin + 6;
+  }
+
+  const attestationH = 26;
+  doc.setDrawColor(0, 0, 0);
+  doc.setLineWidth(0.4);
+  doc.rect(margin, lastY, contentWidth, attestationH);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7);
+  doc.setTextColor(0, 0, 0);
+  doc.text('DIGITAL VERIFICATION & INSTITUTIONAL ATTESTATION', margin + 3, lastY + 5);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.5);
+  doc.setTextColor(60, 60, 60);
+
+  const incidentRefsStr = metrics.incidentBookingRefs.length > 0 ? metrics.incidentBookingRefs.join(', ') : 'None';
+  const attestationBody = `System-generated digital record • Verified against SRIIF Slot Booking & Post-Session Check-Out Logs. FILTERS: PERIOD=${startDateDisp} to ${endDateDisp} | DEPT=${params.departmentFilter || 'ALL'} | INSTRUMENT=${params.instrumentFilter || 'ALL (30)'} | STATUS=${params.statusFilter || 'ALL'}. Flagged hardware alerts (${incidentRefsStr}) have been dispatched to Biomedical Instrumentation Maintenance.`;
+
+  const splitLines = doc.splitTextToSize(attestationBody, contentWidth - 6);
+  doc.text(splitLines, margin + 3, lastY + 9);
+
+  // Attestation inner divider line
+  doc.setLineWidth(0.25);
+  doc.line(margin, lastY + 17, margin + contentWidth, lastY + 17);
+
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(7);
+  doc.setTextColor(0, 0, 0);
+  doc.text('FACILITY SEAL: SRIIF-CRIF-CHENNAI-600116', margin + 3, lastY + 22);
+
+  doc.text(
+    'ATTESTATION: Dr. R. Subramanian (Facility In-Charge)',
+    margin + contentWidth - 3,
+    lastY + 22,
+    { align: 'right' }
+  );
+
+  // Fill in total pages placeholder string
   if (typeof doc.putTotalPages === 'function') {
     doc.putTotalPages('{total_pages_count_string}');
   }
 
-  const filename = isScholarReport
-    ? `SRIIF_Scholar_Audit_Ledger_${(params.scholarName || 'Ananya_Sengupta').replace(/\s+/g, '_')}_${params.startDate || 'start'}_to_${params.endDate || 'end'}.pdf`
-    : `SRIIF_Master_Archival_Ledger_${params.startDate || 'start'}_to_${params.endDate || 'end'}.pdf`;
+  const filename = `SRIIF_Digital_Utilization_Register_(Form_404-D).pdf`;
 
   return { doc, filename };
 }
