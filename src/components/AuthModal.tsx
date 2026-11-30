@@ -83,6 +83,8 @@ export const AuthModal: React.FC = () => {
 
   const handleTabChange = (role: UserRole) => {
     setSelectedRole(role);
+    setAuthMode('signin');
+    setRegStep('form');
     setEmail(role === 'admin' ? 'admin.superintendent@gmail.com' : 'scholar.ananya@gmail.com');
     setPassword('');
     setErrorMsg(null);
@@ -231,7 +233,7 @@ export const AuthModal: React.FC = () => {
             onClick={() => handleTabChange('researcher')}
             className={`py-2 px-3 text-xs font-anton uppercase tracking-wider text-center rounded-xl transition-all cursor-pointer ${
               selectedRole === 'researcher'
-                ? 'bg-[#0a1630] text-[#3d7fd6] shadow-xs'
+                ? 'bg-[#0a1630] text-white shadow-xs font-bold'
                 : 'text-[#0a1630]/70 hover:bg-neutral-200'
             }`}
           >
@@ -242,7 +244,7 @@ export const AuthModal: React.FC = () => {
             onClick={() => handleTabChange('admin')}
             className={`py-2 px-3 text-xs font-anton uppercase tracking-wider text-center rounded-xl transition-all cursor-pointer ${
               selectedRole === 'admin'
-                ? 'bg-[#0a1630] text-[#3d7fd6] shadow-xs'
+                ? 'bg-[#0a1630] text-white shadow-xs font-bold'
                 : 'text-[#0a1630]/70 hover:bg-neutral-200'
             }`}
           >
@@ -341,11 +343,11 @@ export const AuthModal: React.FC = () => {
             </div>
           ) : (
             <>
-              {/* Institutional Verified Profile Banner */}
+              {/* Institutional Domain Banner (Password Leak Fixed - QA-02) */}
           <div className="p-3.5 bg-[#f8f9fa] border border-[#d3dde8] rounded-2xl text-xs font-satoshi space-y-1">
             <div className="flex items-center justify-between">
               <span className="font-mono-code text-[10px] font-bold uppercase tracking-wider text-[#0a1630]/60">
-                VERIFIED DIRECTORY TARGET
+                INSTITUTIONAL DIRECTORY DOMAIN
               </span>
               <span
                 className={`text-[9px] font-mono-code font-bold px-2 py-0.5 rounded-full uppercase border ${
@@ -354,23 +356,16 @@ export const AuthModal: React.FC = () => {
                     : 'bg-[#009767]/10 text-[#009767] border-[#009767]/20'
                 }`}
               >
-                {selectedRole === 'admin' ? 'Chief Superintendent' : 'Doctoral JRF'}
+                {selectedRole === 'admin' ? 'Chief Superintendent' : 'Senior Research Fellow'}
               </span>
             </div>
             <div className="font-anton text-base uppercase text-[#0a1630]">
-              {selectedRole === 'admin' ? 'Dr. K. Rajasekaran' : 'Ananya Sengupta'}
+              {selectedRole === 'admin' ? 'Facility Administration' : 'Doctoral Research Scholar'}
             </div>
             <div className="text-[11px] font-mono-code text-[#0a1630]/70">
-              ID: {selectedRole === 'admin' ? 'DIR-SRIIF-01' : 'JRF-2026-44'} &nbsp;•&nbsp;{' '}
               {selectedRole === 'admin'
-                ? 'Central Research Instrumentation Directorate'
-                : 'Department of Biotechnology'}
-            </div>
-            <div className="pt-1.5 mt-1 border-t border-[#d3dde8] text-[10px] font-mono-code text-[#0a1630]/60 flex items-center justify-between">
-              <span>Verified Key:</span>
-              <code className="bg-white px-2 py-0.5 rounded-md border border-[#d3dde8] font-bold text-[#0a1630]">
-                {selectedRole === 'admin' ? 'Admin@SRIIF2026' : 'Scholar@SRIIF2026'}
-              </code>
+                ? 'Central Research Instrumentation Directorate • BioNEST @ SRIHER'
+                : 'Department of Biotechnology • BIRAC-BioNEST'}
             </div>
           </div>
 
@@ -499,20 +494,26 @@ export const AuthModal: React.FC = () => {
             </button>
           </form>
 
-              {/* Toggle Register / Sign In */}
+              {/* Toggle Register / Sign In (Only for Scholars - QA-05 Fix) */}
               <div className="text-center pt-2 border-t border-[#d3dde8]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode(authMode === 'signin' ? 'register' : 'signin');
-                    setErrorMsg(null);
-                  }}
-                  className="text-xs font-satoshi text-[#0a1630]/70 hover:text-[#0a1630] underline underline-offset-4"
-                >
-                  {authMode === 'signin'
-                    ? "Don't have an institutional profile? Register here"
-                    : 'Already registered? Sign in here'}
-                </button>
+                {selectedRole === 'researcher' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode(authMode === 'signin' ? 'register' : 'signin');
+                      setErrorMsg(null);
+                    }}
+                    className="text-xs font-satoshi text-[#0a1630]/70 hover:text-[#0a1630] underline underline-offset-4 cursor-pointer"
+                  >
+                    {authMode === 'signin'
+                      ? "Don't have an institutional profile? Register here"
+                      : 'Already registered? Sign in here'}
+                  </button>
+                ) : (
+                  <span className="text-[11px] font-mono-code text-[#0a1630]/50">
+                    Facility Admin access is provisioned by SRIIF Directorate.
+                  </span>
+                )}
               </div>
             </>
           )}

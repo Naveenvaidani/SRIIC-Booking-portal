@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useLab } from '../context/LabContext';
+import { useAuth } from '../context/AuthContext';
 import { STANDARD_SLOTS, Booking } from '../types';
 import {
   Calendar,
@@ -19,10 +20,15 @@ import {
 
 interface TomorrowScheduleProps {
   onGoToDirectory: () => void;
+  onOpenBookingPass?: (booking: Booking) => void;
 }
 
-export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({ onGoToDirectory }) => {
+export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({
+  onGoToDirectory,
+  onOpenBookingPass,
+}) => {
   const { bookings, tomorrowStr, tomorrowFormatted, cancelBooking, instruments } = useLab();
+  const { user, isAuthenticated } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [slotFilter, setSlotFilter] = useState<string>('ALL');
@@ -205,56 +211,77 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({ onGoToDirect
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#0a1630]/10">
-                {filteredBookings.map((b) => (
-                  <tr key={b.id} className="hover:bg-[#f8f9fa] transition-colors">
-                    <td className="py-3 px-4 font-mono-code font-bold text-xs text-[#1b60b1]">
-                      {b.bookingRef}
-                    </td>
-                    <td className="py-3 px-4 font-mono-code font-bold text-xs text-[#0a1630]">
-                      <span className="bg-[#0a1630]/5 border border-[#d3dde8] px-2 py-0.5 rounded-md">
-                        {b.slotLabel}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 font-satoshi font-bold text-sm text-[#0a1630]">
-                      {b.instrumentName}
-                    </td>
-                    <td className="py-3 px-4 font-bold text-[#0a1630]">
-                      {b.researcherName}
-                    </td>
-                    <td className="py-3 px-4 text-xs text-[#0a1630]/70">
-                      {b.department}
-                    </td>
-                    <td className="py-3 px-4 text-xs text-[#0a1630]/70 italic max-w-xs truncate" title={b.experimentPurpose}>
-                      &quot;{b.experimentPurpose}&quot;
-                    </td>
-                    <td className="py-3 px-4 text-center">
-                      {cancellingId === b.id ? (
-                        <div className="flex items-center justify-center gap-1">
+                {filteredBookings.map((b) => {
+                  const canCancel = isAuthenticated && (user?.role === 'admin' || user?.email?.toLowerCase() === b.contactEmail.toLowerCase());
+                  return (
+                    <tr key={b.id} className="hover:bg-[#f8f9fa] transition-colors">
+                      <td className="py-3 px-4 font-mono-code font-bold text-xs text-[#1b60b1] whitespace-nowrap">
+                        {onOpenBookingPass ? (
                           <button
-                            onClick={() => handleCancel(b.id)}
-                            className="px-2 py-1 bg-red-600 text-white text-[11px] font-anton uppercase rounded-md"
+                            type="button"
+                            onClick={() => onOpenBookingPass(b)}
+                            className="hover:underline cursor-pointer flex items-center gap-1 font-bold"
+                            title="Click to view authenticated Form 404 pass"
                           >
-                            Confirm
+                            <span>{b.bookingRef}</span>
+                            <span className="text-[10px] text-[#1b60b1]/60">↗</span>
                           </button>
-                          <button
-                            onClick={() => setCancellingId(null)}
-                            className="px-2 py-1 bg-neutral-200 text-[#0a1630] text-[11px] font-anton uppercase rounded-md"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          onClick={() => setCancellingId(b.id)}
-                          className="p-1.5 text-neutral-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                          title="Revoke Slot Reservation"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                        ) : (
+                          <span>{b.bookingRef}</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-4 font-mono-code font-bold text-xs text-[#0a1630] whitespace-nowrap">
+                        <span className="bg-[#0a1630]/5 border border-[#d3dde8] px-2 py-0.5 rounded-md">
+                          {b.slotLabel}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 font-satoshi font-bold text-sm text-[#0a1630]">
+                        {b.instrumentName}
+                      </td>
+                      <td className="py-3 px-4 font-bold text-[#0a1630]">
+                        {b.researcherName}
+                      </td>
+                      <td className="py-3 px-4 text-xs text-[#0a1630]/70">
+                        {b.department}
+                      </td>
+                      <td className="py-3 px-4 text-xs text-[#0a1630]/70 italic max-w-xs truncate" title={b.experimentPurpose}>
+                        &quot;{b.experimentPurpose}&quot;
+                      </td>
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        {canCancel ? (
+                          cancellingId === b.id ? (
+                            <div className="flex items-center justify-center gap-1">
+                              <button
+                                onClick={() => handleCancel(b.id)}
+                                className="px-2 py-1 bg-red-600 text-white text-[11px] font-anton uppercase rounded-md cursor-pointer"
+                              >
+                                Confirm
+                              </button>
+                              <button
+                                onClick={() => setCancellingId(null)}
+                                className="px-2 py-1 bg-neutral-200 text-[#0a1630] text-[11px] font-anton uppercase rounded-md cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => setCancellingId(b.id)}
+                              className="p-1.5 text-neutral-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                              title="Revoke Slot Reservation"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )
+                        ) : (
+                          <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-mono-code font-bold uppercase bg-emerald-50 text-[#009767] border border-emerald-200">
+                            Confirmed
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

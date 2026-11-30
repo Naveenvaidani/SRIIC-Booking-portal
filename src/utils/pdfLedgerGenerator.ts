@@ -67,9 +67,15 @@ export function filterBookingsForAudit(
   params: AuditFilterParams
 ): Booking[] {
   return bookings.filter((b) => {
-    // 0. Scholar-only filtering if requested
-    if (params.scholarEmailFilter && b.contactEmail.toLowerCase() !== params.scholarEmailFilter.toLowerCase()) {
-      return false;
+    // 0. Scholar-only filtering if requested (Matches email, scholar ID, or name - QA-16 fix)
+    if (params.scholarEmailFilter) {
+      const emailMatch = b.contactEmail.toLowerCase() === params.scholarEmailFilter.toLowerCase();
+      const firstName = params.scholarName ? params.scholarName.toLowerCase().split(' ')[0] : '';
+      const nameMatch = firstName && b.researcherName.toLowerCase().includes(firstName);
+      const idMatch = params.scholarId && b.scholarId === params.scholarId;
+      if (!emailMatch && !nameMatch && !idMatch) {
+        return false;
+      }
     }
 
     // 1. Date Range

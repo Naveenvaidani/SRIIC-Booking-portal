@@ -114,8 +114,12 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
           <span className="font-anton text-[11px] uppercase tracking-wide leading-none">
             {isAuthenticated ? (user?.role === 'admin' ? 'Directorate' : 'Scholar') : 'Portals'}
           </span>
-          <span className="text-[9px] font-mono-code text-neutral-400 leading-none mt-0.5 max-w-[85px] truncate">
-            {isAuthenticated ? user?.name.split(' ')[0] : 'Sign In'}
+          <span className="text-[9px] font-mono-code text-neutral-400 leading-none mt-0.5 max-w-[115px] truncate">
+            {isAuthenticated
+              ? user?.role === 'admin'
+                ? 'Dr. Rajasekaran'
+                : user?.name.split(' ')[0]
+              : 'Sign In'}
           </span>
         </div>
 

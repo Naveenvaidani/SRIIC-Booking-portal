@@ -58,6 +58,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   const [contactPhone, setContactPhone] = useState('');
   const [experimentPurpose, setExperimentPurpose] = useState('');
   const [safetyAcknowledged, setSafetyAcknowledged] = useState(false);
+  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
 
   // Validation Error State
   const [formError, setFormError] = useState<string | null>(null);
@@ -80,6 +81,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       setSelectedSlotId('');
       setFormError(null);
       setSafetyAcknowledged(false);
+      setHasAttemptedSubmit(false);
       setBookingStep('details');
       setOtpInput('');
       setGeneratedOtp('');
@@ -100,8 +102,27 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   const chosenSlot = slots.find((s) => s.slotId === selectedSlotId);
   const finalDepartment = department === 'OTHER' ? customDepartment.trim() : department;
 
+  const getInstrumentSopDeclaration = (inst: Instrument): string => {
+    if (inst.sopSummary) {
+      return `Mandatory Safety & SOP Compliance Sign-off: I certify that I have read and will strictly abide by the apparatus protocol: "${inst.sopSummary}". I will wear mandatory PPE, clean work surfaces post-run, and immediately log any calibration or mechanical anomalies.`;
+    }
+    const cat = inst.category.toLowerCase();
+    const name = inst.name.toLowerCase();
+    if (cat.includes('centrifug') || name.includes('centrifug')) {
+      return 'Mandatory Safety & SOP Compliance Sign-off: I certify that all centrifuge tubes and buckets are precisely counterbalanced by weight before spin initiation, aerosol containment lids are secured, and maximum rated rotor RCF is strictly observed.';
+    }
+    if (cat.includes('spectro') || cat.includes('imaging') || name.includes('nanodrop') || name.includes('implen')) {
+      return 'Mandatory Safety & SOP Compliance Sign-off: I certify that quartz sample pedestals and cuvettes will be wiped with lint-free optical lens paper and deionized water post-run, with zero abrasive contact or residual corrosive reagents.';
+    }
+    if (cat.includes('cell') || cat.includes('tissue') || cat.includes('laminar') || cat.includes('biosafety')) {
+      return 'Mandatory Safety & SOP Compliance Sign-off: I certify that proper aseptic containment PPE will be maintained, 70% isopropanol surface decontamination performed post-run, and biohazard consumables routed to designated autoclave disposal.';
+    }
+    return 'Mandatory Safety & SOP Compliance Sign-off: I certify that I have read the standard operating procedure for this apparatus, will wear required institutional PPE, sanitize the benchtop post-run, and immediately report any operational irregularities.';
+  };
+
   const handleProceedToOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    setHasAttemptedSubmit(true);
     setFormError(null);
 
     if (!user) {
@@ -250,7 +271,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[70] flex justify-end bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200">
       {/* Flux Brutalist Drawer Panel */}
       <div className="w-full max-w-2xl bg-white border-l-2 border-[#0a1630] h-full overflow-y-auto flex flex-col justify-between shadow-2xl relative">
         {/* Drawer Header */}
@@ -487,6 +508,13 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                   );
                 })}
               </div>
+
+              {hasAttemptedSubmit && !selectedSlotId && (
+                <div className="p-2.5 bg-red-50 border border-red-300 text-red-700 text-xs rounded-xl flex items-center gap-1.5 font-bold">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
+                  <span>Please select an available 2-hour reservation slot window above.</span>
+                </div>
+              )}
             </div>
 
             {/* Step 2: Researcher Identity */}
@@ -621,7 +649,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             </div>
 
             {/* Step 3: SOP Safety Declaration */}
-            <div className="p-4 bg-[#f8f9fa] border border-[#d3dde8] rounded-xl space-y-2">
+            <div className={`p-4 rounded-xl space-y-2 border transition-all ${
+              hasAttemptedSubmit && !safetyAcknowledged
+                ? 'bg-red-50/60 border-red-400 ring-1 ring-red-400'
+                : 'bg-[#f8f9fa] border-[#d3dde8]'
+            }`}>
               <label className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
@@ -631,7 +663,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                   className="mt-1 w-4 h-4 text-[#0a1630] focus:ring-[#1b60b1] border-neutral-300 rounded-sm cursor-pointer"
                 />
                 <span className="font-satoshi text-xs text-[#0a1630] leading-relaxed">
-                  <strong>Mandatory Safety & SOP Compliance Sign-off:</strong> I certify that I have read the standard operating procedure for this apparatus. I agree to counterbalance centrifuge buckets, wear required containment PPE, clean pedestals with deionized water post-run, and immediately report any thermal/mechanical irregularities.
+                  {getInstrumentSopDeclaration(instrument)}
                 </span>
               </label>
             </div>

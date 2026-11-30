@@ -38,17 +38,56 @@ function TrackingPortalContent() {
   // Active view: 'portal' (default full Flux tracking experience) or dedicated sub-views
   const [activeView, setActiveView] = useState<'portal' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print'>('portal');
   const [heroSearchQuery, setHeroSearchQuery] = useState('');
+  const [initialConditionFilter, setInitialConditionFilter] = useState<'ALL' | 'Working' | 'Not Working'>('ALL');
   const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
   const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState(false);
   const { isAuthenticated, openAuthModal } = useAuth();
 
-  // Automatically show the portal overview modal on initial visit
+  // Hash-based routing synchronization (QA-08, QA-09)
+  const navigateToView = (view: 'portal' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print', hashOverride?: string) => {
+    setActiveView(view);
+    const hash = hashOverride || (view === 'portal' ? '' : `#${view}`);
+    if (window.location.hash !== hash) {
+      window.history.pushState(null, '', hash || window.location.pathname);
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  // Sync state from hash on mount and on browser back/forward
   React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsWelcomeModalOpen(true);
-    }, 700);
-    return () => clearTimeout(timer);
+    const handleHashSync = () => {
+      const hash = window.location.hash.toLowerCase();
+      if (hash === '#schedule') {
+        setActiveView('schedule');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      } else if (hash === '#manual' || hash === '#sop') {
+        setActiveView('manual');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      } else if (hash === '#admin') {
+        setActiveView('admin');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      } else if (hash === '#researcher' || hash === '#scholar') {
+        setActiveView('researcher');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      } else if (hash === '#print') {
+        setActiveView('print');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      } else if (hash === '#inventory') {
+        setActiveView('portal');
+        setTimeout(() => {
+          document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
+        }, 100);
+      } else {
+        setActiveView('portal');
+      }
+    };
+
+    handleHashSync();
+    window.addEventListener('hashchange', handleHashSync);
+    return () => window.removeEventListener('hashchange', handleHashSync);
   }, []);
+
+  // Note: Auto-popup mid-scroll removed as per QA-26. Welcome modal opens purely on click.
 
   const handleWelcomeBookSlot = () => {
     handleScrollToEquipments();
@@ -56,8 +95,7 @@ function TrackingPortalContent() {
 
   const handleWelcomeCheckInOut = () => {
     if (isAuthenticated) {
-      setActiveView('researcher');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      navigateToView('researcher');
     } else {
       openAuthModal('researcher');
     }
@@ -70,12 +108,14 @@ function TrackingPortalContent() {
   };
 
   // Redirect and smoothly scroll user to the equipments inventory directory
-  const handleScrollToEquipments = () => {
+  const handleScrollToEquipments = (conditionFilter: 'ALL' | 'Working' | 'Not Working' = 'ALL') => {
+    setInitialConditionFilter(conditionFilter);
     if (activeView !== 'portal') {
       setActiveView('portal');
+      window.history.pushState(null, '', '#inventory');
       setTimeout(() => {
         document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
+      }, 100);
     } else {
       document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
     }
@@ -92,16 +132,17 @@ function TrackingPortalContent() {
     setHeroSearchQuery(query);
     if (activeView !== 'portal') {
       setActiveView('portal');
+      window.history.pushState(null, '', '#inventory');
     }
     // Smooth scroll to inventory bento section
     setTimeout(() => {
       document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
-    }, 50);
+    }, 100);
   };
 
   // Dedicated Print Register View
   if (activeView === 'print') {
-    return <PrintLedger onBack={() => setActiveView('portal')} />;
+    return <PrintLedger onBack={() => navigateToView('portal')} />;
   }
 
   return (
@@ -110,28 +151,20 @@ function TrackingPortalContent() {
       <Navbar
         onNavigateTab={(tab) => {
           if (tab === 'inventory') {
-            setActiveView('portal');
-            setTimeout(() => {
-              document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
-            }, 50);
-          
+            handleScrollToEquipments();
           } else if (tab === 'schedule') {
-            setActiveView('schedule');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            navigateToView('schedule');
           } else if (tab === 'manual') {
-            setActiveView('manual');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            navigateToView('manual', '#sop');
           } else if (tab === 'admin') {
-            setActiveView('admin');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            navigateToView('admin');
           } else if (tab === 'researcher') {
-            setActiveView('researcher');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            navigateToView('researcher', '#scholar');
           } else if (tab === 'print') {
-            setActiveView('print');
+            navigateToView('print');
           }
         }}
-        onOpenQuickReserve={handleScrollToEquipments}
+        onOpenQuickReserve={() => handleScrollToEquipments()}
         onOpenManual={() => setIsGuideModalOpen(true)}
         onOpenWelcome={() => setIsWelcomeModalOpen(true)}
       />
@@ -141,10 +174,7 @@ function TrackingPortalContent() {
         <div className="pt-24 pb-4 px-4 sm:px-6 lg:px-8 bg-white border-b border-[#d3dde8]">
           <div className="max-w-7xl mx-auto flex items-center justify-between">
             <button
-              onClick={() => {
-                setActiveView('portal');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onClick={() => navigateToView('portal')}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0a1630] text-white hover:bg-[#1b60b1] text-xs font-anton uppercase tracking-wider transition-all shadow-xs cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -177,15 +207,18 @@ function TrackingPortalContent() {
           {/* Hero Section: 40px grid background, yellow dot badge, massive Anton headline with rotated yellow highlight, quick search form */}
           <HeroSection
             onSearchSubmit={handleHeroSearch}
-            onQuickBookClick={handleScrollToEquipments}
+            onQuickBookClick={() => handleScrollToEquipments()}
+            onFilterByCondition={(cond) => handleScrollToEquipments(cond)}
+            onGoToSchedule={() => navigateToView('schedule')}
             onOpenGuidelines={() => setIsGuideModalOpen(true)}
             onOpenWelcomeModal={() => setIsWelcomeModalOpen(true)}
           />
 
-                    {/* Bento Feature Grid: 30 Core Laboratory Instruments with photos, telemetry, slot bars, and reserve actions */}
+          {/* Bento Feature Grid: 30 Core Laboratory Instruments with photos, telemetry, slot bars, and reserve actions */}
           <BentoGrid
             onReserveClick={handleReserveClick}
             externalSearchQuery={heroSearchQuery}
+            initialConditionFilter={initialConditionFilter}
           />
 
           {/* How It Works: 1:2 ratio, sticky Anton title, 8xl numerals with hover opacity */}
@@ -193,20 +226,23 @@ function TrackingPortalContent() {
 
           {/* Final High-Energy CTA in #ffe17c with Anton overlays */}
           <FinalCTA
-            onQuickBookClick={handleScrollToEquipments}
+            onQuickBookClick={() => handleScrollToEquipments()}
             onOpenGuidelines={() => setIsGuideModalOpen(true)}
           />
         </main>
       ) : activeView === 'schedule' ? (
         <main className="py-8">
-          <TomorrowSchedule onGoToDirectory={() => setActiveView('portal')} />
+          <TomorrowSchedule
+            onGoToDirectory={() => handleScrollToEquipments()}
+            onOpenBookingPass={(booking) => setActiveBookingPass(booking)}
+          />
         </main>
       ) : activeView === 'manual' ? (
         <main className="py-8">
           <InstructionPage
-            onGoToDirectory={() => setActiveView('portal')}
-            onGoToSchedule={() => setActiveView('schedule')}
-            onGoToDossier={() => setActiveView('portal')}
+            onGoToDirectory={() => handleScrollToEquipments()}
+            onGoToSchedule={() => navigateToView('schedule')}
+            onGoToDossier={() => navigateToView('portal')}
           />
         </main>
       ) : activeView === 'admin' ? (
@@ -216,7 +252,7 @@ function TrackingPortalContent() {
       ) : activeView === 'researcher' ? (
         <main className="py-8">
           <ResearcherPortal
-            onGoToDirectory={handleScrollToEquipments}
+            onGoToDirectory={() => handleScrollToEquipments()}
             onOpenBookingPass={(booking) => setActiveBookingPass(booking)}
           />
         </main>
@@ -226,13 +262,17 @@ function TrackingPortalContent() {
       <Footer
         onNavigateTab={(tab) => {
           if (tab === 'inventory') {
-            setActiveView('portal');
-            setTimeout(() => {
-              document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
-            }, 50);
-          } else {
-            setActiveView(tab);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            handleScrollToEquipments();
+          } else if (tab === 'schedule') {
+            navigateToView('schedule');
+          } else if (tab === 'manual') {
+            navigateToView('manual', '#sop');
+          } else if (tab === 'admin') {
+            navigateToView('admin');
+          } else if (tab === 'researcher') {
+            navigateToView('researcher', '#scholar');
+          } else if (tab === 'print') {
+            navigateToView('print');
           }
         }}
         onOpenManual={() => setIsGuideModalOpen(true)}

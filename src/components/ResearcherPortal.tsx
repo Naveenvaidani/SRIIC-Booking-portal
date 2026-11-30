@@ -177,14 +177,14 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
 
             <div>
               <div className="flex items-center gap-2 flex-wrap mb-1">
-                <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#009767] text-white px-2.5 py-0.5 rounded-md">
+                <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#009767] text-white px-2.5 py-0.5 rounded-md whitespace-nowrap">
                   SCHOLAR WORKSPACE
                 </span>
-                <span className="font-mono-code text-xs text-[#0a1630] bg-white border border-[#d3dde8] px-2.5 py-0.5 rounded-md font-semibold">
-                  SCHOLAR ID: {user?.scholarId || 'JRF-2026-44'}
+                <span className="font-mono-code text-xs text-[#0a1630] bg-white border border-[#d3dde8] px-2.5 py-0.5 rounded-md font-semibold whitespace-nowrap">
+                  SCHOLAR ID: {user?.scholarId || 'SRF-2026-44'}
                 </span>
                 <span
-                  className={`font-mono-code text-xs px-2.5 py-0.5 rounded-md font-semibold ${isCurrentInCooldown
+                  className={`font-mono-code text-xs px-2.5 py-0.5 rounded-md font-semibold whitespace-nowrap ${isCurrentInCooldown
                     ? 'bg-red-50 text-red-700 border border-red-200'
                     : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                     }`}
@@ -198,7 +198,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
                 <span className="text-[#3d7fd6]">.</span>
               </h1>
               <p className="text-xs sm:text-sm text-[#0a1630]/70 font-satoshi mt-0.5">
-                {user?.title || 'Doctoral Research Fellow'} &nbsp;•&nbsp; {user?.department || 'Department of Biotechnology'}
+                {user?.title || 'Senior Research Fellow (SRF)'} &nbsp;•&nbsp; {user?.department || 'Department of Biotechnology'}
               </p>
             </div>
           </div>
@@ -206,7 +206,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
           <div className="flex items-center gap-2.5 self-start lg:self-auto flex-wrap">
             <button
               onClick={onGoToDirectory}
-              className="px-5 py-2.5 bg-gradient-to-r from-[#1b60b1] to-[#3d7fd6] hover:brightness-110 text-white font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 bg-gradient-to-r from-[#1d5ba4] via-[#7d3765] to-[#c0202a] hover:brightness-110 text-white font-satoshi font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer"
             >
               <Sparkles className="w-4 h-4 text-[#0a1630]" />
               <span>Book New Apparatus</span>
@@ -533,7 +533,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
         <ArchivalLedgerGenerator
           scholarEmailFilter={user?.email || 'scholar.ananya@gmail.com'}
           scholarName={user?.name || 'Ananya Sengupta'}
-          scholarId={user?.scholarId || 'JRF-2026-44'}
+          scholarId={user?.scholarId || 'SRF-2026-44'}
           supervisingPi={user?.supervisingPi || 'Dr. S. Meenakshi'}
         />
       </div>

@@ -23,17 +23,19 @@ import {
 interface BentoGridProps {
   onReserveClick: (instrument: Instrument) => void;
   externalSearchQuery?: string;
+  initialConditionFilter?: 'ALL' | 'Working' | 'Not Working';
 }
 
 export const BentoGrid: React.FC<BentoGridProps> = ({
   onReserveClick,
   externalSearchQuery = '',
+  initialConditionFilter = 'ALL',
 }) => {
   const { instruments, getInstrumentSlotsTomorrow, tomorrowFormatted, stats } = useLab();
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState(externalSearchQuery);
-  const [conditionFilter, setConditionFilter] = useState<'ALL' | 'Working' | 'Not Working'>('ALL');
+  const [conditionFilter, setConditionFilter] = useState<'ALL' | 'Working' | 'Not Working'>(initialConditionFilter);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [inspectInstrument, setInspectInstrument] = useState<Instrument | null>(null);
 
@@ -43,6 +45,13 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
       setSearchQuery(externalSearchQuery);
     }
   }, [externalSearchQuery]);
+
+  // Sync initial condition filter when changed from outside (e.g. Hero KPI card clicks)
+  React.useEffect(() => {
+    if (initialConditionFilter) {
+      setConditionFilter(initialConditionFilter);
+    }
+  }, [initialConditionFilter]);
 
   // Categories list
   const categories = useMemo(() => {
@@ -474,7 +483,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                     setInspectInstrument(null);
                     onReserveClick(inst);
                   }}
-                  className="px-6 py-2.5 bg-[#0a1630] hover:bg-[#1b60b1] hover:text-[#0a1630] text-white font-anton text-sm rounded-lg uppercase transition-colors"
+                  className="px-6 py-2.5 bg-[#0a1630] hover:bg-[#1b60b1] text-white hover:text-white font-anton text-sm rounded-lg uppercase transition-colors"
                 >
                   Book Slot →
                 </button>

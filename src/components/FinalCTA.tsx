@@ -35,7 +35,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             onClick={onQuickBookClick}
-            className="px-6 py-3 bg-gradient-to-r from-[#2058a5] via-[#855e88] to-[#d84751] hover:brightness-110 text-white font-anton text-xs sm:text-sm rounded-xl shadow-sm transition-all duration-200 transform hover:scale-[1.02] active:translate-y-0.5 uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer"
+            className="px-7 py-3 bg-gradient-to-r from-[#1d5ba4] via-[#7d3765] to-[#c0202a] hover:brightness-110 text-white font-satoshi font-bold text-xs sm:text-sm rounded-full shadow-sm transition-all duration-200 transform hover:scale-[1.02] active:translate-y-0.5 tracking-wide flex items-center justify-center gap-2 cursor-pointer"
           >
             <Sparkles className="w-4 h-4 text-[#fee685]" />
             <span>Book Instrument Slot</span>

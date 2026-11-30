@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { useLab } from '../context/LabContext';
-import { AuditFilterParams } from '../types';
+import { AuditFilterParams, Booking } from '../types';
+import { OFFICIAL_404D_RECORDS } from '../data/mockLedgerRecords';
 import {
   generateUsageLedgerPdf,
   filterBookingsForAudit,
@@ -40,7 +41,17 @@ export default function ArchivalLedgerGenerator({
   scholarId,
   supervisingPi,
 }: ArchivalLedgerProps = {}) {
-  const { bookings, instruments, currentDate, todayStr } = useLab();
+  const { bookings, instruments, currentDate, todayStr, tomorrowStr } = useLab();
+
+  // Combine live dynamic bookings with verified historical Form 404-D utilization records
+  const allAuditBookings = useMemo(() => {
+    const map = new Map<string, Booking>();
+    OFFICIAL_404D_RECORDS.forEach((r) => map.set(r.bookingRef, r));
+    bookings.forEach((b) => map.set(b.bookingRef, b));
+    return Array.from(map.values());
+  }, [bookings]);
+
+  const maxAllowedDate = tomorrowStr && tomorrowStr > todayStr ? tomorrowStr : todayStr;
 
   // Selected Preset
   const [activePreset, setActivePreset] = useState<PresetKey>('30d');
@@ -53,7 +64,7 @@ export default function ArchivalLedgerGenerator({
   }, [currentDate]);
 
   const [startDate, setStartDate] = useState<string>(default30dStart);
-  const [endDate, setEndDate] = useState<string>(todayStr);
+  const [endDate, setEndDate] = useState<string>(maxAllowedDate);
 
   // Other filters
   const [selectedDept, setSelectedDept] = useState<string>('ALL');
@@ -66,10 +77,10 @@ export default function ArchivalLedgerGenerator({
 
   const isScholarView = !!scholarEmailFilter;
 
-  // Apply Presets
+  // Apply Presets (Fix QA-15 default end date cutoff)
   const applyPreset = (preset: PresetKey) => {
     setActivePreset(preset);
-    const end = todayStr;
+    const end = maxAllowedDate;
     const d = new Date(currentDate);
 
     if (preset === '7d') {
@@ -89,7 +100,7 @@ export default function ArchivalLedgerGenerator({
 
   // Strict Validation Rules:
   // 1. startDate <= endDate
-  // 2. endDate <= todayStr (No future dates for archival audits)
+  // 2. endDate <= maxAllowedDate (Allows verified tomorrow reservations)
   // 3. date difference <= 366 days
   const validation = useMemo(() => {
     if (!startDate || !endDate) {
@@ -100,10 +111,10 @@ export default function ArchivalLedgerGenerator({
       return { isValid: false, message: 'Invalid Date Order: Start Date cannot be after End Date.' };
     }
 
-    if (endDate > todayStr) {
+    if (endDate > maxAllowedDate) {
       return {
         isValid: false,
-        message: `Future Date Prohibited: End Date (${endDate}) cannot exceed today (${todayStr}). Archival ledgers must reflect historical or present records.`,
+        message: `Future Date Prohibited: End Date (${endDate}) cannot exceed the active horizon (${maxAllowedDate}). Archival ledgers must reflect historical or active verified records.`,
       };
     }
 
@@ -119,7 +130,7 @@ export default function ArchivalLedgerGenerator({
     }
 
     return { isValid: true, message: null, diffDays };
-  }, [startDate, endDate, todayStr]);
+  }, [startDate, endDate, maxAllowedDate]);
 
   // Construct audit params with scholar scoping
   const filterParams: AuditFilterParams = useMemo(() => {
@@ -139,26 +150,26 @@ export default function ArchivalLedgerGenerator({
   // Filtered dataset & metrics for live display
   const filteredBookings = useMemo(() => {
     if (!validation.isValid) return [];
-    return filterBookingsForAudit(bookings, filterParams);
-  }, [bookings, filterParams, validation.isValid]);
+    return filterBookingsForAudit(allAuditBookings, filterParams);
+  }, [allAuditBookings, filterParams, validation.isValid]);
 
   const metrics = useMemo(() => computeLedgerMetrics(filteredBookings), [filteredBookings]);
 
   // Unique departments for filter dropdown
   const departmentOptions = useMemo(() => {
     const set = new Set<string>();
-    bookings.forEach((b) => {
+    allAuditBookings.forEach((b) => {
       if (b.department) set.add(b.department.trim());
     });
     return Array.from(set).sort();
-  }, [bookings]);
+  }, [allAuditBookings]);
 
   // Handle PDF Download
   const handleDownloadPdf = () => {
     if (!validation.isValid) return;
     setIsGenerating(true);
     try {
-      const { doc, filename } = generateUsageLedgerPdf(bookings, instruments, filterParams);
+      const { doc, filename } = generateUsageLedgerPdf(allAuditBookings, instruments, filterParams);
       doc.save(filename);
     } catch (err) {
       console.error('PDF export error:', err);

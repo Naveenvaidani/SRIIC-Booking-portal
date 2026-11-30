@@ -49,7 +49,7 @@ const RAW_INSTRUMENTS: Instrument[] = [
   {
     sNo: 4,
     name: 'Eppendorf ThermoMixer',
-    company: 'VClinBio',
+    company: 'Eppendorf',
     condition: 'Not Working',
     productCode: 'IN/VCBL/TS/001',
     maintenanceDate: '16-06-2026',

@@ -92,6 +92,9 @@ export const AdminPortal: React.FC = () => {
     'instruments' | 'incidents' | 'bookings' | 'timewarp' | 'archival' | 'database' | 'smtp' | 'registry'
   >('instruments');
 
+  // In-app Reset State Modal
+  const [isResetConfirmModalOpen, setIsResetConfirmModalOpen] = useState(false);
+
   // Supabase Cloud DB State
   const [supabaseUrlInput, setSupabaseUrlInput] = useState(supabaseConfig.url || '');
   const [supabaseKeyInput, setSupabaseKeyInput] = useState(supabaseConfig.key || '');
@@ -534,11 +537,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
 
           <div className="flex items-center gap-2.5 self-start lg:self-auto flex-wrap">
             <button
-              onClick={() => {
-                if (window.confirm('Reset all bookings, incidents, and equipment conditions back to original factory demo state?')) {
-                  resetDemoData();
-                }
-              }}
+              onClick={() => setIsResetConfirmModalOpen(true)}
               className="px-3.5 py-2 text-xs font-anton uppercase tracking-wider bg-red-50 text-[#c0202a] border border-[#c0202a]/30 hover:bg-[#c0202a] hover:text-white rounded-xl transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -549,7 +548,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
               onClick={logout}
               className="px-4 py-2 text-xs font-anton uppercase tracking-wider bg-[#0a1630] text-white hover:bg-neutral-800 rounded-xl transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5 text-[#3d7fd6]" />
+              <LogOut className="w-3.5 h-3.5 text-white" />
               <span>Sign Out</span>
             </button>
           </div>
@@ -562,7 +561,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
           </div>
         )}
 
-        {/* Navigation Tabs */}
+        {/* Navigation Tabs - High Contrast (QA-17, QA-18 Fix) */}
         <div className="mt-6 flex border border-[#d3dde8] rounded-2xl bg-white p-1.5 overflow-x-auto gap-1">
           {[
             { id: 'instruments', label: `1. Fleet (${instruments.length})` },
@@ -579,7 +578,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
               onClick={() => setActiveTab(tab.id as any)}
               className={`py-2 px-3 text-xs font-anton uppercase tracking-wider rounded-xl transition-all text-center whitespace-nowrap cursor-pointer ${
                 activeTab === tab.id
-                  ? 'bg-[#0a1630] text-[#3d7fd6] shadow-xs'
+                  ? 'bg-[#0a1630] text-white shadow-xs font-bold ring-1 ring-[#0a1630]'
                   : 'text-[#0a1630]/70 hover:bg-neutral-100'
               }`}
             >
@@ -588,6 +587,44 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
           ))}
         </div>
       </div>
+
+      {/* Styled In-App Reset State Confirmation Modal (QA-22 Fix) */}
+      {isResetConfirmModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-satoshi animate-in fade-in duration-150">
+          <div className="bg-white border-2 border-[#0a1630] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#c0202a] flex items-center justify-center border border-red-200">
+              <RotateCcw className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="font-anton text-2xl uppercase text-[#0a1630]">
+                Confirm Factory State Reset
+              </h3>
+              <p className="text-xs text-[#0a1630]/70 mt-1.5 leading-relaxed">
+                This administrative action will reset all apparatus telemetry, bookings, cooldowns, and maintenance records back to factory defaults.
+              </p>
+            </div>
+            <div className="pt-2 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setIsResetConfirmModalOpen(false)}
+                className="flex-1 py-2.5 px-4 bg-neutral-100 hover:bg-neutral-200 text-[#0a1630] font-anton text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetDemoData();
+                  setIsResetConfirmModalOpen(false);
+                }}
+                className="flex-1 py-2.5 px-4 bg-[#c0202a] hover:bg-red-700 text-white font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
+              >
+                Reset State
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ------------------------------------------------------------- */}
       {/* TAB 1: FLEET OPERATIONAL OVERRIDES & CALIBRATION TRACKER */}
@@ -937,7 +974,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
                       </span>
                     </td>
                     <td className="py-3 px-3 text-center space-x-1 whitespace-nowrap">
-                      {b.checkOutStatus !== 'No-Show' && (
+                      {(b.checkOutStatus === 'Reserved' || !b.checkOutStatus) && (
                         <button
                           onClick={() => markBookingNoShow(b.id)}
                           className="px-2 py-1 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 rounded-lg text-[10px] font-mono-code uppercase cursor-pointer"
@@ -1003,7 +1040,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
             <div className="flex flex-wrap gap-3">
               <button
                 onClick={() => setVirtualDateOffset(virtualDaysOffset + 1)}
-                className="px-5 py-2.5 bg-[#1b60b1] text-white hover:bg-[#fad866] font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
+                className="px-5 py-2.5 bg-[#1b60b1] text-white hover:bg-[#ffe17c] hover:text-[#0a1630] font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
               >
                 Advance +1 Day
               </button>
@@ -1309,9 +1346,9 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
                     key={p.id}
                     type="button"
                     onClick={() => setEmailProvider(p.id as any)}
-                    className={`p-2 rounded-xl border text-[11px] font-anton uppercase text-left transition-all cursor-pointer ${
+                    className={`p-2.5 rounded-xl border text-[11px] font-anton uppercase text-left transition-all cursor-pointer ${
                       emailProvider === p.id
-                        ? 'bg-[#0a1630] text-[#3d7fd6] border-[#0a1630] shadow-xs'
+                        ? 'bg-[#0a1630] text-white border-[#0a1630] shadow-xs font-bold'
                         : 'bg-neutral-50 text-[#0a1630]/70 border-neutral-200 hover:bg-neutral-100'
                     }`}
                   >
@@ -1372,13 +1409,13 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
                 </div>
               )}
 
-              <div className="flex justify-end pt-2">
+              <div className="flex justify-end pt-3 pb-1">
                 <button
                   type="button"
                   onClick={handleSaveEmailCredentials}
-                  className="px-5 py-2 bg-[#0a1630] text-[#3d7fd6] hover:bg-black rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs"
+                  className="px-6 py-2.5 bg-[#0a1630] text-white hover:bg-[#1b60b1] rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs"
                 >
-                  {providerSaved ? 'Saved Credentials!' : 'Save Email Provider Credentials'}
+                  {providerSaved ? '✓ Saved Credentials!' : 'Save Email Provider Credentials'}
                 </button>
               </div>
             </div>
@@ -1402,7 +1439,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
                     onClick={() => setTestActionType(act.id as any)}
                     className={`py-2 px-2 text-[11px] font-anton uppercase tracking-wider rounded-xl transition-all cursor-pointer border text-center ${
                       testActionType === act.id
-                        ? 'bg-[#0a1630] text-[#3d7fd6] border-[#0a1630] shadow-xs'
+                        ? 'bg-[#0a1630] text-white border-[#0a1630] shadow-xs font-bold'
                         : 'bg-white text-[#0a1630]/70 border-[#d3dde8] hover:bg-neutral-100'
                     }`}
                   >

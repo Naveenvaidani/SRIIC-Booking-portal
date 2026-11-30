@@ -113,7 +113,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Quick Reserve Pill Button */}
             <button
               onClick={onOpenQuickReserve}
-              className="bg-gradient-to-r from-[#2058a5] via-[#855e88] to-[#d84751] hover:brightness-110 text-white font-anton text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-full transition-all duration-200 transform hover:scale-[1.02] shadow-xs uppercase tracking-wide flex items-center gap-1.5 cursor-pointer"
+              className="bg-gradient-to-r from-[#1d5ba4] via-[#7d3765] to-[#c0202a] hover:brightness-110 text-white font-satoshi font-bold text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-full transition-all duration-200 transform hover:scale-[1.02] shadow-xs tracking-wide flex items-center gap-1.5 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#fee685]" />
               <span>Book Slot</span>
@@ -137,7 +137,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* 3-Bar Slide-over Facility Navigation Drawer */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-[100] flex justify-end">
           {/* Backdrop Blur */}
           <div
             className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"

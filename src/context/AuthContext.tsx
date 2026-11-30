@@ -84,7 +84,7 @@ export const INITIAL_SEED_ACCOUNTS: StoredAccount[] = [
     role: 'researcher',
     title: 'Senior Research Fellow (SRF - Biotechnology)',
     department: 'Department of Biotechnology',
-    scholarId: 'JRF-2026-44',
+    scholarId: 'SRF-2026-44',
     supervisingPi: 'Dr. S. Meenakshi (Associate Professor)',
     researchProject: 'Engineered Microbial Cellulases for Second-Gen Biofuels',
     safetyClearance: 'BSL-2 Certified & Chemical Hazard Cleared',
