@@ -64,7 +64,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
 
           <div className="flex items-center gap-3 self-start lg:self-auto">
             <span className="font-satoshi text-xs font-bold uppercase tracking-wider bg-[#0a1630] text-white px-3.5 py-2 rounded-lg">
-              14-Seat Boardroom
+              25+ Seat Boardroom
             </span>
             <span
               className={`font-satoshi text-xs font-bold uppercase tracking-wider px-3.5 py-2 rounded-lg border ${
@@ -165,7 +165,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
                     <span className="text-[10px] font-mono-code uppercase font-bold text-[#62748e] block">
                       CAPACITY
                     </span>
-                    <span className="font-bold text-[#0a1630]">14 Executive Seats</span>
+                    <span className="font-bold text-[#0a1630]">25+ Table &amp; Gallery</span>
                   </div>
                 </div>
 
@@ -177,7 +177,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
                     <span className="text-[10px] font-mono-code uppercase font-bold text-[#62748e] block">
                       AV SYSTEM
                     </span>
-                    <span className="font-bold text-[#0a1630]">75&quot; 4K Display + VC</span>
+                    <span className="font-bold text-[#0a1630]">Projector + TV &amp; VC</span>
                   </div>
                 </div>
 
@@ -343,8 +343,8 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
             <div className="p-6 space-y-4 font-satoshi text-sm">
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-3 bg-[#f8f9fa] rounded-xl border border-[#d3dde8]">
-                  <span className="text-[#0a1630]/50 block font-bold uppercase">SEATING & CAPACITY</span>
-                  <span className="font-bold text-[#0a1630] text-sm">14 Executive Mesh Seats</span>
+                  <span className="text-[#0a1630]/50 block font-bold uppercase">SEATING &amp; CAPACITY</span>
+                  <span className="font-bold text-[#0a1630] text-sm">25+ Table &amp; Gallery Seats</span>
                 </div>
                 <div className="p-3 bg-[#f8f9fa] rounded-xl border border-[#d3dde8]">
                   <span className="text-[#0a1630]/50 block font-bold uppercase">CATEGORY</span>
@@ -356,7 +356,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
                 </div>
                 <div className="p-3 bg-[#f8f9fa] rounded-xl border border-[#d3dde8]">
                   <span className="text-[#0a1630]/50 block font-bold uppercase">AV / DISPLAY</span>
-                  <span className="font-bold text-[#0a1630] text-sm">75&quot; 4K + Wireless Casting</span>
+                  <span className="font-bold text-[#0a1630] text-sm">Projector + Display + Polycom VC</span>
                 </div>
               </div>
 

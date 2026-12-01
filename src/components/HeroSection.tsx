@@ -43,7 +43,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         >
           <span className="w-2.5 h-2.5 rounded-full bg-[#c0202a] ring-4 ring-[#c0202a]/20 animate-pulse"></span>
           <span className="font-satoshi text-xs font-bold uppercase tracking-widest text-[#0a1630]">
-            SRIIF · SRIHER, CHENNAI • CENTRAL INSTRUMENTATION PORTAL
+            SRIIF · SRIHER, CHENNAI • APPARATUS &amp; CONFERENCE PORTAL
           </span>
           <span className="text-[11px] font-bold text-[#1b60b1] group-hover:translate-x-0.5 transition-transform hidden sm:inline">
             Overview ›
@@ -51,19 +51,19 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         </button>
 
         {/* Display Headline in Bricolage / Anton with modern brand highlight */}
-        <h1 className="font-anton text-3xl sm:text-4xl md:text-5xl lg:text-5xl text-[#0a1630] uppercase leading-[1.08] sm:leading-tight tracking-tight max-w-4xl mx-auto">
-          CORE LAB INSTRUMENTS.{' '}
-          <span className="block sm:inline">
+        <h1 className="font-anton text-2xl sm:text-3xl md:text-[38px] text-[#0a1630] uppercase leading-[1.15] tracking-tight max-w-3xl mx-auto">
+          <span className="block">INSTRUMENTS &amp; CONFERENCE ROOM.</span>
+          <span className="block mt-1.5">
             RESERVE YOUR{' '}
-            <span className="relative inline-block px-3 sm:px-4 mt-2 sm:mt-0 text-white">
+            <span className="relative inline-block px-2.5 sm:px-3.5 text-white">
               {/* Brand Blue highlight bar */}
               <span
                 className="absolute inset-0 bg-gradient-to-r from-[#1b60b1] to-[#3d7fd6] -rotate-[1.5deg] z-0 rounded-lg shadow-sm"
                 style={{
-                  top: '-4px',
-                  bottom: '-4px',
-                  left: '-6px',
-                  right: '-6px',
+                  top: '-2px',
+                  bottom: '-2px',
+                  left: '-5px',
+                  right: '-5px',
                 }}
               ></span>
               <span className="relative z-10">SLOT.</span>
@@ -72,8 +72,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         </h1>
 
         {/* Subheadline in Plus Jakarta Sans */}
-        <p className="mt-6 sm:mt-8 font-satoshi text-sm sm:text-base md:text-lg text-[#45556c] max-w-2xl mx-auto leading-relaxed">
-          The verified digital ledger for all <strong>30 Core Research Instruments</strong> at Sri Ramachandra Innovation Incubation Foundation (SRIIF · BioNEST). Instant conflict lockout, real-time telemetry, and certified apparatus allocation.
+        <p className="mt-5 sm:mt-6 font-satoshi text-sm sm:text-base text-[#45556c] max-w-2xl mx-auto leading-relaxed">
+          Seamless 24-hour slot reservations for <strong>30 Core Research Instruments</strong> and our <strong>Executive Conference Facility</strong> at SRIIF · BioNEST @ SRIHER.
         </p>
 
         {/* Quick Search / Requisition Form: Brand styled */}

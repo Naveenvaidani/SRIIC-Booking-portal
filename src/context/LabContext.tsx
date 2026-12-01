@@ -152,7 +152,12 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const updated = parsed.map((item) => {
           const fresh = INITIAL_INSTRUMENTS.find((i) => i.sNo === item.sNo);
           return fresh
-            ? { ...item, imageUrl: fresh.imageUrl, calibrationDueDate: item.calibrationDueDate || fresh.calibrationDueDate || '2026-12-31' }
+            ? {
+                ...item,
+                imageUrl: fresh.imageUrl,
+                ...(fresh.sNo === 31 ? { specNotes: fresh.specNotes, sopSummary: fresh.sopSummary } : {}),
+                calibrationDueDate: item.calibrationDueDate || fresh.calibrationDueDate || '2026-12-31',
+              }
             : item;
         });
         // Merge any newly introduced facility items (e.g., #31 Conference Room)

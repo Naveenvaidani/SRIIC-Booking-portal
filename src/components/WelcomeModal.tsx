@@ -47,17 +47,17 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
             {/* Soft pink / coral eyebrow */}
             <div className="inline-flex items-center gap-1.5 text-[#f87171] text-xs font-bold uppercase tracking-wider mb-4">
               <span className="text-sm">📢</span>
-              <span>WHAT&apos;S HAPPENING AT SRIIF</span>
+              <span>WHAT IS THIS PORTAL FOR?</span>
             </div>
 
             {/* Display Headline */}
-            <h2 className="font-anton text-2xl sm:text-3xl lg:text-4xl text-white uppercase leading-tight tracking-tight">
-              Central Research Apparatus &amp; Slot Booking Portal
+            <h2 className="font-anton text-xl sm:text-2xl lg:text-[27px] text-white uppercase leading-snug tracking-tight">
+              Instruments &amp; Conference Room. Reserve Your Slot.
             </h2>
 
-            {/* Explanatory Body */}
+            {/* Explanatory Body (Scoped to SRIIF & SRIHER, no "across India") */}
             <p className="mt-4 text-xs sm:text-sm text-slate-300 leading-relaxed font-satoshi">
-              Healthcare, life sciences, assistive technology, and climate innovators across India can reserve all <strong>30 core analytical research instruments</strong> at Sri Ramachandra Innovation Incubation Foundation (BIRAC-BioNEST @ SRIHER).
+              Accredited SRIHER scholars, faculty researchers, and incubated startups can reserve all <strong>30 core analytical research instruments</strong> and the <strong>Executive Conference Room</strong> at Sri Ramachandra Innovation Incubation Foundation (BIRAC-BioNEST @ SRIHER).
             </p>
 
             <p className="mt-2 text-xs sm:text-sm text-slate-400 leading-relaxed font-satoshi">
@@ -147,15 +147,15 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
               </div>
             </div>
 
-            {/* Feature 3: Live Telemetry across 30 Core Apparatus */}
+            {/* Feature 3: Live Telemetry across 30 Core Apparatus & Conference Room */}
             <div className="flex items-start gap-3.5">
               <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-[#0a1630] text-white flex flex-col items-center justify-center shrink-0 shadow-xs">
-                <span className="font-anton text-base leading-none">30</span>
-                <span className="text-[9px] font-mono-code uppercase font-bold text-[#f87171] mt-0.5">FLEET</span>
+                <span className="font-anton text-base leading-none">30+1</span>
+                <span className="text-[9px] font-mono-code uppercase font-bold text-[#f87171] mt-0.5">ASSETS</span>
               </div>
               <div className="pt-0.5">
                 <h4 className="font-bold text-sm text-[#0a1630] leading-snug">
-                  Live Apparatus Requisitions
+                  Apparatus &amp; Conference Room
                 </h4>
                 <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                   Rolling 24-hr day-prior lock &amp; Form 404 pass

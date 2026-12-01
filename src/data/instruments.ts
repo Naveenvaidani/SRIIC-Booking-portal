@@ -417,10 +417,10 @@ const RAW_INSTRUMENTS: Instrument[] = [
     productCode: 'SRIIF/FAC/CONF-01',
     category: 'Conference & Meeting Space',
     labLocation: 'BioNEST Block, Suite 104',
-    specNotes: '14-seat executive walnut boardroom with 75-inch 4K interactive display, wireless casting, polycom audio conferencing, and frosted acoustic glass walls.',
-    imageUrl: '/equipments/conference-room.jpg',
+    specNotes: 'Executive boardroom featuring an oval power-equipped table with perimeter gallery seating (25+ seats), overhead HD projector & screen, wall display, whiteboard, and Polycom teleconferencing unit.',
+    imageUrl: '/equipments/conference-room.webp',
     safetyLevel: 'Facility Space',
-    sopSummary: 'Power down 4K display, restore seating alignment, clear refreshments, and vacate 5 minutes prior to next slot.',
+    sopSummary: 'Power down overhead projector & wall display, restore chair alignment, clear refreshments, and vacate 5 minutes prior to next slot.',
   },
 ];
 
