@@ -1,6 +1,6 @@
 export type InstrumentCondition = 'Working' | 'Not Working';
 
-export type TimeSlotId = 'slot-1' | 'slot-2' | 'slot-3' | 'slot-4';
+export type TimeSlotId = 'slot-1' | 'slot-2' | 'slot-3' | 'slot-4' | 'custom';
 
 export interface TimeSlot {
   id: TimeSlotId;

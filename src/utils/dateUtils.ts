@@ -69,9 +69,51 @@ export function formatLiveClock(date: Date): { timeStr: string; dateStr: string;
   return { timeStr, dateStr, dayStr };
 }
 
+export const MAX_CUSTOM_DAILY_MINUTES = 180; // 3 hours max per day
+export const FACILITY_OPEN_MINUTES = 9 * 60; // 09:00
+export const FACILITY_CLOSE_MINUTES = 18 * 60; // 18:00
+
+/**
+ * Parse a time label such as "09:00 – 11:00" or "10:30 - 13:00" into minutes from midnight.
+ */
+export function parseSlotTimeRange(slotLabel?: string): { startMinutes: number; endMinutes: number } | null {
+  if (!slotLabel) return null;
+  const match = slotLabel.match(/(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})/);
+  if (!match) return null;
+  const startMinutes = Number(match[1]) * 60 + Number(match[2]);
+  const endMinutes = Number(match[3]) * 60 + Number(match[4]);
+  if (isNaN(startMinutes) || isNaN(endMinutes)) return null;
+  return { startMinutes, endMinutes };
+}
+
+/**
+ * Compute slot duration in minutes (falls back to 120 mins for standard 2-hr blocks).
+ */
+export function getSlotDurationMinutes(slotLabel?: string): number {
+  const parsed = parseSlotTimeRange(slotLabel);
+  if (!parsed || parsed.endMinutes <= parsed.startMinutes) return 120;
+  return parsed.endMinutes - parsed.startMinutes;
+}
+
+/**
+ * Check whether two time ranges overlap: [startA, endA) vs [startB, endB).
+ */
+export function doSlotLabelsOverlap(labelA?: string, labelB?: string): boolean {
+  const a = parseSlotTimeRange(labelA);
+  const b = parseSlotTimeRange(labelB);
+  if (!a || !b) return false;
+  return a.startMinutes < b.endMinutes && a.endMinutes > b.startMinutes;
+}
+
+export function formatMinutesToHHMM(totalMinutes: number): string {
+  const h = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
+  const m = String(totalMinutes % 60).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
 export function generateBookingReference(instrumentId: number, slotId: string): string {
   const year = new Date().getFullYear();
   const randomHex = Math.floor(1000 + Math.random() * 9000);
-  const slotNum = slotId.replace('slot-', 'S');
+  const slotNum = slotId === 'custom' ? 'CS' : slotId.replace('slot-', 'S');
   return `SRIIF-${year}-${String(instrumentId).padStart(2, '0')}${slotNum}-${randomHex}`;
 }

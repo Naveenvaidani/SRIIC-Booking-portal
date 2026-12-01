@@ -9,6 +9,12 @@ import {
   isStrictlyTomorrow,
   formatEditorialDate,
   generateBookingReference,
+  parseSlotTimeRange,
+  getSlotDurationMinutes,
+  doSlotLabelsOverlap,
+  MAX_CUSTOM_DAILY_MINUTES,
+  FACILITY_OPEN_MINUTES,
+  FACILITY_CLOSE_MINUTES,
 } from '../utils/dateUtils';
 import {
   isSupabaseConfigured,
@@ -74,6 +80,8 @@ interface LabContextType {
   updateInstrumentCalibration: (sNo: number, dueDate: string) => void;
   resetDemoData: () => void;
   getInstrumentSlotsTomorrow: (sNo: number) => SlotStatusInfo[];
+  getInstrumentCustomBookingsTomorrow: (sNo: number) => Booking[];
+  getUserCustomMinutesOnDate: (email: string, dateStr: string) => number;
 
   // Post-Session Check-Out & Governance
   completeCheckOut: (
@@ -388,14 +396,16 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [instruments, bookings, tomorrowStr]);
 
-  // Query slot availability for an instrument tomorrow
+  // Query slot availability for an instrument tomorrow (accounts for standard + overlapping custom slots)
   const getInstrumentSlotsTomorrow = (sNo: number): SlotStatusInfo[] => {
     const instrumentBookings = bookings.filter(
       (b) => b.instrumentId === sNo && b.bookingDate === tomorrowStr && b.checkOutStatus !== 'Cancelled'
     );
 
     return STANDARD_SLOTS.map((slot) => {
-      const found = instrumentBookings.find((b) => b.slotId === slot.id);
+      const found = instrumentBookings.find(
+        (b) => b.slotId === slot.id || doSlotLabelsOverlap(slot.label, b.slotLabel)
+      );
       return {
         slotId: slot.id,
         label: slot.label,
@@ -403,6 +413,32 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         booking: found,
       };
     });
+  };
+
+  // Query custom reservations for an instrument tomorrow
+  const getInstrumentCustomBookingsTomorrow = (sNo: number): Booking[] => {
+    return bookings.filter(
+      (b) =>
+        b.instrumentId === sNo &&
+        b.bookingDate === tomorrowStr &&
+        b.slotId === 'custom' &&
+        b.checkOutStatus !== 'Cancelled'
+    );
+  };
+
+  // Compute total custom slot minutes already reserved by this user on a given day
+  const getUserCustomMinutesOnDate = (email: string, dateStr: string): number => {
+    const clean = email.trim().toLowerCase();
+    if (!clean) return 0;
+    return bookings
+      .filter(
+        (b) =>
+          b.contactEmail.trim().toLowerCase() === clean &&
+          b.bookingDate === dateStr &&
+          b.slotId === 'custom' &&
+          b.checkOutStatus !== 'Cancelled'
+      )
+      .reduce((sum, b) => sum + getSlotDurationMinutes(b.slotLabel), 0);
   };
 
   const isUserInCooldown = (email: string): boolean => {
@@ -457,19 +493,58 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
     }
 
-    // 3. Conflict / Double-booking Check
+    // 2.5 Custom Slot Policy: Duration 30m..180m (3 hrs max/day) within 09:00–18:00
+    if (bookingData.slotId === 'custom') {
+      const parsedRange = parseSlotTimeRange(bookingData.slotLabel);
+      if (!parsedRange || parsedRange.endMinutes <= parsedRange.startMinutes) {
+        return {
+          success: false,
+          error: 'Invalid Custom Time Range: End time must be later than Start time.',
+        };
+      }
+      if (parsedRange.startMinutes < FACILITY_OPEN_MINUTES || parsedRange.endMinutes > FACILITY_CLOSE_MINUTES) {
+        return {
+          success: false,
+          error: 'Custom slot bookings must fall within facility operating hours (09:00 – 18:00).',
+        };
+      }
+      const durationMins = parsedRange.endMinutes - parsedRange.startMinutes;
+      if (durationMins < 30) {
+        return {
+          success: false,
+          error: 'Minimum custom slot duration is 30 minutes.',
+        };
+      }
+      if (durationMins > MAX_CUSTOM_DAILY_MINUTES) {
+        return {
+          success: false,
+          error: 'Daily Custom Limit Exceeded: Custom slot duration cannot exceed 3 hours (180 mins) per day.',
+        };
+      }
+      const usedCustomToday = getUserCustomMinutesOnDate(bookingData.contactEmail, bookingData.bookingDate);
+      if (usedCustomToday + durationMins > MAX_CUSTOM_DAILY_MINUTES) {
+        const remainingMins = Math.max(0, MAX_CUSTOM_DAILY_MINUTES - usedCustomToday);
+        return {
+          success: false,
+          error: `Daily Custom Limit Exceeded: Custom bookings cannot exceed 3 hours per day (${(usedCustomToday / 60).toFixed(1)} hrs already reserved; ${(remainingMins / 60).toFixed(1)} hrs remaining).`,
+        };
+      }
+    }
+
+    // 3. Conflict / Double-booking Check (supports both exact slotId match & time interval overlap)
     const existingConflict = bookings.find(
       (b) =>
         b.instrumentId === bookingData.instrumentId &&
         b.bookingDate === bookingData.bookingDate &&
-        b.slotId === bookingData.slotId &&
-        b.checkOutStatus !== 'Cancelled'
+        b.checkOutStatus !== 'Cancelled' &&
+        (b.slotId === bookingData.slotId && bookingData.slotId !== 'custom' ||
+          doSlotLabelsOverlap(bookingData.slotLabel, b.slotLabel))
     );
 
     if (existingConflict) {
       return {
         success: false,
-        error: `Slot Conflict: Time slot ${bookingData.slotLabel} for ${targetInstrument.name} is already reserved by ${existingConflict.researcherName} (${existingConflict.department}).`,
+        error: `Slot Conflict: Time window ${bookingData.slotLabel} for ${targetInstrument.name} overlaps with an existing reservation (${existingConflict.slotLabel}) by ${existingConflict.researcherName}.`,
       };
     }
 
@@ -782,6 +857,8 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateInstrumentCalibration,
         resetDemoData,
         getInstrumentSlotsTomorrow,
+        getInstrumentCustomBookingsTomorrow,
+        getUserCustomMinutesOnDate,
         completeCheckOut,
         markBookingNoShow,
         resolveIncidentTicket,

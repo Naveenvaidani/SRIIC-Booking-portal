@@ -25,7 +25,12 @@ interface ConferenceRoomSectionProps {
 export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
   onReserveClick,
 }) => {
-  const { instruments, getInstrumentSlotsTomorrow, tomorrowFormatted } = useLab();
+  const {
+    instruments,
+    getInstrumentSlotsTomorrow,
+    getInstrumentCustomBookingsTomorrow,
+    tomorrowFormatted,
+  } = useLab();
   const [isInspectOpen, setIsInspectOpen] = useState(false);
 
   // Locate Conference Room (#31) from shared facility registry
@@ -37,9 +42,10 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
 
   const isWorking = conferenceRoom.condition === 'Working';
   const slots = getInstrumentSlotsTomorrow(conferenceRoom.sNo);
+  const customBookings = getInstrumentCustomBookingsTomorrow(conferenceRoom.sNo);
   const bookedCount = slots.filter((s) => s.isBooked).length;
   const openSlots = slots.length - bookedCount;
-  const isFullyBooked = isWorking && openSlots === 0;
+  const isFullyBooked = isWorking && openSlots === 0 && customBookings.length === 0;
 
   return (
     <section
@@ -239,7 +245,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
                       }`}
                       title={
                         s.isBooked
-                          ? `Reserved by ${s.booking?.researcherName}`
+                          ? `Reserved by ${s.booking?.researcherName} (${s.booking?.slotLabel})`
                           : `Available: ${s.label}`
                       }
                     >
@@ -255,6 +261,11 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
                     </div>
                   ))}
                 </div>
+                {customBookings.length > 0 && (
+                  <div className="mt-2.5 p-2.5 bg-[#eef4fb] border border-[#1b60b1]/25 rounded-xl text-[11px] font-mono-code text-[#1b60b1] font-bold">
+                    Active Custom Reservations: {customBookings.map((cb) => `${cb.slotLabel} (${cb.researcherName})`).join(' • ')}
+                  </div>
+                )}
               </div>
             </div>
 

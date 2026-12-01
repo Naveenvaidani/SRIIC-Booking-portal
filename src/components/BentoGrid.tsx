@@ -31,7 +31,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
   externalSearchQuery = '',
   initialConditionFilter = 'ALL',
 }) => {
-  const { instruments, getInstrumentSlotsTomorrow, tomorrowFormatted, stats } = useLab();
+  const { instruments, getInstrumentSlotsTomorrow, getInstrumentCustomBookingsTomorrow, tomorrowFormatted, stats } = useLab();
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState(externalSearchQuery);
@@ -214,9 +214,10 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
             {filteredInstruments.map((inst, index) => {
               const isWorking = inst.condition === 'Working';
               const slots = getInstrumentSlotsTomorrow(inst.sNo);
+              const customBookings = getInstrumentCustomBookingsTomorrow(inst.sNo);
               const bookedCount = slots.filter((s) => s.isBooked).length;
               const openSlots = slots.length - bookedCount;
-              const isFullyBooked = isWorking && openSlots === 0;
+              const isFullyBooked = isWorking && openSlots === 0 && customBookings.length === 0;
 
               return (
                 <div
@@ -346,7 +347,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                                 }`}
                                 title={
                                   s.isBooked
-                                    ? `Reserved: ${s.booking?.researcherName}`
+                                    ? `Reserved: ${s.booking?.researcherName} (${s.booking?.slotLabel})`
                                     : `Open: ${s.label}`
                                 }
                               >
@@ -354,6 +355,11 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                               </div>
                             ))}
                           </div>
+                          {customBookings.length > 0 && (
+                            <div className="mt-2 text-[10px] font-mono-code font-bold text-[#1b60b1] bg-[#eef4fb] border border-[#1b60b1]/25 px-2 py-1 rounded-md truncate">
+                              +{customBookings.length} Custom Slot: {customBookings.map((cb) => cb.slotLabel).join(', ')}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Booking, Instrument, AuditFilterParams } from '../types';
 import { SRIIF_LOGO_BASE64 } from './sriifLogoBase64';
+import { getSlotDurationMinutes } from './dateUtils';
 
 export interface AuditLedgerMetrics {
   totalBookings: number;
@@ -18,7 +19,11 @@ export interface AuditLedgerMetrics {
 
 export function computeLedgerMetrics(filteredBookings: Booking[]): AuditLedgerMetrics {
   const totalBookings = filteredBookings.length;
-  const totalHours = totalBookings * 2; // Standard 2.0 hr atomic slot blocks
+  const rawHours = filteredBookings.reduce(
+    (sum, b) => sum + getSlotDurationMinutes(b.slotLabel) / 60,
+    0
+  );
+  const totalHours = Math.round(rawHours * 10) / 10;
 
   const deptCounts: Record<string, number> = {};
   filteredBookings.forEach((b) => {

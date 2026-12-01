@@ -170,6 +170,16 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({
                 </button>
               );
             })}
+            <button
+              onClick={() => setSlotFilter('custom')}
+              className={`flex-1 py-1.5 px-2 text-xs font-anton uppercase tracking-wider text-center rounded-lg transition-colors whitespace-nowrap ${
+                slotFilter === 'custom'
+                  ? 'bg-[#0a1630] text-white'
+                  : 'text-[#0a1630]/70 hover:bg-neutral-200'
+              }`}
+            >
+              Custom ({tomorrowBookings.filter((b) => b.slotId === 'custom').length})
+            </button>
           </div>
         </div>
       </div>

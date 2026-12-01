@@ -1,9 +1,16 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Instrument, TimeSlotId, Booking } from '../types';
 import { useLab } from '../context/LabContext';
 import { useAuth } from '../context/AuthContext';
+import {
+  doSlotLabelsOverlap,
+  formatMinutesToHHMM,
+  MAX_CUSTOM_DAILY_MINUTES,
+  FACILITY_OPEN_MINUTES,
+  FACILITY_CLOSE_MINUTES,
+} from '../utils/dateUtils';
 import confetti from 'canvas-confetti';
 import { getAssetPath } from '../utils/assetPath';
 import {
@@ -43,7 +50,10 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   const {
     tomorrowStr,
     tomorrowFormatted,
+    bookings,
     getInstrumentSlotsTomorrow,
+    getInstrumentCustomBookingsTomorrow,
+    getUserCustomMinutesOnDate,
     createBooking,
     todayStr,
   } = useLab();
@@ -51,6 +61,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
 
   // Form Fields
   const [selectedSlotId, setSelectedSlotId] = useState<TimeSlotId | ''>('');
+  const [customStartMins, setCustomStartMins] = useState<number>(9 * 60);
+  const [customEndMins, setCustomEndMins] = useState<number>(11 * 60);
   const [researcherName, setResearcherName] = useState('');
   const [department, setDepartment] = useState('Department of Biotechnology');
   const [customDepartment, setCustomDepartment] = useState('');
@@ -74,11 +86,23 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
 
   // Query slot statuses
   const slots = instrument ? getInstrumentSlotsTomorrow(instrument.sNo) : [];
+  const customBookingsTomorrow = instrument ? getInstrumentCustomBookingsTomorrow(instrument.sNo) : [];
+
+  // Operating time options in 30-min increments (09:00 .. 18:00)
+  const timeOptions = useMemo(() => {
+    const opts: { mins: number; label: string }[] = [];
+    for (let m = FACILITY_OPEN_MINUTES; m <= FACILITY_CLOSE_MINUTES; m += 30) {
+      opts.push({ mins: m, label: formatMinutesToHHMM(m) });
+    }
+    return opts;
+  }, []);
 
   // Reset form whenever instrument changes or modal opens
   useEffect(() => {
     if (isOpen) {
       setSelectedSlotId('');
+      setCustomStartMins(9 * 60);
+      setCustomEndMins(11 * 60);
       setFormError(null);
       setSafetyAcknowledged(false);
       setHasAttemptedSubmit(false);
@@ -101,6 +125,35 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   const isWorking = instrument.condition === 'Working';
   const isConferenceRoom = instrument.category === 'Conference & Meeting Space' || instrument.sNo === 31;
   const chosenSlot = slots.find((s) => s.slotId === selectedSlotId);
+  const customLabel = `${formatMinutesToHHMM(customStartMins)} – ${formatMinutesToHHMM(customEndMins)}`;
+  const customDurationMins = customEndMins - customStartMins;
+  const usedCustomTodayMins = getUserCustomMinutesOnDate(contactEmail || user?.email || '', tomorrowStr);
+  const remainingCustomMins = Math.max(0, MAX_CUSTOM_DAILY_MINUTES - usedCustomTodayMins);
+
+  const instrumentBookingsTomorrow = bookings.filter(
+    (b) => b.instrumentId === instrument.sNo && b.bookingDate === tomorrowStr && b.checkOutStatus !== 'Cancelled'
+  );
+  const customOverlapBooking =
+    selectedSlotId === 'custom'
+      ? instrumentBookingsTomorrow.find((b) => doSlotLabelsOverlap(customLabel, b.slotLabel))
+      : undefined;
+
+  let customSlotError: string | null = null;
+  if (selectedSlotId === 'custom') {
+    if (customDurationMins <= 0) {
+      customSlotError = 'End time must be strictly after Start time.';
+    } else if (customDurationMins < 30) {
+      customSlotError = 'Minimum custom slot duration is 30 minutes.';
+    } else if (customDurationMins > MAX_CUSTOM_DAILY_MINUTES) {
+      customSlotError = 'Duration Limit: A custom slot cannot exceed 3 hours (180 mins) per day.';
+    } else if (usedCustomTodayMins + customDurationMins > MAX_CUSTOM_DAILY_MINUTES) {
+      customSlotError = `Daily Custom Cap Exceeded: Max 3.0 hrs allowed per day (${(usedCustomTodayMins / 60).toFixed(1)} hrs used, ${(remainingCustomMins / 60).toFixed(1)} hrs left).`;
+    } else if (customOverlapBooking) {
+      customSlotError = `Time Conflict: Overlaps existing booking (${customOverlapBooking.slotLabel} by ${customOverlapBooking.researcherName}).`;
+    }
+  }
+
+  const activeSlotLabel = selectedSlotId === 'custom' ? customLabel : (chosenSlot?.label || '');
   const finalDepartment = department === 'OTHER' ? customDepartment.trim() : department;
 
   const getInstrumentSopDeclaration = (inst: Instrument): string => {
@@ -166,7 +219,12 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       return;
     }
 
-    if (!chosenSlot || chosenSlot.isBooked) {
+    if (selectedSlotId === 'custom') {
+      if (customSlotError) {
+        setFormError(customSlotError);
+        return;
+      }
+    } else if (!chosenSlot || chosenSlot.isBooked) {
       setFormError('The selected time slot is already reserved or unavailable.');
       return;
     }
@@ -187,7 +245,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         researcherName.trim() || user.name,
         contactEmail.trim(),
         instrument.name,
-        chosenSlot.label,
+        activeSlotLabel,
         tomorrowStr,
         code
       );
@@ -215,7 +273,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         researcherName.trim() || user?.name || 'Researcher',
         contactEmail.trim(),
         instrument.name,
-        chosenSlot?.label || 'Selected Slot',
+        activeSlotLabel || 'Selected Slot',
         tomorrowStr,
         code
       );
@@ -244,9 +302,9 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       productCode: instrument.productCode,
       bookingDate: tomorrowStr, // Locked strictly to Tomorrow
       slotId: selectedSlotId as TimeSlotId,
-      slotLabel: chosenSlot?.label || '',
+      slotLabel: activeSlotLabel,
       researcherName: researcherName.trim(),
-      scholarId: user?.scholarId || 'JRF-2026-44',
+      scholarId: user?.scholarId || 'SRF-2026-44',
       supervisingPi: user?.supervisingPi || 'Dr. S. Meenakshi',
       department: finalDepartment,
       contactEmail: contactEmail.trim(),
@@ -458,11 +516,16 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             </div>
           ) : (
             <form onSubmit={handleProceedToOtp} className="space-y-6">
-            {/* Step 1: Slot Selection */}
+            {/* Step 1: Slot Selection (Standard 2-Hr + Custom <= 3-Hr/Day) */}
             <div>
-              <label className="block font-anton text-base uppercase text-[#0a1630] tracking-wider mb-2">
-                1. SELECT APPARATUS TIME SLOT <span className="text-red-500">*</span>
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                <label className="block font-anton text-base uppercase text-[#0a1630] tracking-wider">
+                  {isConferenceRoom ? '1. SELECT ROOM TIME SLOT' : '1. SELECT APPARATUS TIME SLOT'} <span className="text-red-500">*</span>
+                </label>
+                <span className="font-mono-code text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#eef4fb] text-[#1b60b1] border border-[#1b60b1]/25">
+                  Custom Cap: 3.0 Hrs/Day Max
+                </span>
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {slots.map((slot) => {
@@ -474,12 +537,15 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       key={slot.slotId}
                       type="button"
                       disabled={!isWorking || isBooked}
-                      onClick={() => setSelectedSlotId(slot.slotId)}
+                      onClick={() => {
+                        setSelectedSlotId(slot.slotId);
+                        setFormError(null);
+                      }}
                       className={`p-3.5 rounded-xl border text-left transition-all duration-150 relative ${!isWorking || isBooked
                           ? 'bg-neutral-100 border-neutral-300 text-neutral-400 cursor-not-allowed opacity-75'
                           : isSelected
                             ? 'bg-[#0a1630] border-[#0a1630] text-white shadow-md ring-2 ring-[#1b60b1]'
-                            : 'bg-white border-[#d3dde8] hover:border-[#0a1630] hover:bg-[#f8f9fa] text-[#0a1630]'
+                            : 'bg-white border-[#d3dde8] hover:border-[#0a1630] hover:bg-[#f8f9fa] text-[#0a1630] cursor-pointer'
                         }`}
                     >
                       <div className="flex items-center justify-between">
@@ -507,7 +573,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
 
                       {isBooked && slot.booking && (
                         <div className="mt-1 text-[11px] font-satoshi text-neutral-500 truncate">
-                          Claimed: {slot.booking.researcherName}
+                          Claimed: {slot.booking.researcherName} ({slot.booking.slotLabel})
                         </div>
                       )}
                     </button>
@@ -515,10 +581,145 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 })}
               </div>
 
+              {/* Custom Slot Booking Option (Strictly <= 3 Hrs per Day) */}
+              <div className="mt-3">
+                <button
+                  type="button"
+                  disabled={!isWorking}
+                  onClick={() => {
+                    setSelectedSlotId('custom');
+                    setFormError(null);
+                  }}
+                  className={`w-full p-3.5 rounded-xl border text-left transition-all duration-150 ${!isWorking
+                      ? 'bg-neutral-100 border-neutral-300 text-neutral-400 cursor-not-allowed opacity-75'
+                      : selectedSlotId === 'custom'
+                        ? 'bg-[#0a1630] border-[#0a1630] text-white shadow-md ring-2 ring-[#1b60b1]'
+                        : 'bg-[#f8fafc] border-dashed border-[#1b60b1]/50 hover:border-[#0a1630] hover:bg-[#eef4fb]/60 text-[#0a1630] cursor-pointer'
+                    }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono-code text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-[#3d7fd6]" />
+                      CUSTOM TIME SLOT
+                    </span>
+                    <span
+                      className={`font-satoshi text-[10px] uppercase font-bold px-2 py-0.5 rounded-xs ${
+                        selectedSlotId === 'custom'
+                          ? 'bg-[#1b60b1] text-white'
+                          : 'bg-[#eef4fb] text-[#1b60b1] border border-[#1b60b1]/25'
+                      }`}
+                    >
+                      MAX 3 HRS / DAY
+                    </span>
+                  </div>
+                  <div className="text-xs mt-1 opacity-85 font-satoshi">
+                    {selectedSlotId === 'custom'
+                      ? `Custom Window: ${customLabel} (${(Math.max(0, customDurationMins) / 60).toFixed(1)} hrs)`
+                      : 'Choose any custom start & end time between 09:00 and 18:00 (max 3.0 hours/day)'}
+                  </div>
+                </button>
+
+                {selectedSlotId === 'custom' && (
+                  <div className="mt-3 p-4 rounded-xl bg-[#f8fafc] border border-[#d3dde8] space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-mono-code text-[10px] font-bold uppercase text-[#0a1630]/70 mb-1">
+                          Start Time
+                        </label>
+                        <select
+                          value={customStartMins}
+                          onChange={(e) => {
+                            const nextStart = Number(e.target.value);
+                            setCustomStartMins(nextStart);
+                            if (customEndMins <= nextStart) {
+                              setCustomEndMins(Math.min(FACILITY_CLOSE_MINUTES, nextStart + 60));
+                            }
+                            setFormError(null);
+                          }}
+                          className="w-full py-2 px-2.5 bg-white border border-[#d3dde8] rounded-lg text-xs font-mono-code font-bold text-[#0a1630] focus:outline-none focus:border-[#0a1630] cursor-pointer"
+                        >
+                          {timeOptions
+                            .filter((o) => o.mins < FACILITY_CLOSE_MINUTES)
+                            .map((o) => (
+                              <option key={o.mins} value={o.mins}>
+                                {o.label}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block font-mono-code text-[10px] font-bold uppercase text-[#0a1630]/70 mb-1">
+                          End Time (Max +3 Hrs)
+                        </label>
+                        <select
+                          value={customEndMins}
+                          onChange={(e) => {
+                            setCustomEndMins(Number(e.target.value));
+                            setFormError(null);
+                          }}
+                          className="w-full py-2 px-2.5 bg-white border border-[#d3dde8] rounded-lg text-xs font-mono-code font-bold text-[#0a1630] focus:outline-none focus:border-[#0a1630] cursor-pointer"
+                        >
+                          {timeOptions
+                            .filter((o) => o.mins > FACILITY_OPEN_MINUTES)
+                            .map((o) => (
+                              <option key={o.mins} value={o.mins}>
+                                {o.label}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-code pt-1">
+                      <span className="text-[#0a1630] font-bold">
+                        Duration:{' '}
+                        <span
+                          className={
+                            customDurationMins > MAX_CUSTOM_DAILY_MINUTES || customDurationMins <= 0
+                              ? 'text-[#c0202a]'
+                              : 'text-[#009767]'
+                          }
+                        >
+                          {customDurationMins > 0 ? `${(customDurationMins / 60).toFixed(1)} hrs` : 'Invalid'}
+                        </span>
+                      </span>
+                      <span className="text-[#0a1630]/70">
+                        Daily Allowance Remaining:{' '}
+                        <strong className="text-[#1b60b1]">
+                          {(remainingCustomMins / 60).toFixed(1)} / 3.0 hrs
+                        </strong>
+                      </span>
+                    </div>
+
+                    {customSlotError && (
+                      <div className="p-2.5 bg-red-50 border border-red-300 text-red-700 text-xs rounded-lg flex items-start gap-2 font-satoshi">
+                        <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
+                        <span>{customSlotError}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {customBookingsTomorrow.length > 0 && (
+                  <div className="mt-2.5 p-2.5 bg-[#f8fafc] border border-[#d3dde8] rounded-lg text-[11px] font-mono-code text-[#0a1630]/75 space-y-1">
+                    <span className="font-bold uppercase text-[10px] text-[#0a1630] block">
+                      Active Custom Reservations Tomorrow:
+                    </span>
+                    {customBookingsTomorrow.map((cb) => (
+                      <div key={cb.id} className="flex items-center justify-between">
+                        <span>• {cb.slotLabel}</span>
+                        <span className="text-[#0a1630]/60 truncate max-w-[160px]">{cb.researcherName}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {hasAttemptedSubmit && !selectedSlotId && (
-                <div className="p-2.5 bg-red-50 border border-red-300 text-red-700 text-xs rounded-xl flex items-center gap-1.5 font-bold">
+                <div className="mt-2.5 p-2.5 bg-red-50 border border-red-300 text-red-700 text-xs rounded-xl flex items-center gap-1.5 font-bold">
                   <AlertCircle className="w-4 h-4 shrink-0 text-red-600" />
-                  <span>Please select an available 2-hour reservation slot window above.</span>
+                  <span>Please select a standard slot or configure a custom slot above.</span>
                 </div>
               )}
             </div>
