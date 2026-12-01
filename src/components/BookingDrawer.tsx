@@ -99,10 +99,14 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   if (!isOpen || !instrument) return null;
 
   const isWorking = instrument.condition === 'Working';
+  const isConferenceRoom = instrument.category === 'Conference & Meeting Space' || instrument.sNo === 31;
   const chosenSlot = slots.find((s) => s.slotId === selectedSlotId);
   const finalDepartment = department === 'OTHER' ? customDepartment.trim() : department;
 
   const getInstrumentSopDeclaration = (inst: Instrument): string => {
+    if (inst.category === 'Conference & Meeting Space' || inst.sNo === 31) {
+      return `Mandatory Facility Space & Conduct Sign-off: I certify that I will adhere to the SRIIF Conference Room guidelines ("${inst.sopSummary || 'Power down displays, maintain clean seating arrangement, and vacate 5 minutes before next slot.'}") and promptly report any AV or seating issues.`;
+    }
     if (inst.sopSummary) {
       return `Mandatory Safety & SOP Compliance Sign-off: I certify that I have read and will strictly abide by the apparatus protocol: "${inst.sopSummary}". I will wear mandatory PPE, clean work surfaces post-run, and immediately log any calibration or mechanical anomalies.`;
     }
@@ -279,10 +283,10 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#0a1630] text-[#3d7fd6] px-2.5 py-0.5 rounded-md">
-                SLOT REQUISITION
+                {isConferenceRoom ? 'ROOM REQUISITION' : 'SLOT REQUISITION'}
               </span>
               <span className="font-mono-code text-xs text-[#0a1630]/60 font-semibold">
-                APPARATUS #{String(instrument.sNo).padStart(2, '0')}
+                {isConferenceRoom ? 'FACILITY SUITE' : 'APPARATUS'} #{String(instrument.sNo).padStart(2, '0')}
               </span>
             </div>
             <button
@@ -330,7 +334,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <span className="font-anton text-sm uppercase tracking-wide text-[#3d7fd6] flex items-center gap-1.5">
                 <Lock className="w-4 h-4 text-[#3d7fd6]" />
-                APPARATUS REQUISITION SESSION
+                {isConferenceRoom ? 'CONFERENCE ROOM REQUISITION SESSION' : 'APPARATUS REQUISITION SESSION'}
               </span>
               <span className="font-mono-code text-[11px] bg-white/10 px-2 py-0.5 rounded-md text-[#d3dde8]">
                 AUTOMATED LOCK
@@ -340,7 +344,9 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
               RESERVATION WINDOW: {tomorrowFormatted.toUpperCase()}
             </div>
             <p className="font-satoshi text-xs text-[#d3dde8] mt-1.5 leading-relaxed">
-              In accordance with Central Facility Policy, reservations are processed within the verified 24-hour cycle. Multi-day advance bookings are locked to guarantee equitable daily apparatus allocation.
+              {isConferenceRoom
+                ? 'In accordance with SRIIF Facility Policy, executive conference room slots follow the verified 24-hour cycle to guarantee equitable access for reviews, pitches, and research discussions.'
+                : 'In accordance with Central Facility Policy, reservations are processed within the verified 24-hour cycle. Multi-day advance bookings are locked to guarantee equitable daily apparatus allocation.'}
             </p>
           </div>
 
@@ -635,14 +641,20 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
               {/* Purpose */}
               <div>
                 <label className="block font-satoshi text-xs font-bold uppercase text-[#0a1630]/70 mb-1">
-                  Brief Experiment Purpose / Sample Details
+                  {isConferenceRoom
+                    ? 'Meeting Agenda / Event Title & Expected Attendees'
+                    : 'Brief Experiment Purpose / Sample Details'}
                 </label>
                 <textarea
                   rows={2}
                   required
                   value={experimentPurpose}
                   onChange={(e) => setExperimentPurpose(e.target.value)}
-                  placeholder="e.g., Spectrophotometric DNA quantification of purified plasmid samples..."
+                  placeholder={
+                    isConferenceRoom
+                      ? 'e.g., BIRAC-BioNEST Startup Cohort Progress Review (12 attendees, 4K display casting)...'
+                      : 'e.g., Spectrophotometric DNA quantification of purified plasmid samples...'
+                  }
                   className="w-full p-2.5 bg-white border border-[#d3dde8] rounded-lg text-sm font-satoshi focus:outline-none focus:border-[#0a1630]"
                 />
               </div>

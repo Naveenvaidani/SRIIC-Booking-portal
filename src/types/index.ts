@@ -28,7 +28,7 @@ export interface Instrument {
   labLocation: string;
   specNotes?: string;
   imageUrl: string; // Accurate laboratory equipment photo
-  safetyLevel?: 'BSL-1' | 'BSL-2' | 'General Analytical' | 'Cold Chain' | 'High Voltage';
+  safetyLevel?: 'BSL-1' | 'BSL-2' | 'General Analytical' | 'Cold Chain' | 'High Voltage' | 'Facility Space';
   sopSummary?: string;
 }
 

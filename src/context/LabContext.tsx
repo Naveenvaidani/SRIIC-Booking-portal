@@ -155,7 +155,10 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? { ...item, imageUrl: fresh.imageUrl, calibrationDueDate: item.calibrationDueDate || fresh.calibrationDueDate || '2026-12-31' }
             : item;
         });
-        setInstruments(updated);
+        // Merge any newly introduced facility items (e.g., #31 Conference Room)
+        const existingSnos = new Set(updated.map((i) => i.sNo));
+        const missingFromInit = INITIAL_INSTRUMENTS.filter((i) => !existingSnos.has(i.sNo));
+        setInstruments([...updated, ...missingFromInit]);
       }
 
       const storedBookings = localStorage.getItem(STORAGE_KEY_BOOKINGS);
@@ -358,15 +361,16 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [virtualDaysOffset, isClientLoaded]);
 
-  // Compute stats
+  // Compute stats (core lab apparatus; Conference Room tracked separately in dedicated section)
   const stats: SystemStats = useMemo(() => {
-    const totalInstruments = instruments.length;
-    const operationalCount = instruments.filter((i) => i.condition === 'Working').length;
-    const outOfServiceCount = instruments.filter((i) => i.condition === 'Not Working').length;
+    const labInstruments = instruments.filter((i) => i.category !== 'Conference & Meeting Space');
+    const totalInstruments = labInstruments.length;
+    const operationalCount = labInstruments.filter((i) => i.condition === 'Working').length;
+    const outOfServiceCount = labInstruments.filter((i) => i.condition === 'Not Working').length;
 
     // Count active bookings strictly for tomorrow
     const tomorrowBookedSlots = bookings.filter((b) => b.bookingDate === tomorrowStr && b.checkOutStatus !== 'Cancelled').length;
-    const totalPossibleSlots = operationalCount * STANDARD_SLOTS.length;
+    const totalPossibleSlots = instruments.filter((i) => i.condition === 'Working').length * STANDARD_SLOTS.length;
     const utilizationRate = totalPossibleSlots > 0 ? Math.round((tomorrowBookedSlots / totalPossibleSlots) * 100) : 0;
 
     return {

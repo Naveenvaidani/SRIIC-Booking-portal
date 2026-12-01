@@ -53,15 +53,20 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
     }
   }, [initialConditionFilter]);
 
+  // Scope Bento Grid directory to the 30 laboratory apparatus (Conference Room #31 has its dedicated section below)
+  const labInstruments = useMemo(() => {
+    return instruments.filter((i) => i.category !== 'Conference & Meeting Space');
+  }, [instruments]);
+
   // Categories list
   const categories = useMemo(() => {
-    const set = new Set(instruments.map((i) => i.category));
+    const set = new Set(labInstruments.map((i) => i.category));
     return ['ALL', ...Array.from(set)];
-  }, [instruments]);
+  }, [labInstruments]);
 
   // Filtered instruments
   const filteredInstruments = useMemo(() => {
-    return instruments.filter((inst) => {
+    return labInstruments.filter((inst) => {
       if (conditionFilter !== 'ALL' && inst.condition !== conditionFilter) return false;
       if (selectedCategory !== 'ALL' && inst.category !== selectedCategory) return false;
       if (searchQuery.trim()) {
@@ -76,7 +81,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
       }
       return true;
     });
-  }, [instruments, conditionFilter, selectedCategory, searchQuery]);
+  }, [labInstruments, conditionFilter, selectedCategory, searchQuery]);
 
   return (
     <section id="inventory" className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-[#ffffff] border-b border-[#d3dde8]">
@@ -99,7 +104,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
           {/* Quick Counter Badges */}
           <div className="flex items-center gap-3">
             <span className="font-satoshi text-xs font-bold uppercase tracking-wider bg-[#0a1630] text-white px-3 py-2 rounded-lg">
-              Showing {filteredInstruments.length} / {instruments.length}
+              Showing {filteredInstruments.length} / {labInstruments.length}
             </span>
             <span className="font-satoshi text-xs font-bold uppercase tracking-wider bg-[#ecfdf5] text-[#009767] border border-[#009767]/30 px-3 py-2 rounded-lg">
               {stats.operationalCount} Ready
@@ -141,7 +146,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                   : 'text-[#0a1630]/70 hover:text-[#0a1630]'
               }`}
             >
-              All ({instruments.length})
+              All ({labInstruments.length})
             </button>
             <button
               onClick={() => setConditionFilter('Working')}
@@ -174,7 +179,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
               onChange={(e) => setSelectedCategory(e.target.value)}
               className="w-full py-2.5 px-3 bg-white border border-[#d3dde8] rounded-lg text-xs font-satoshi font-medium text-[#0a1630] focus:outline-none focus:border-[#0a1630] cursor-pointer"
             >
-              <option value="ALL">ALL CATEGORIES ({instruments.length})</option>
+              <option value="ALL">ALL CATEGORIES ({labInstruments.length})</option>
               {categories
                 .filter((c) => c !== 'ALL')
                 .map((cat) => (

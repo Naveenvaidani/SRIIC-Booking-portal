@@ -87,7 +87,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search 30 apparatus (e.g. 'Veriti PCR', 'Centrifuge', 'IMPLEN')..."
+                placeholder="Search apparatus or Conference Room..."
                 className="w-full pl-11 pr-4 py-3.5 bg-white border border-[#d3dde8] rounded-xl font-satoshi text-sm sm:text-base text-[#0a1630] placeholder-[#90a1b9] focus:outline-none focus:border-[#1b60b1] focus:ring-3 focus:ring-[#1b60b1]/20 transition-all shadow-xs"
               />
             </div>

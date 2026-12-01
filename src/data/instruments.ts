@@ -409,6 +409,19 @@ const RAW_INSTRUMENTS: Instrument[] = [
     safetyLevel: 'Cold Chain',
     sopSummary: 'Strictly no volatile chemicals or biohazardous materials in this buffer storage unit.',
   },
+  {
+    sNo: 31,
+    name: 'Executive Conference & Boardroom',
+    company: 'SRIIF Facility Space',
+    condition: 'Working',
+    productCode: 'SRIIF/FAC/CONF-01',
+    category: 'Conference & Meeting Space',
+    labLocation: 'BioNEST Block, Suite 104',
+    specNotes: '14-seat executive walnut boardroom with 75-inch 4K interactive display, wireless casting, polycom audio conferencing, and frosted acoustic glass walls.',
+    imageUrl: '/equipments/conference-room.jpg',
+    safetyLevel: 'Facility Space',
+    sopSummary: 'Power down 4K display, restore seating alignment, clear refreshments, and vacate 5 minutes prior to next slot.',
+  },
 ];
 
 export const INITIAL_INSTRUMENTS: Instrument[] = RAW_INSTRUMENTS.map((inst) => ({

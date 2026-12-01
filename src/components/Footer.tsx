@@ -6,7 +6,7 @@ import { getAssetPath } from '../utils/assetPath';
 import { useAuth } from '../context/AuthContext';
 
 interface FooterProps {
-  onNavigateTab?: (tab: 'inventory' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print') => void;
+  onNavigateTab?: (tab: 'inventory' | 'conference' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print') => void;
   onOpenManual?: () => void;
 }
 
@@ -15,7 +15,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateTab, onOpenManual }) =
   const isAdmin = isAuthenticated && user?.role === 'admin';
   const isScholar = isAuthenticated && user?.role === 'researcher';
 
-  const handleNav = (tab: 'inventory' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print') => {
+  const handleNav = (tab: 'inventory' | 'conference' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print') => {
     if (onNavigateTab) {
       onNavigateTab(tab);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -99,6 +99,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateTab, onOpenManual }) =
                 >
                   <span className="text-slate-500 group-hover:text-[#3d7fd6] transition-colors">›</span>
                   <span>Apparatus Inventory (30)</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  onClick={() => handleNav('conference')}
+                  className="hover:text-white transition-colors text-slate-300 cursor-pointer text-left flex items-center gap-1.5 group"
+                >
+                  <span className="text-slate-500 group-hover:text-[#c0202a] transition-colors">›</span>
+                  <span>Conference Room Booking</span>
                 </button>
               </li>
               <li>

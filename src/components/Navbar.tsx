@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Menu, X, CalendarCheck, Sparkles, BookOpen, Settings, Shield, UserCheck, Cpu, ArrowRight, Phone, Mail, FileText, CheckCircle2 } from 'lucide-react';
+import { Menu, X, CalendarCheck, Sparkles, BookOpen, Settings, Shield, UserCheck, Cpu, ArrowRight, Phone, Mail, FileText, CheckCircle2, Users } from 'lucide-react';
 import { useLab } from '../context/LabContext';
 import { useAuth } from '../context/AuthContext';
 import { getAssetPath } from '../utils/assetPath';
 import { ProfileMenu } from './ProfileMenu';
 
 interface NavbarProps {
-  onNavigateTab?: (tab: 'inventory' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print') => void;
+  onNavigateTab?: (tab: 'inventory' | 'conference' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print') => void;
   onOpenQuickReserve?: () => void;
   onOpenManual?: () => void;
   onOpenWelcome?: () => void;
@@ -38,11 +38,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 h-18 sm:h-20 transition-all duration-300 ${
-          isScrolled
+        className={`fixed top-0 left-0 right-0 z-50 h-18 sm:h-20 transition-all duration-300 ${isScrolled
             ? 'bg-white/95 backdrop-blur-md border-b border-[#d3dde8] shadow-xs'
             : 'bg-white/90 backdrop-blur-xs border-b border-[#d3dde8]/70'
-        }`}
+          }`}
       >
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           {/* Dual Institutional Logos: SRIHER & SRIIF */}
@@ -100,6 +99,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>Fleet Inventory (30)</span>
             </button>
             <button
+              onClick={() => onNavigateTab?.('conference')}
+              className="hover:text-[#1b60b1] transition-colors py-1 cursor-pointer flex items-center gap-1.5"
+            >
+              <Users className="w-4 h-4 text-[#c0202a]" />
+              <span>Conference Room</span>
+            </button>
+            <button
               onClick={() => onNavigateTab?.('schedule')}
               className="hover:text-[#1b60b1] transition-colors py-1 flex items-center gap-1.5 cursor-pointer"
             >
@@ -120,7 +126,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
 
             {/* Profile Menu Dropdown */}
-            <ProfileMenu onNavigateTab={onNavigateTab || (() => {})} />
+            <ProfileMenu onNavigateTab={onNavigateTab || (() => { })} />
 
             {/* 3-Bar Menu Button (Corner Position beside Profile) */}
             <button
@@ -208,6 +214,20 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <div className="flex items-center gap-3">
                       <Cpu className="w-4 h-4 text-[#1b60b1]" />
                       <span className="font-semibold text-sm">Apparatus Inventory (30)</span>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-[#62748e] group-hover:text-[#1b60b1] transition-transform group-hover:translate-x-1" />
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      onNavigateTab?.('conference');
+                      setDrawerOpen(false);
+                    }}
+                    className="w-full text-left p-3 rounded-xl hover:bg-[#eef4fb] text-[#0a1630] transition-colors flex items-center justify-between group cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Users className="w-4 h-4 text-[#c0202a]" />
+                      <span className="font-semibold text-sm">Conference Room Booking</span>
                     </div>
                     <ArrowRight className="w-4 h-4 text-[#62748e] group-hover:text-[#1b60b1] transition-transform group-hover:translate-x-1" />
                   </button>

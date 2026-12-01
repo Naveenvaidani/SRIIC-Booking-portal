@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
 import { HeroSection } from '../components/HeroSection';
 import { BentoGrid } from '../components/BentoGrid';
+import { ConferenceRoomSection } from '../components/ConferenceRoomSection';
 import { HowItWorks } from '../components/HowItWorks';
 import { FinalCTA } from '../components/FinalCTA';
 import { Footer } from '../components/Footer';
@@ -77,6 +78,11 @@ function TrackingPortalContent() {
         setTimeout(() => {
           document.getElementById('inventory')?.scrollIntoView({ behavior: 'smooth' });
         }, 100);
+      } else if (hash === '#conference-room') {
+        setActiveView('portal');
+        setTimeout(() => {
+          document.getElementById('conference-room')?.scrollIntoView({ behavior: 'smooth' });
+        }, 100);
       } else {
         setActiveView('portal');
       }
@@ -121,6 +127,20 @@ function TrackingPortalContent() {
     }
   };
 
+  // Redirect and smoothly scroll user to the conference room section
+  const handleScrollToConferenceRoom = () => {
+    if (activeView !== 'portal') {
+      setActiveView('portal');
+      window.history.pushState(null, '', '#conference-room');
+      setTimeout(() => {
+        document.getElementById('conference-room')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } else {
+      window.history.pushState(null, '', '#conference-room');
+      document.getElementById('conference-room')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
   // Handle successful reservation
   const handleBookingSuccess = (booking: Booking) => {
     setIsBookingModalOpen(false);
@@ -129,6 +149,15 @@ function TrackingPortalContent() {
 
   // Handle search from hero section
   const handleHeroSearch = (query: string) => {
+    const q = query.toLowerCase().trim();
+    const isConferenceSearch =
+      q.includes('conference') || q.includes('boardroom') || q.includes('meeting') || q.includes('suite 104');
+
+    if (isConferenceSearch) {
+      handleScrollToConferenceRoom();
+      return;
+    }
+
     setHeroSearchQuery(query);
     if (activeView !== 'portal') {
       setActiveView('portal');
@@ -152,6 +181,8 @@ function TrackingPortalContent() {
         onNavigateTab={(tab) => {
           if (tab === 'inventory') {
             handleScrollToEquipments();
+          } else if (tab === 'conference') {
+            handleScrollToConferenceRoom();
           } else if (tab === 'schedule') {
             navigateToView('schedule');
           } else if (tab === 'manual') {
@@ -221,6 +252,9 @@ function TrackingPortalContent() {
             initialConditionFilter={initialConditionFilter}
           />
 
+          {/* Executive Conference Room Booking Section */}
+          <ConferenceRoomSection onReserveClick={handleReserveClick} />
+
           {/* How It Works: 1:2 ratio, sticky Anton title, 8xl numerals with hover opacity */}
           <HowItWorks />
 
@@ -263,6 +297,8 @@ function TrackingPortalContent() {
         onNavigateTab={(tab) => {
           if (tab === 'inventory') {
             handleScrollToEquipments();
+          } else if (tab === 'conference') {
+            handleScrollToConferenceRoom();
           } else if (tab === 'schedule') {
             navigateToView('schedule');
           } else if (tab === 'manual') {
