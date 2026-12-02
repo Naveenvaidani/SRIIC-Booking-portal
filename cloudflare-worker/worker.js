@@ -9,6 +9,22 @@ import { connect } from 'cloudflare:sockets';
  * 3. Gmail Direct SMTP (Direct TLS on port 465 via cloudflare:sockets using App Password)
  */
 
+function encodeUtf8Base64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function formatRfc2047Subject(subj) {
+  if (!subj) return '';
+  return /[^\x00-\x7F]/.test(subj)
+    ? `=?UTF-8?B?${encodeUtf8Base64(subj)}?=`
+    : subj;
+}
+
 async function sendViaGmailSmtp(user, pass, to, subject, html, fromName) {
   const socket = connect({ hostname: 'smtp.gmail.com', port: 465 }, { secureTransport: 'on' });
   const writer = socket.writable.getWriter();
@@ -62,14 +78,18 @@ async function sendViaGmailSmtp(user, pass, to, subject, html, fromName) {
     await writeCmd('DATA\r\n');
     await readReply('354');
 
+    const normalizedHtml = String(html)
+      .replace(/\r?\n/g, '\r\n')
+      .replace(/^\./gm, '..');
+
     const emailHeadersAndBody = [
       `From: "${fromName || 'SRIIF Central Facility'}" <${user}>`,
       `To: ${to}`,
-      `Subject: ${subject}`,
+      `Subject: ${formatRfc2047Subject(subject)}`,
       'MIME-Version: 1.0',
       'Content-Type: text/html; charset=UTF-8',
       '',
-      html,
+      normalizedHtml,
       '',
       '.\r\n',
     ].join('\r\n');
@@ -192,10 +212,11 @@ export default {
 
       const finalSubject = subject || defaultSubjects[action] || 'SRIIF Facility Notification';
 
-      const brevoKey = payload.brevoApiKey || env.BREVO_API_KEY;
-      const resendKey = payload.resendApiKey || env.RESEND_API_KEY;
-      const gmailUser = payload.gmailUser || env.GMAIL_USER;
-      const gmailPass = payload.gmailAppPassword || env.GMAIL_APP_PASSWORD;
+      const cleanStr = (val) => (typeof val === 'string' ? val.trim() : '') || undefined;
+      const brevoKey = cleanStr(payload.brevoApiKey) || cleanStr(env.BREVO_API_KEY);
+      const resendKey = cleanStr(payload.resendApiKey) || cleanStr(env.RESEND_API_KEY);
+      const gmailUser = cleanStr(payload.gmailUser) || cleanStr(env.GMAIL_USER);
+      const gmailPass = cleanStr(payload.gmailAppPassword) || cleanStr(env.GMAIL_APP_PASSWORD);
 
       // -------------------------------------------------------------
       // DISPATCH METHOD 1: Direct Gmail SMTP over TLS on Port 465

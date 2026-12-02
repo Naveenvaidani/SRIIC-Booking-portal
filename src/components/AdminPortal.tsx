@@ -48,6 +48,8 @@ import {
   getEmailProviderConfig,
   saveEmailProviderConfig,
   getEmailDeliveryLogs,
+  fetchWorkerGatewayStatus,
+  WorkerGatewayStatus,
   sendBookingConfirmationEmail,
   sendRegistrationOtpEmail,
   sendBookingOtpEmail,
@@ -269,11 +271,24 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [emailLogs, setEmailLogs] = useState<EmailDispatchResult[]>([]);
   const [previewBooking, setPreviewBooking] = useState<Booking | null>(null);
+  const [workerStatus, setWorkerStatus] = useState<WorkerGatewayStatus | null>(null);
+  const [isCheckingWorker, setIsCheckingWorker] = useState(false);
+
+  const checkGatewayHealth = async (customEndpoint?: string) => {
+    setIsCheckingWorker(true);
+    try {
+      const status = await fetchWorkerGatewayStatus(customEndpoint);
+      setWorkerStatus(status);
+    } finally {
+      setIsCheckingWorker(false);
+    }
+  };
 
   // Restore worker url, admin email, provider & logs
   useEffect(() => {
     try {
-      setWorkerUrlInput(getCustomWorkerUrl());
+      const wUrl = getCustomWorkerUrl();
+      setWorkerUrlInput(wUrl);
       setAdminAlertEmailInput(getAdminNotificationEmail());
       setEmailLogs(getEmailDeliveryLogs());
       const pConfig = getEmailProviderConfig();
@@ -281,6 +296,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
       setEmailApiKeyInput(pConfig.apiKey);
       setGmailUserInput(pConfig.gmailUser);
       setGmailPassInput(pConfig.gmailPass);
+      checkGatewayHealth(wUrl);
     } catch (e) {
       // ignore
     }
@@ -1269,14 +1285,53 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
       {activeTab === 'smtp' && (
         <div className="py-2 max-w-4xl space-y-6">
           <div className="border border-[#d3dde8] rounded-3xl p-6 bg-[#f8f9fa] space-y-5">
-            <div>
-              <h3 className="font-anton text-2xl uppercase text-[#0a1630]">
-                Cloudflare Worker SMTP Dispatch Gateway
-              </h3>
-              <p className="text-xs text-[#0a1630]/70 font-satoshi mt-1">
-                Configure your Cloudflare Worker URL to dispatch official Form 404 HTML reservation passes to scholar Gmail addresses.
-              </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="font-anton text-2xl uppercase text-[#0a1630]">
+                  Cloudflare Worker SMTP Dispatch Gateway
+                </h3>
+                <p className="text-xs text-[#0a1630]/70 font-satoshi mt-1">
+                  Configure your Cloudflare Worker URL and inspect permanent server-side secrets vs browser fallback credentials.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => checkGatewayHealth(workerUrlInput)}
+                disabled={isCheckingWorker}
+                className="px-3.5 py-2 bg-white border border-[#d3dde8] hover:border-[#0a1630] text-[#0a1630] rounded-xl font-mono-code text-[11px] font-bold uppercase flex items-center gap-1.5 cursor-pointer shrink-0 self-start"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isCheckingWorker ? 'animate-spin' : ''}`} />
+                <span>{isCheckingWorker ? 'Checking...' : 'Check Server Status'}</span>
+              </button>
             </div>
+
+            {/* Live Server Secret Diagnostic Banner */}
+            {workerStatus?.gatewayStatus?.senderConfigured ? (
+              <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-xs font-satoshi text-emerald-900 space-y-1">
+                <div className="font-mono-code font-bold uppercase text-emerald-800 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#009767]" />
+                  <span>PERMANENT CLOUDFLARE SERVER SECRETS ACTIVE</span>
+                </div>
+                <p className="text-emerald-800/90 leading-relaxed">
+                  Your Cloudflare Worker stores active server-side credentials (<strong>{workerStatus.gatewayStatus.senderPreview}</strong>). Emails work across all devices, browsers, and scholars without resetting daily.
+                </p>
+              </div>
+            ) : (
+              <div className="p-4 bg-amber-50 border border-amber-300 rounded-2xl text-xs font-satoshi text-amber-950 space-y-2">
+                <div className="font-mono-code font-bold uppercase text-amber-900 flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>CLOUDFLARE SERVER SECRETS NOT SET — BROWSER-ONLY FALLBACK ACTIVE</span>
+                </div>
+                <p className="text-amber-900 leading-relaxed">
+                  <strong>Why credentials keep resetting:</strong> Saving Gmail/API credentials in the form below stores them only inside this browser&apos;s <code className="bg-white/80 px-1 rounded">localStorage</code> (cleared if cache clears, or on other browsers/devices). Set them permanently on Cloudflare Secrets once so every user can receive OTPs automatically:
+                </p>
+                <div className="p-2.5 bg-white/90 border border-amber-200 rounded-xl font-mono-code text-[11px] text-[#0a1630] space-y-1">
+                  <div><strong>Dashboard:</strong> Workers &amp; Pages → <code>sriic-booking-portal</code> → Settings → Variables and Secrets → Add (Type: <strong>Secret</strong>)</div>
+                  <div><strong>Add Keys:</strong> <code>GMAIL_USER</code> (your Gmail) &amp; <code>GMAIL_APP_PASSWORD</code> (16-char App Password)</div>
+                  <div><strong>Or CLI:</strong> <code>npx wrangler secret put GMAIL_USER</code> &amp; <code>npx wrangler secret put GMAIL_APP_PASSWORD</code></div>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               <label className="block text-xs font-mono-code uppercase font-bold text-[#0a1630]/80">

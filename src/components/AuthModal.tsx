@@ -141,7 +141,9 @@ export const AuthModal: React.FC = () => {
         const emailRes = await sendRegistrationOtpEmail(fullName.trim(), email.trim(), code);
         if (!emailRes.success) {
           console.error('[Mail Gateway Error]', emailRes.message);
-          setErrorMsg('Unable to dispatch verification passcode to this email address. Please verify your address or contact the facility administration.');
+          setErrorMsg(
+            `Unable to dispatch verification passcode (${emailRes.message || 'Mail gateway unavailable'}). Please verify your address or configure Cloudflare Worker Secrets in Admin Tab 7.`
+          );
           return;
         }
         setOtpNotice(`Verification passcode dispatched to ${email.trim()}. Please check your inbox.`);

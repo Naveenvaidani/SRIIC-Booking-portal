@@ -27,12 +27,36 @@ const STORAGE_KEY_GMAIL_PASS = 'sriif_gmail_pass_v1';
 export const DEFAULT_ADMIN_EMAIL = '';
 export const DEFAULT_WORKER_URL = 'https://sriic-booking-portal.vnaveensomashekarvarma.workers.dev';
 
+export interface WorkerGatewayStatus {
+  status: string;
+  version?: string;
+  gatewayStatus?: {
+    gmailSmtpReady: boolean;
+    brevoApiReady: boolean;
+    resendApiReady: boolean;
+    senderConfigured: boolean;
+    senderPreview: string;
+  };
+}
+
+export async function fetchWorkerGatewayStatus(workerUrl?: string): Promise<WorkerGatewayStatus | null> {
+  const endpoint = (workerUrl || getCustomWorkerUrl()).trim();
+  if (!endpoint) return null;
+  try {
+    const res = await fetch(endpoint, { method: 'GET' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 export function getEmailProviderConfig() {
   if (typeof window === 'undefined') {
-    return { provider: 'resend', apiKey: '', gmailUser: '', gmailPass: '' };
+    return { provider: 'gmail', apiKey: '', gmailUser: '', gmailPass: '' };
   }
   return {
-    provider: localStorage.getItem(STORAGE_KEY_EMAIL_PROVIDER) || 'resend',
+    provider: localStorage.getItem(STORAGE_KEY_EMAIL_PROVIDER) || 'gmail',
     apiKey: localStorage.getItem(STORAGE_KEY_EMAIL_API_KEY) || '',
     gmailUser: localStorage.getItem(STORAGE_KEY_GMAIL_USER) || '',
     gmailPass: localStorage.getItem(STORAGE_KEY_GMAIL_PASS) || '',
