@@ -97,40 +97,26 @@ export const AdminPortal: React.FC = () => {
   // In-app Reset State Modal
   const [isResetConfirmModalOpen, setIsResetConfirmModalOpen] = useState(false);
 
-  // Supabase Cloud DB State
-  const [supabaseUrlInput, setSupabaseUrlInput] = useState(supabaseConfig.url || '');
-  const [supabaseKeyInput, setSupabaseKeyInput] = useState(supabaseConfig.key || '');
+  // Cloud DB Proxy State (Zero Browser Secrets)
   const [supabaseStatusMsg, setSupabaseStatusMsg] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [isTestingDb, setIsTestingDb] = useState(false);
   const [isSyncingDb, setIsSyncingDb] = useState(false);
   const [copiedSql, setCopiedSql] = useState(false);
 
-  useEffect(() => {
-    setSupabaseUrlInput(supabaseConfig.url || '');
-    setSupabaseKeyInput(supabaseConfig.key || '');
-  }, [supabaseConfig]);
-
   const handleConnectSupabase = async () => {
     setIsTestingDb(true);
     setSupabaseStatusMsg(null);
     try {
-      const res = await updateSupabaseConfig(supabaseUrlInput, supabaseKeyInput);
+      const res = await updateSupabaseConfig('', '');
       setSupabaseStatusMsg({
         type: res.success ? 'success' : 'error',
         text: res.message,
       });
     } catch (e: any) {
-      setSupabaseStatusMsg({ type: 'error', text: e?.message || 'Failed to connect.' });
+      setSupabaseStatusMsg({ type: 'error', text: e?.message || 'Failed to verify DB proxy.' });
     } finally {
       setIsTestingDb(false);
     }
-  };
-
-  const handleDisconnectSupabase = async () => {
-    setSupabaseUrlInput('');
-    setSupabaseKeyInput('');
-    await updateSupabaseConfig('', '');
-    setSupabaseStatusMsg({ type: 'info', text: 'Supabase disconnected. System reverted to local browser storage.' });
   };
 
   const handleSyncToSupabase = async () => {
@@ -1149,83 +1135,61 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
               </div>
             )}
 
-            {/* Credentials Input Box */}
+            {/* Secure DB Proxy Architecture Info Box (Zero Browser Exposure) */}
             <div className="space-y-4 pt-2">
-              <div>
-                <label className="block text-xs font-mono-code uppercase font-bold text-[#0a1630]/80 mb-1.5">
-                  1. Supabase Project URL:
-                </label>
-                <input
-                  type="url"
-                  value={supabaseUrlInput}
-                  onChange={(e) => setSupabaseUrlInput(e.target.value)}
-                  placeholder="https://your-project-id.supabase.co"
-                  className="w-full px-4 py-2.5 bg-white border border-[#d3dde8] rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#0a1630]"
-                />
+              <div className="p-4 bg-white border border-[#d3dde8] rounded-2xl space-y-2 text-xs font-satoshi">
+                <div className="font-mono-code font-bold uppercase text-[#0a1630] flex items-center gap-1.5">
+                  <Shield className="w-4 h-4 text-[#009767]" />
+                  <span>Encrypted Server-Side Proxy Active (Zero Network Leaks)</span>
+                </div>
+                <p className="text-[#0a1630]/75 leading-relaxed">
+                  For institutional security, database URLs and publishable keys are never embedded in browser JavaScript or transmitted directly from the client. All database reads and writes route exclusively through your Cloudflare Worker (<code className="bg-[#f8f9fa] px-1 rounded">/api/db</code>) using encrypted Cloudflare Worker Secrets (<code className="bg-[#f8f9fa] px-1 rounded">SUPABASE_URL</code> and <code className="bg-[#f8f9fa] px-1 rounded">SUPABASE_KEY</code>).
+                </p>
+                <div className="p-2.5 bg-[#f8f9fa] border border-[#d3dde8] rounded-xl font-mono-code text-[11px] text-[#0a1630] space-y-1">
+                  <div><strong>Dashboard Setup:</strong> Workers &amp; Pages → <code>sriic-booking-portal</code> → Settings → Variables and Secrets → Add (Type: <strong>Secret</strong>)</div>
+                  <div><strong>Secrets:</strong> <code>SUPABASE_URL</code> &amp; <code>SUPABASE_KEY</code> (or <code>npx wrangler secret put SUPABASE_URL</code> &amp; <code>npx wrangler secret put SUPABASE_KEY</code>)</div>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-mono-code uppercase font-bold text-[#0a1630]/80 mb-1.5">
-                  2. Supabase Anon / Public Key:
-                </label>
-                <input
-                  type="password"
-                  value={supabaseKeyInput}
-                  onChange={(e) => setSupabaseKeyInput(e.target.value)}
-                  placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                  className="w-full px-4 py-2.5 bg-white border border-[#d3dde8] rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#0a1630]"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="button"
                   onClick={handleConnectSupabase}
-                  disabled={isTestingDb || !supabaseUrlInput || !supabaseKeyInput}
-                  className="px-6 py-2.5 bg-[#0a1630] text-[#3d7fd6] hover:bg-black rounded-xl font-anton text-xs uppercase tracking-wider transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-xs"
+                  disabled={isTestingDb}
+                  className="px-6 py-2.5 bg-[#0a1630] text-white hover:bg-[#1b60b1] rounded-xl font-anton text-xs uppercase tracking-wider transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-xs"
                 >
                   {isTestingDb ? (
                     <>
-                      <RefreshCw className="w-4 h-4 animate-spin text-[#3d7fd6]" />
-                      <span>Verifying Connection...</span>
+                      <RefreshCw className="w-4 h-4 animate-spin text-white" />
+                      <span>Checking Secure Proxy...</span>
                     </>
                   ) : (
                     <>
-                      <Database className="w-4 h-4 text-[#3d7fd6]" />
-                      <span>Save & Verify Connection</span>
+                      <Database className="w-4 h-4 text-white" />
+                      <span>Verify Cloud DB Proxy</span>
                     </>
                   )}
                 </button>
 
                 {isCloudConnected && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={handleSyncToSupabase}
-                      disabled={isSyncingDb}
-                      className="px-5 py-2.5 bg-[#009767] text-white hover:bg-emerald-700 rounded-xl font-anton text-xs uppercase tracking-wider transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-xs"
-                    >
-                      {isSyncingDb ? (
-                        <>
-                          <RefreshCw className="w-4 h-4 animate-spin text-white" />
-                          <span>Pushing to Cloud...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Cloud className="w-4 h-4 text-white" />
-                          <span>Push Local Data to Supabase</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleDisconnectSupabase}
-                      className="px-4 py-2.5 border border-red-200 bg-red-50 text-[#c0202a] hover:bg-red-100 rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs"
-                    >
-                      Disconnect Cloud
-                    </button>
-                  </>
+                  <button
+                    type="button"
+                    onClick={handleSyncToSupabase}
+                    disabled={isSyncingDb}
+                    className="px-5 py-2.5 bg-[#009767] text-white hover:bg-emerald-700 rounded-xl font-anton text-xs uppercase tracking-wider transition-all disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-xs"
+                  >
+                    {isSyncingDb ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin text-white" />
+                        <span>Pushing via Proxy...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Cloud className="w-4 h-4 text-white" />
+                        <span>Push Local Data to Cloud DB</span>
+                      </>
+                    )}
+                  </button>
                 )}
               </div>
             </div>
@@ -1239,7 +1203,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
                   Supabase Database Schema Setup (1-Click SQL)
                 </h4>
                 <p className="text-xs text-[#0a1630]/70 font-satoshi">
-                  Create your free project on <a href="https://supabase.com" target="_blank" rel="noopener noreferrer" className="underline font-bold text-[#1b60b1]">supabase.com</a>, open the <strong>SQL Editor</strong>, paste this script, and click <strong>Run</strong>.
+                  Create your PostgreSQL tables in your database SQL Editor, paste this schema, and click <strong>Run</strong>.
                 </p>
               </div>
 

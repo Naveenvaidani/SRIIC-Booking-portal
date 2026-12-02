@@ -1,116 +1,76 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { Instrument, Booking, IncidentTicket, InstrumentCondition } from '../types';
+import { getCustomWorkerUrl } from '../services/emailService';
 
-const STORAGE_KEY_SUPABASE_URL = 'sriif_supabase_url_v1';
-const STORAGE_KEY_SUPABASE_KEY = 'sriif_supabase_key_v1';
+const LEGACY_STORAGE_KEY_SUPABASE_URL = 'sriif_supabase_url_v1';
+const LEGACY_STORAGE_KEY_SUPABASE_KEY = 'sriif_supabase_key_v1';
 
-let cachedClient: SupabaseClient | null = null;
-let lastUrl = '';
-let lastKey = '';
-
-/**
- * Get active Supabase configuration from environment variables or localStorage
- */
-export function getSupabaseConfig(): { url: string; key: string } {
-  let url = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-  let key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-
-  if (typeof window !== 'undefined') {
-    const localUrl = localStorage.getItem(STORAGE_KEY_SUPABASE_URL);
-    const localKey = localStorage.getItem(STORAGE_KEY_SUPABASE_KEY);
-    if (localUrl && localKey) {
-      url = localUrl.trim();
-      key = localKey.trim();
-    }
-  }
-
-  return { url, key };
-}
-
-/**
- * Check if valid Supabase configuration is present
- */
-export function isSupabaseConfigured(): boolean {
-  const { url, key } = getSupabaseConfig();
-  return Boolean(url && key && url.startsWith('http') && key.length > 20);
-}
-
-/**
- * Save user-entered Supabase credentials to localStorage (useful for client-side GitHub Pages)
- */
-export function saveSupabaseConfig(url: string, key: string): void {
+// Scrub any legacy client-side Supabase keys from localStorage so secrets never linger in browser storage
+function scrubLegacyClientSupabaseKeys() {
   if (typeof window === 'undefined') return;
-  if (!url || !key) {
-    localStorage.removeItem(STORAGE_KEY_SUPABASE_URL);
-    localStorage.removeItem(STORAGE_KEY_SUPABASE_KEY);
-  } else {
-    localStorage.setItem(STORAGE_KEY_SUPABASE_URL, url.trim());
-    localStorage.setItem(STORAGE_KEY_SUPABASE_KEY, key.trim());
+  try {
+    localStorage.removeItem(LEGACY_STORAGE_KEY_SUPABASE_URL);
+    localStorage.removeItem(LEGACY_STORAGE_KEY_SUPABASE_KEY);
+  } catch {
+    // ignore
   }
-  cachedClient = null; // force re-initialization
 }
 
-/**
- * Get or create Supabase client instance
- */
-export function getSupabaseClient(): SupabaseClient | null {
-  const { url, key } = getSupabaseConfig();
-  if (!url || !key || !url.startsWith('http')) return null;
+function getDbProxyEndpoint(): string {
+  const base = getCustomWorkerUrl().trim().replace(/\/+$/, '');
+  return `${base}/api/db`;
+}
 
-  if (cachedClient && lastUrl === url && lastKey === key) {
-    return cachedClient;
-  }
-
+async function callDbProxy<T = any>(payload: Record<string, any>): Promise<T | null> {
+  if (typeof window === 'undefined') return null;
   try {
-    cachedClient = createClient(url, key, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-      },
+    const res = await fetch(getDbProxyEndpoint(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
     });
-    lastUrl = url;
-    lastKey = key;
-    return cachedClient;
+    if (!res.ok) return null;
+    return await res.json();
   } catch (err) {
-    console.error('Failed to initialize Supabase client:', err);
+    console.warn('Cloud DB proxy request failed:', err);
     return null;
   }
 }
 
 /**
- * Test connectivity with Supabase project
+ * Legacy-compatible config accessor (returns redacted status only; URL/keys stay encrypted on Cloudflare Worker)
  */
-export async function testSupabaseConnection(): Promise<{ success: boolean; message: string; tableCount?: number }> {
-  const client = getSupabaseClient();
-  if (!client) {
-    return { success: false, message: 'Supabase URL or Anon Key is missing or invalid.' };
-  }
+export function getSupabaseConfig(): { url: string; key: string } {
+  scrubLegacyClientSupabaseKeys();
+  return { url: '', key: '' };
+}
 
-  try {
-    // Try pinging the instruments table or general service
-    const { data, error, count } = await client
-      .from('instruments')
-      .select('s_no', { count: 'exact', head: true });
+/**
+ * Check if worker endpoint is available to host secure Cloud DB proxy
+ */
+export function isSupabaseConfigured(): boolean {
+  scrubLegacyClientSupabaseKeys();
+  return Boolean(getCustomWorkerUrl().trim());
+}
 
-    if (error) {
-      // Table might not exist yet; test auth or general connection
-      if (error.code === '42P01') {
-        return {
-          success: true,
-          message: 'Connected to Supabase! (Note: tables not yet created. Run the SQL schema to initialize tables).',
-        };
-      }
-      return { success: false, message: `Supabase error: ${error.message} (${error.code})` };
-    }
+/**
+ * Legacy stub kept for backwards compatibility; credentials must reside strictly in Cloudflare Secrets
+ */
+export function saveSupabaseConfig(_url: string, _key: string): void {
+  scrubLegacyClientSupabaseKeys();
+}
 
+export async function testSupabaseConnection(): Promise<{ success: boolean; configured?: boolean; message: string }> {
+  const res = await callDbProxy<{ success: boolean; configured?: boolean; message: string }>({
+    action: 'test_connection',
+  });
+  if (!res) {
     return {
-      success: true,
-      message: 'Supabase PostgreSQL connection verified successfully!',
-      tableCount: count ?? data?.length ?? 0,
+      success: false,
+      configured: false,
+      message: 'Unable to reach Cloudflare Secure DB Gateway.',
     };
-  } catch (err: any) {
-    return { success: false, message: `Network/Connection error: ${err?.message || err}` };
   }
+  return res;
 }
 
 // -------------------------------------------------------------
@@ -243,52 +203,24 @@ export function mapIncidentToDb(inc: IncidentTicket) {
 }
 
 // -------------------------------------------------------------
-// Database Async Operations
+// Proxied Database Async Operations (Zero Client Supabase Leaks)
 // -------------------------------------------------------------
 
 export async function fetchInstrumentsFromCloud(fallbackList: Instrument[]): Promise<Instrument[] | null> {
-  const client = getSupabaseClient();
-  if (!client) return null;
-
-  try {
-    const { data, error } = await client
-      .from('instruments')
-      .select('*')
-      .order('s_no', { ascending: true });
-
-    if (error || !data || data.length === 0) {
-      return null;
-    }
-
-    return fallbackList.map((fallback) => {
-      const match = data.find((row) => row.s_no === fallback.sNo);
-      return match ? mapDbToInstrument(match, fallback) : fallback;
-    });
-  } catch (err) {
-    console.error('fetchInstrumentsFromCloud error:', err);
+  const res = await callDbProxy<{ success: boolean; data?: any[] }>({ action: 'fetch_instruments' });
+  if (!res || !res.success || !Array.isArray(res.data) || res.data.length === 0) {
     return null;
   }
+  return fallbackList.map((fallback) => {
+    const match = res.data!.find((row) => row.s_no === fallback.sNo);
+    return match ? mapDbToInstrument(match, fallback) : fallback;
+  });
 }
 
 export async function syncAllInstrumentsToCloud(instruments: Instrument[]): Promise<boolean> {
-  const client = getSupabaseClient();
-  if (!client) return false;
-
-  try {
-    const payload = instruments.map(mapInstrumentToDb);
-    const { error } = await client
-      .from('instruments')
-      .upsert(payload, { onConflict: 's_no' });
-
-    if (error) {
-      console.error('syncAllInstrumentsToCloud error:', error);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.error('syncAllInstrumentsToCloud exception:', err);
-    return false;
-  }
+  const rows = instruments.map(mapInstrumentToDb);
+  const res = await callDbProxy<{ success: boolean }>({ action: 'sync_instruments', rows });
+  return Boolean(res?.success);
 }
 
 export async function updateInstrumentConditionInCloud(
@@ -297,172 +229,59 @@ export async function updateInstrumentConditionInCloud(
   date?: string,
   reason?: string
 ): Promise<void> {
-  const client = getSupabaseClient();
-  if (!client) return;
-
-  try {
-    await client
-      .from('instruments')
-      .update({
-        condition,
-        maintenance_date: condition === 'Not Working' ? date || null : null,
-        maintenance_reason: condition === 'Not Working' ? reason || null : null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('s_no', sNo);
-  } catch (err) {
-    console.error('updateInstrumentConditionInCloud error:', err);
-  }
+  await callDbProxy({
+    action: 'update_condition',
+    sNo,
+    condition,
+    maintenanceDate: date || null,
+    maintenanceReason: reason || null,
+  });
 }
 
 export async function updateCalibrationDateInCloud(sNo: number, dueDate: string): Promise<void> {
-  const client = getSupabaseClient();
-  if (!client) return;
-
-  try {
-    await client
-      .from('instruments')
-      .update({
-        calibration_due_date: dueDate,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('s_no', sNo);
-  } catch (err) {
-    console.error('updateCalibrationDateInCloud error:', err);
-  }
+  await callDbProxy({ action: 'update_calibration', sNo, dueDate });
 }
 
 export async function fetchBookingsFromCloud(): Promise<Booking[] | null> {
-  const client = getSupabaseClient();
-  if (!client) return null;
-
-  try {
-    const { data, error } = await client
-      .from('bookings')
-      .select('*')
-      .order('booking_date', { ascending: false });
-
-    if (error || !data) {
-      return null;
-    }
-    return data.map(mapDbToBooking);
-  } catch (err) {
-    console.error('fetchBookingsFromCloud error:', err);
-    return null;
-  }
+  const res = await callDbProxy<{ success: boolean; data?: any[] }>({ action: 'fetch_bookings' });
+  if (!res || !res.success || !Array.isArray(res.data)) return null;
+  return res.data.map(mapDbToBooking);
 }
 
 export async function saveBookingToCloud(booking: Booking): Promise<boolean> {
-  const client = getSupabaseClient();
-  if (!client) return false;
-
-  try {
-    const row = mapBookingToDb(booking);
-    const { error } = await client.from('bookings').upsert(row, { onConflict: 'id' });
-    if (error) {
-      console.error('saveBookingToCloud error:', error);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.error('saveBookingToCloud exception:', err);
-    return false;
-  }
+  const row = mapBookingToDb(booking);
+  const res = await callDbProxy<{ success: boolean }>({ action: 'save_booking', row });
+  return Boolean(res?.success);
 }
 
 export async function cancelBookingInCloud(bookingId: string): Promise<void> {
-  const client = getSupabaseClient();
-  if (!client) return;
-
-  try {
-    await client
-      .from('bookings')
-      .update({ check_out_status: 'Cancelled' })
-      .eq('id', bookingId);
-  } catch (err) {
-    console.error('cancelBookingInCloud error:', err);
-  }
+  await callDbProxy({ action: 'cancel_booking', bookingId });
 }
 
 export async function fetchIncidentsFromCloud(): Promise<IncidentTicket[] | null> {
-  const client = getSupabaseClient();
-  if (!client) return null;
-
-  try {
-    const { data, error } = await client
-      .from('incident_tickets')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error || !data) return null;
-    return data.map(mapDbToIncident);
-  } catch (err) {
-    console.error('fetchIncidentsFromCloud error:', err);
-    return null;
-  }
+  const res = await callDbProxy<{ success: boolean; data?: any[] }>({ action: 'fetch_incidents' });
+  if (!res || !res.success || !Array.isArray(res.data)) return null;
+  return res.data.map(mapDbToIncident);
 }
 
 export async function saveIncidentToCloud(incident: IncidentTicket): Promise<boolean> {
-  const client = getSupabaseClient();
-  if (!client) return false;
-
-  try {
-    const row = mapIncidentToDb(incident);
-    const { error } = await client.from('incident_tickets').upsert(row, { onConflict: 'id' });
-    if (error) {
-      console.error('saveIncidentToCloud error:', error);
-      return false;
-    }
-    return true;
-  } catch (err) {
-    console.error('saveIncidentToCloud exception:', err);
-    return false;
-  }
+  const row = mapIncidentToDb(incident);
+  const res = await callDbProxy<{ success: boolean }>({ action: 'save_incident', row });
+  return Boolean(res?.success);
 }
 
 export async function resolveIncidentInCloud(ticketId: string, notes: string): Promise<void> {
-  const client = getSupabaseClient();
-  if (!client) return;
-
-  try {
-    await client
-      .from('incident_tickets')
-      .update({
-        status: 'Resolved',
-        resolution_notes: notes,
-        resolved_at: new Date().toISOString(),
-      })
-      .eq('id', ticketId);
-  } catch (err) {
-    console.error('resolveIncidentInCloud error:', err);
-  }
+  await callDbProxy({ action: 'resolve_incident', ticketId, notes });
 }
 
 export async function fetchCooldownsFromCloud(): Promise<string[] | null> {
-  const client = getSupabaseClient();
-  if (!client) return null;
-
-  try {
-    const { data, error } = await client.from('cooldowns').select('email');
-    if (error || !data) return null;
-    return data.map((d: any) => d.email);
-  } catch (err) {
-    console.error('fetchCooldownsFromCloud error:', err);
-    return null;
-  }
+  const res = await callDbProxy<{ success: boolean; data?: { email: string }[] }>({
+    action: 'fetch_cooldowns',
+  });
+  if (!res || !res.success || !Array.isArray(res.data)) return null;
+  return res.data.map((d) => d.email);
 }
 
 export async function setCooldownInCloud(email: string, active: boolean): Promise<void> {
-  const client = getSupabaseClient();
-  if (!client) return;
-
-  try {
-    if (active) {
-      await client.from('cooldowns').upsert({ email, reason: 'SOP Violation / Superintendent Flag' });
-    } else {
-      await client.from('cooldowns').delete().eq('email', email);
-    }
-  } catch (err) {
-    console.error('setCooldownInCloud error:', err);
-  }
+  await callDbProxy({ action: 'set_cooldown', email, active });
 }

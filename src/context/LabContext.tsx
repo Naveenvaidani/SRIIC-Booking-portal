@@ -33,10 +33,6 @@ import {
   updateCalibrationDateInCloud,
   setCooldownInCloud,
   syncAllInstrumentsToCloud,
-  getSupabaseClient,
-  mapDbToBooking,
-  mapDbToInstrument,
-  mapDbToIncident,
 } from '../lib/supabase';
 import {
   sendBookingConfirmationEmail,
@@ -255,67 +251,16 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [isClientLoaded, refreshCloudData]);
 
-  // Set up Supabase Realtime subscriptions so multiple users get live sync
+  // Periodic secure proxy sync so multiple users stay synchronized without direct browser Supabase exposure
   useEffect(() => {
     if (!isCloudConnected) return;
-    const client = getSupabaseClient();
-    if (!client) return;
-
-    try {
-      const channel = client
-        .channel('sriif_realtime_ledger')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'bookings' },
-          (payload) => {
-            if (payload.eventType === 'INSERT') {
-              const newB = mapDbToBooking(payload.new);
-              setBookings((prev) => (prev.some((b) => b.id === newB.id) ? prev : [newB, ...prev]));
-            } else if (payload.eventType === 'UPDATE') {
-              const updatedB = mapDbToBooking(payload.new);
-              setBookings((prev) => prev.map((b) => (b.id === updatedB.id ? updatedB : b)));
-            } else if (payload.eventType === 'DELETE') {
-              const deletedId = (payload.old as any)?.id;
-              if (deletedId) {
-                setBookings((prev) => prev.filter((b) => b.id !== deletedId));
-              }
-            }
-          }
-        )
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'instruments' },
-          (payload) => {
-            if (payload.new && (payload.new as any).s_no) {
-              const row = payload.new as any;
-              setInstruments((prev) =>
-                prev.map((inst) => (inst.sNo === row.s_no ? mapDbToInstrument(row, inst) : inst))
-              );
-            }
-          }
-        )
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'incident_tickets' },
-          (payload) => {
-            if (payload.eventType === 'INSERT') {
-              const newInc = mapDbToIncident(payload.new);
-              setIncidentTickets((prev) => (prev.some((t) => t.id === newInc.id) ? prev : [newInc, ...prev]));
-            } else if (payload.eventType === 'UPDATE') {
-              const updatedInc = mapDbToIncident(payload.new);
-              setIncidentTickets((prev) => prev.map((t) => (t.id === updatedInc.id ? updatedInc : t)));
-            }
-          }
-        )
-        .subscribe();
-
-      return () => {
-        client.removeChannel(channel);
-      };
-    } catch (err) {
-      console.warn('Realtime channel subscription error:', err);
-    }
-  }, [isCloudConnected]);
+    const syncTimer = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        refreshCloudData();
+      }
+    }, 20000);
+    return () => clearInterval(syncTimer);
+  }, [isCloudConnected, refreshCloudData]);
 
   // Live ticking clock
   useEffect(() => {
@@ -758,15 +703,10 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Update Supabase configuration from UI
-  const updateSupabaseConfig = async (url: string, key: string): Promise<{ success: boolean; message: string }> => {
-    saveSupabaseConfig(url, key);
-    setSupabaseConfigState({ url, key });
-
-    if (!url || !key) {
-      setIsCloudConnected(false);
-      return { success: true, message: 'Supabase configuration cleared. Reverted to Local Storage mode.' };
-    }
+  // Verify secure Cloudflare Worker Cloud DB proxy connection
+  const updateSupabaseConfig = async (_url: string, _key: string): Promise<{ success: boolean; message: string }> => {
+    saveSupabaseConfig('', '');
+    setSupabaseConfigState({ url: '', key: '' });
 
     const test = await testSupabaseConnection();
     if (test.success) {
