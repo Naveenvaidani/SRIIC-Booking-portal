@@ -1,14 +1,15 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Menu, X, CalendarCheck, Sparkles, BookOpen, Settings, Shield, UserCheck, Cpu, ArrowRight, Phone, Mail, FileText, CheckCircle2, Users } from 'lucide-react';
+import { Menu, X, CalendarCheck, Sparkles, BookOpen, Settings, Shield, UserCheck, Cpu, ArrowRight, Phone, Mail, FileText, CheckCircle2, Users, QrCode } from 'lucide-react';
 import { useLab } from '../context/LabContext';
 import { useAuth } from '../context/AuthContext';
+import { useLabVisit } from '../context/LabVisitContext';
 import { getAssetPath } from '../utils/assetPath';
 import { ProfileMenu } from './ProfileMenu';
 
 interface NavbarProps {
-  onNavigateTab?: (tab: 'inventory' | 'conference' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print') => void;
+  onNavigateTab?: (tab: 'inventory' | 'conference' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print' | 'checkin') => void;
   onOpenQuickReserve?: () => void;
   onOpenManual?: () => void;
   onOpenWelcome?: () => void;
@@ -23,6 +24,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isScrolled, setIsScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { user, isAuthenticated } = useAuth();
+  const { activeVisitSession } = useLabVisit();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -258,6 +260,26 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <div className="flex items-center gap-3">
                       <BookOpen className="w-4 h-4 text-[#1b60b1]" />
                       <span className="font-semibold text-sm">Facility SOP & Rules</span>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-[#62748e] group-hover:text-[#1b60b1] transition-transform group-hover:translate-x-1" />
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      onNavigateTab?.('checkin');
+                      setDrawerOpen(false);
+                    }}
+                    className="w-full text-left p-3 rounded-xl hover:bg-[#eef4fb] text-[#0a1630] transition-colors flex items-center justify-between group cursor-pointer border border-[#d3dde8]/70 bg-[#f8fafc]"
+                  >
+                    <div className="flex items-center gap-3">
+                      <QrCode className="w-4 h-4 text-[#009767]" />
+                      <span className="font-semibold text-sm">Session Check-In / Out</span>
+                      {activeVisitSession && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-[#009767]/30 text-[#009767] text-[9px] font-anton uppercase tracking-wider">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#009767] animate-pulse" />
+                          ACTIVE IN LAB
+                        </span>
+                      )}
                     </div>
                     <ArrowRight className="w-4 h-4 text-[#62748e] group-hover:text-[#1b60b1] transition-transform group-hover:translate-x-1" />
                   </button>

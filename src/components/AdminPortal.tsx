@@ -59,6 +59,8 @@ import {
 } from '../services/emailService';
 import { EmailPreviewModal } from './EmailPreviewModal';
 import ArchivalLedgerGenerator from './ArchivalLedgerGenerator';
+import { AdminLabQrVisitorsPanel } from './AdminLabQrVisitorsPanel';
+import { useLabVisit } from '../context/LabVisitContext';
 
 export const AdminPortal: React.FC = () => {
   const {
@@ -87,11 +89,12 @@ export const AdminPortal: React.FC = () => {
   } = useLab();
 
   const { user, isAuthenticated, logout, switchAccount, seedAccounts, openAuthModal } = useAuth();
+  const { unresolvedFlagsCount } = useLabVisit();
 
   // Active Admin Tab:
-  // 'instruments' | 'incidents' | 'bookings' | 'timewarp' | 'archival' | 'database' | 'smtp' | 'registry'
+  // 'instruments' | 'incidents' | 'bookings' | 'timewarp' | 'archival' | 'database' | 'smtp' | 'registry' | 'labqr'
   const [activeTab, setActiveTab] = useState<
-    'instruments' | 'incidents' | 'bookings' | 'timewarp' | 'archival' | 'database' | 'smtp' | 'registry'
+    'instruments' | 'incidents' | 'bookings' | 'timewarp' | 'archival' | 'database' | 'smtp' | 'registry' | 'labqr'
   >('instruments');
 
   // In-app Reset State Modal
@@ -574,6 +577,13 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
             { id: 'database', label: `6. Cloud DB (${isCloudConnected ? 'Connected' : 'Local'})` },
             { id: 'smtp', label: '7. SMTP Gateway' },
             { id: 'registry', label: '8. Roster' },
+            {
+              id: 'labqr',
+              label:
+                unresolvedFlagsCount > 0
+                  ? `9. Lab QR & Visitors (${unresolvedFlagsCount} Alerts)`
+                  : '9. Lab QR & Visitors',
+            },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1676,7 +1686,9 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
       )}
 
       {/* ------------------------------------------------------------- */}
-      {/* MODAL 1: CONDITION OVERRIDE & PM CALIBRATION DATES */}
+      {/* TAB 9: LAB ENTRY QR MANAGER & DAILY VISITORS REGISTER */}
+      {/* ------------------------------------------------------------- */}
+      {activeTab === 'labqr' && <AdminLabQrVisitorsPanel />}
       {/* ------------------------------------------------------------- */}
       {editingInstrument && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-satoshi animate-in fade-in duration-150">

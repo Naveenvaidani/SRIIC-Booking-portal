@@ -94,3 +94,63 @@ export interface AuditFilterParams {
   scholarId?: string;
   supervisingPi?: string;
 }
+
+export type LabVisitorRole =
+  | 'Research Scholar'
+  | 'Faculty / PI'
+  | 'Incubated Startup'
+  | 'External Visitor';
+
+export interface LabVisitorProfile {
+  id: string;
+  fullName: string;
+  email: string;
+  uniqueId: string;
+  role: LabVisitorRole;
+  department: string;
+  phoneNumber: string;
+  createdAt: string;
+  lastLoginAt: string;
+}
+
+export interface LabGateQrToken {
+  token: string;
+  versionId: string;
+  rotatedAt: string;
+  rotatedBy: string;
+}
+
+export type LabVisitStatus =
+  | 'ACTIVE IN LAB'
+  | 'COMPLETED'
+  | 'FLAGGED: MISSED CHECK-OUT'
+  | 'FLAGGED: MISSED LAB CHECK-IN (NO-SHOW)';
+
+export interface LabVisitLog {
+  id: string;
+  visitorProfileId: string;
+  visitorName: string;
+  uniqueId: string;
+  visitorEmail: string;
+  role: LabVisitorRole | string;
+  department: string;
+  phoneNumber: string;
+  visitDate: string; // YYYY-MM-DD
+  checkInTime: string; // HH:MM or '—' for No-Show
+  checkInIso: string;
+  checkOutTime?: string; // HH:MM
+  checkOutIso?: string;
+  totalDurationMinutes?: number;
+  purpose: string;
+  linkedBookingId?: string;
+  exitNote?: string;
+  status: LabVisitStatus;
+  qrVersionUsed: string;
+  flagReason?: string;
+  flagTriggeredAt?: string;
+  flagResolved?: boolean;
+  adminRemarks?: string;
+  resolvedBy?: string;
+  resolvedAt?: string;
+}
+

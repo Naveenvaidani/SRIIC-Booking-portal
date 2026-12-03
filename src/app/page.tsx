@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { LabProvider, useLab } from '../context/LabContext';
+import { LabVisitProvider } from '../context/LabVisitContext';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
 import { HeroSection } from '../components/HeroSection';
@@ -16,6 +17,7 @@ import { InstructionPage } from '../components/InstructionPage';
 import { InstructionGuideModal } from '../components/InstructionGuideModal';
 import { AdminPortal } from '../components/AdminPortal';
 import { ResearcherPortal } from '../components/ResearcherPortal';
+import { LabEntryPortal } from '../components/LabEntryPortal';
 import { PrintLedger } from '../components/PrintLedger';
 import { BookingDrawer } from '../components/BookingDrawer';
 import { BookingPassModal } from '../components/BookingPassModal';
@@ -37,7 +39,7 @@ function TrackingPortalContent() {
   } = useLab();
 
   // Active view: 'portal' (default full Flux tracking experience) or dedicated sub-views
-  const [activeView, setActiveView] = useState<'portal' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print'>('portal');
+  const [activeView, setActiveView] = useState<'portal' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print' | 'checkin'>('portal');
   const [heroSearchQuery, setHeroSearchQuery] = useState('');
   const [initialConditionFilter, setInitialConditionFilter] = useState<'ALL' | 'Working' | 'Not Working'>('ALL');
   const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
@@ -45,7 +47,7 @@ function TrackingPortalContent() {
   const { isAuthenticated, openAuthModal } = useAuth();
 
   // Hash-based routing synchronization (QA-08, QA-09)
-  const navigateToView = (view: 'portal' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print', hashOverride?: string) => {
+  const navigateToView = (view: 'portal' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print' | 'checkin', hashOverride?: string) => {
     setActiveView(view);
     const hash = hashOverride || (view === 'portal' ? '' : `#${view}`);
     if (window.location.hash !== hash) {
@@ -72,6 +74,9 @@ function TrackingPortalContent() {
         window.scrollTo({ top: 0, behavior: 'instant' });
       } else if (hash === '#print') {
         setActiveView('print');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      } else if (hash === '#checkin' || hash === '#check-in') {
+        setActiveView('checkin');
         window.scrollTo({ top: 0, behavior: 'instant' });
       } else if (hash === '#inventory') {
         setActiveView('portal');
@@ -106,11 +111,7 @@ function TrackingPortalContent() {
   };
 
   const handleWelcomeCheckInOut = () => {
-    if (isAuthenticated) {
-      navigateToView('researcher');
-    } else {
-      openAuthModal('researcher');
-    }
+    navigateToView('checkin');
   };
 
   // Trigger booking drawer for a specific instrument
@@ -199,6 +200,8 @@ function TrackingPortalContent() {
             navigateToView('researcher', '#scholar');
           } else if (tab === 'print') {
             navigateToView('print');
+          } else if (tab === 'checkin') {
+            navigateToView('checkin');
           }
         }}
         onOpenQuickReserve={() => handleScrollToEquipments()}
@@ -230,6 +233,8 @@ function TrackingPortalContent() {
                     ? 'SUPERINTENDENT CONTROLS'
                     : activeView === 'researcher'
                     ? 'SCHOLAR WORKSPACE'
+                    : activeView === 'checkin'
+                    ? 'LAB ENTRY / EXIT GATE'
                     : 'AUDIT LEDGER'
                 }
               </span>
@@ -296,6 +301,10 @@ function TrackingPortalContent() {
             onOpenBookingPass={(booking) => setActiveBookingPass(booking)}
           />
         </main>
+      ) : activeView === 'checkin' ? (
+        <main className="py-8">
+          <LabEntryPortal />
+        </main>
       ) : null}
 
       {/* 3. Brutalist Dark Footer with SRIIF Logo and Matching Blue Name */}
@@ -315,6 +324,8 @@ function TrackingPortalContent() {
             navigateToView('researcher', '#scholar');
           } else if (tab === 'print') {
             navigateToView('print');
+          } else if (tab === 'checkin') {
+            navigateToView('checkin');
           }
         }}
         onOpenManual={() => setIsGuideModalOpen(true)}
@@ -369,7 +380,9 @@ export default function Home() {
   return (
     <AuthProvider>
       <LabProvider>
-        <TrackingPortalContent />
+        <LabVisitProvider>
+          <TrackingPortalContent />
+        </LabVisitProvider>
       </LabProvider>
     </AuthProvider>
   );
