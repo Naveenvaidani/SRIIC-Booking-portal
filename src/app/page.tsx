@@ -93,7 +93,13 @@ function TrackingPortalContent() {
     return () => window.removeEventListener('hashchange', handleHashSync);
   }, []);
 
-  // Note: Auto-popup mid-scroll removed as per QA-26. Welcome modal opens purely on click.
+  // Open the Welcome / Portal Overview modal cleanly on initial landing visit (only on root overview, not sub-views)
+  React.useEffect(() => {
+    const hash = window.location.hash.toLowerCase();
+    if (!hash || hash === '#') {
+      setIsWelcomeModalOpen(true);
+    }
+  }, []);
 
   const handleWelcomeBookSlot = () => {
     handleScrollToEquipments();
