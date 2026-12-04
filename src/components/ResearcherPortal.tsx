@@ -3,7 +3,9 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLab } from '../context/LabContext';
+import { useLabVisit } from '../context/LabVisitContext';
 import { Booking, Instrument } from '../types';
+import { formatDurationMinutes } from '../utils/visitorLedgerGenerator';
 import { formatEditorialDate } from '../utils/dateUtils';
 import { getAssetPath } from '../utils/assetPath';
 import {
@@ -29,6 +31,7 @@ import {
   Microscope,
   BookOpen,
   CheckCircle2,
+  QrCode,
 } from 'lucide-react';
 import { EmailPreviewModal } from './EmailPreviewModal';
 import ArchivalLedgerGenerator from './ArchivalLedgerGenerator';
@@ -36,11 +39,13 @@ import ArchivalLedgerGenerator from './ArchivalLedgerGenerator';
 interface ResearcherPortalProps {
   onGoToDirectory: () => void;
   onOpenBookingPass: (booking: Booking) => void;
+  onOpenCheckInOut?: () => void;
 }
 
 export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
   onGoToDirectory,
   onOpenBookingPass,
+  onOpenCheckInOut,
 }) => {
   const { user, logout, openAuthModal, switchAccount, seedAccounts } = useAuth();
   const {
@@ -53,6 +58,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
     setIsBookingModalOpen,
     tomorrowFormatted,
   } = useLab();
+  const { visitLogs, activeVisitSession } = useLabVisit();
   const [previewBooking, setPreviewBooking] = useState<Booking | null>(null);
 
   // Check-Out Modal State
@@ -74,6 +80,12 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
   });
 
   const isCurrentInCooldown = user ? isUserInCooldown(user.email) : false;
+
+  const myLabEntryLogs = visitLogs.filter(
+    (l) =>
+      (userEmail && l.visitorEmail.toLowerCase() === userEmail) ||
+      (user?.scholarId && l.uniqueId.toLowerCase() === user.scholarId.toLowerCase())
+  );
 
   // Filter assigned apparatuses for this researcher
   const assignedApparatusList = instruments.filter((inst) => {
@@ -292,6 +304,85 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
           </div>
         </div>
       )}
+
+      {/* Lab Entrance QR Session Status & Check-In / Check-Out Ledger */}
+      <div className="p-5 sm:p-6 bg-white border border-[#d3dde8] rounded-3xl shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#0a1630] text-white flex items-center justify-center shrink-0">
+              <QrCode className="w-5 h-5 text-[#3d7fd6]" />
+            </div>
+            <div>
+              <h2 className="font-anton text-xl uppercase text-[#0a1630]">
+                Lab Entrance QR Check-In &amp; Exit Sessions ({myLabEntryLogs.length})
+              </h2>
+              <p className="text-xs text-[#62748e]">
+                {activeVisitSession
+                  ? `Currently ACTIVE IN LAB since ${activeVisitSession.checkInTime} hrs (${activeVisitSession.visitDate})`
+                  : 'Scan the SRIIF entrance QR upon arriving or departing the laboratory.'}
+              </p>
+            </div>
+          </div>
+
+          {onOpenCheckInOut && (
+            <button
+              type="button"
+              onClick={onOpenCheckInOut}
+              className="px-4 py-2.5 rounded-xl bg-[#009767] hover:bg-[#0a1630] text-white text-xs font-anton uppercase tracking-wider flex items-center gap-2 transition-colors cursor-pointer shrink-0"
+            >
+              <QrCode className="w-4 h-4" />
+              <span>{activeVisitSession ? 'Scan Exit QR & Check Out' : 'Session Check-In / Out'}</span>
+            </button>
+          )}
+        </div>
+
+        {myLabEntryLogs.length > 0 && (
+          <div className="overflow-x-auto border border-[#d3dde8] rounded-2xl">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead className="bg-[#f8fafc] border-b border-[#d3dde8] text-[10px] font-mono-code uppercase text-[#62748e]">
+                <tr>
+                  <th className="py-2 px-3">Date</th>
+                  <th className="py-2 px-3">Purpose / Apparatus</th>
+                  <th className="py-2 px-3">Check-In</th>
+                  <th className="py-2 px-3">Check-Out</th>
+                  <th className="py-2 px-3">Duration</th>
+                  <th className="py-2 px-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#d3dde8]/60">
+                {myLabEntryLogs.slice(0, 5).map((log) => (
+                  <tr key={log.id} className="hover:bg-[#f8fafc]">
+                    <td className="py-2.5 px-3 font-mono-code font-bold">{log.visitDate}</td>
+                    <td className="py-2.5 px-3">{log.purpose}</td>
+                    <td className="py-2.5 px-3 font-mono-code font-bold text-[#009767]">
+                      {log.checkInTime}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono-code font-bold text-[#1b60b1]">
+                      {log.checkOutTime || '—'}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono-code">
+                      {formatDurationMinutes(log.totalDurationMinutes)}
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-anton uppercase ${
+                          log.status.startsWith('FLAGGED')
+                            ? 'bg-red-50 text-[#c0202a] border border-[#c0202a]/30'
+                            : log.status === 'ACTIVE IN LAB'
+                            ? 'bg-emerald-50 text-[#009767] border border-[#009767]/30'
+                            : 'bg-[#eef4fb] text-[#0a1630] border border-[#d3dde8]'
+                        }`}
+                      >
+                        {log.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {/* 2. My Assigned / Recommended Analytical Apparatus Fleet */}
       <div className="space-y-4">

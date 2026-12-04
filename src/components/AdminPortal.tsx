@@ -61,6 +61,7 @@ import { EmailPreviewModal } from './EmailPreviewModal';
 import ArchivalLedgerGenerator from './ArchivalLedgerGenerator';
 import { AdminLabQrVisitorsPanel } from './AdminLabQrVisitorsPanel';
 import { useLabVisit } from '../context/LabVisitContext';
+import { formatDurationMinutes } from '../utils/visitorLedgerGenerator';
 
 export const AdminPortal: React.FC = () => {
   const {
@@ -89,7 +90,12 @@ export const AdminPortal: React.FC = () => {
   } = useLab();
 
   const { user, isAuthenticated, logout, switchAccount, seedAccounts, openAuthModal } = useAuth();
-  const { unresolvedFlagsCount, visitLogs } = useLabVisit();
+  const {
+    unresolvedFlagsCount,
+    visitLogs,
+    isVisitCloudSynced,
+    refreshVisitLogsFromCloud,
+  } = useLabVisit();
 
   // Active Admin Tab:
   // 'instruments' | 'incidents' | 'bookings' | 'timewarp' | 'archival' | 'database' | 'smtp' | 'registry' | 'labqr'
@@ -453,7 +459,6 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
   const todaysCompletedCount = visitLogs.filter(
     (l) => l.visitDate === todayStr && l.status === 'COMPLETED'
   ).length;
-  const todaysVisitorsTotal = visitLogs.filter((l) => l.visitDate === todayStr).length;
 
   // -------------------------------------------------------------
   // ACCESS GATE: IF NOT AUTHENTICATED AS FACILITY ADMIN
@@ -572,34 +577,114 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
           </div>
         )}
 
-        {/* Live Lab Entry / Exit Pulse Strip */}
-        <div className="mt-5 p-3.5 rounded-2xl bg-white border border-[#d3dde8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="font-anton uppercase tracking-wider text-[#0a1630]">
-              Live Lab Gate Responses ({todayStr}):
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-[#009767]/30 text-[#009767] font-mono-code font-bold">
-              Active in Lab: {activeInLabCount}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#eef4fb] border border-[#d3dde8] text-[#1b60b1] font-mono-code font-bold">
-              Completed Today: {todaysCompletedCount}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#f8fafc] border border-[#d3dde8] text-[#0a1630] font-mono-code font-bold">
-              Total Logged Today: {todaysVisitorsTotal}
-            </span>
-            {unresolvedFlagsCount > 0 && (
-              <span className="px-2.5 py-0.5 rounded-full bg-red-50 border border-[#c0202a]/35 text-[#c0202a] font-mono-code font-bold">
-                Compliance Alerts: {unresolvedFlagsCount}
+        {/* Live Lab Entry / Exit Responses Feed (Directly Visible on Admin Page) */}
+        <div className="mt-5 rounded-2xl bg-white border-2 border-[#0a1630]/15 overflow-hidden shadow-xs">
+          <div className="px-4 py-3 bg-[#eef4fb] border-b border-[#d3dde8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              <span className="font-anton uppercase tracking-wider text-[#0a1630] text-sm">
+                Live Lab Check-In &amp; Check-Out Responses ({visitLogs.length})
               </span>
-            )}
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-[#009767]/30 text-[#009767] font-mono-code font-bold">
+                Active in Lab: {activeInLabCount}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-white border border-[#d3dde8] text-[#1b60b1] font-mono-code font-bold">
+                Completed Today: {todaysCompletedCount}
+              </span>
+              {unresolvedFlagsCount > 0 && (
+                <span className="px-2.5 py-0.5 rounded-full bg-red-50 border border-[#c0202a]/35 text-[#c0202a] font-mono-code font-bold">
+                  Compliance Alerts: {unresolvedFlagsCount}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void refreshVisitLogsFromCloud()}
+                className="px-3 py-1.5 rounded-xl bg-white border border-[#d3dde8] hover:bg-[#0a1630] hover:text-white text-[#0a1630] text-[11px] font-anton uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>Refresh Logs</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('labqr')}
+                className="px-3.5 py-1.5 rounded-xl bg-[#1b60b1] hover:bg-[#0a1630] text-white text-[11px] font-anton uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                QR Manager &amp; PDF Register &rarr;
+              </button>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setActiveTab('labqr')}
-            className="px-3.5 py-1.5 rounded-xl bg-[#1b60b1] hover:bg-[#0a1630] text-white text-xs font-anton uppercase tracking-wider transition-colors cursor-pointer self-start sm:self-auto shrink-0"
-          >
-            Open Check-In / Out Register &rarr;
-          </button>
+
+          {!isVisitCloudSynced && (
+            <div className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-[11px] text-amber-900 font-satoshi flex flex-wrap items-center justify-between gap-2">
+              <span>
+                <strong>Local Browser Sync Mode:</strong> Logs checked in on this browser appear live below automatically. To sync check-ins/check-outs across <strong>different phones/computers</strong>, ensure <code className="font-mono-code font-bold">SUPABASE_URL</code> &amp; <code className="font-mono-code font-bold">SUPABASE_KEY</code> are set in Cloudflare Worker Variables.
+              </span>
+            </div>
+          )}
+
+          {visitLogs.length === 0 ? (
+            <div className="px-4 py-5 text-center text-xs text-[#62748e]">
+              No digital Lab Gate QR Check-In / Check-Out entries recorded yet on this browser/cloud store. Visitors appear here live as soon as they scan in.
+            </div>
+          ) : (
+            <div className="overflow-x-auto max-h-[260px] overflow-y-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="bg-[#f8fafc] sticky top-0 border-b border-[#d3dde8] text-[10px] font-mono-code uppercase text-[#62748e]">
+                  <tr>
+                    <th className="py-2 px-4">Visitor / Scholar</th>
+                    <th className="py-2 px-3">Date</th>
+                    <th className="py-2 px-3">Purpose / Booking</th>
+                    <th className="py-2 px-3">Check-In Time</th>
+                    <th className="py-2 px-3">Check-Out Time</th>
+                    <th className="py-2 px-3">Duration</th>
+                    <th className="py-2 px-4">Live Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#d3dde8]/60">
+                  {visitLogs.slice(0, 10).map((log) => (
+                    <tr key={log.id} className="hover:bg-[#f8fafc]">
+                      <td className="py-2.5 px-4">
+                        <span className="font-bold text-[#0a1630]">{log.visitorName}</span>
+                        <span className="ml-1.5 font-mono-code text-[10px] text-[#1b60b1]">
+                          ({log.uniqueId})
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 font-mono-code text-[11px] whitespace-nowrap">
+                        {log.visitDate}
+                      </td>
+                      <td className="py-2.5 px-3 text-[#0a1630] max-w-[220px] truncate" title={log.purpose}>
+                        {log.purpose}
+                      </td>
+                      <td className="py-2.5 px-3 font-mono-code font-bold text-[#009767] whitespace-nowrap">
+                        {log.checkInTime || '—'}
+                      </td>
+                      <td className="py-2.5 px-3 font-mono-code font-bold text-[#1b60b1] whitespace-nowrap">
+                        {log.checkOutTime || (log.status === 'ACTIVE IN LAB' ? 'In Lab...' : '—')}
+                      </td>
+                      <td className="py-2.5 px-3 font-mono-code whitespace-nowrap">
+                        {formatDurationMinutes(log.totalDurationMinutes)}
+                      </td>
+                      <td className="py-2.5 px-4 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-anton uppercase tracking-wider ${
+                            log.status.startsWith('FLAGGED')
+                              ? 'bg-red-50 text-[#c0202a] border border-[#c0202a]/35'
+                              : log.status === 'ACTIVE IN LAB'
+                              ? 'bg-emerald-50 text-[#009767] border border-[#009767]/30'
+                              : 'bg-[#eef4fb] text-[#0a1630] border border-[#d3dde8]'
+                          }`}
+                        >
+                          {log.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         {/* Navigation Tabs - High Contrast (QA-17, QA-18 Fix) */}

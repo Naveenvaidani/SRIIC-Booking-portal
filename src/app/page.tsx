@@ -299,6 +299,7 @@ function TrackingPortalContent() {
           <ResearcherPortal
             onGoToDirectory={() => handleScrollToEquipments()}
             onOpenBookingPass={(booking) => setActiveBookingPass(booking)}
+            onOpenCheckInOut={() => navigateToView('checkin')}
           />
         </main>
       ) : activeView === 'checkin' ? (

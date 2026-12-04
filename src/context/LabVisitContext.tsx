@@ -246,16 +246,31 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Initial Cloud Sync + 15s polling + Window Focus refresh
+  // Initial Cloud Sync + 6s Cloud polling + 3s same-browser localStorage reconciliation + Window Focus refresh
   useEffect(() => {
     if (!isLoaded) return;
     refreshVisitLogsFromCloud();
 
-    const poll = setInterval(() => {
+    const cloudPoll = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState === 'visible') {
         refreshVisitLogsFromCloud();
       }
-    }, 15000);
+    }, 6000);
+
+    const localSyncPoll = setInterval(() => {
+      try {
+        const rawLogs = localStorage.getItem(STORAGE_KEY_VISIT_LOGS);
+        if (rawLogs) {
+          const parsed = JSON.parse(rawLogs);
+          if (Array.isArray(parsed)) {
+            setVisitLogs((prev) => {
+              const merged = mergeVisitLogs(prev, parsed);
+              return JSON.stringify(merged) === JSON.stringify(prev) ? prev : merged;
+            });
+          }
+        }
+      } catch {}
+    }, 3000);
 
     const onFocus = () => {
       refreshVisitLogsFromCloud();
@@ -263,7 +278,8 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener('focus', onFocus);
 
     return () => {
-      clearInterval(poll);
+      clearInterval(cloudPoll);
+      clearInterval(localSyncPoll);
       window.removeEventListener('focus', onFocus);
     };
   }, [isLoaded, refreshVisitLogsFromCloud]);
@@ -713,6 +729,9 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
       };
 
       const nextLogs = [newLog, ...visitLogs];
+      try {
+        localStorage.setItem(STORAGE_KEY_VISIT_LOGS, JSON.stringify(nextLogs));
+      } catch {}
       setVisitLogs(nextLogs);
       broadcastSync('logs', nextLogs);
       void saveLabVisitLogToCloud(newLog);
@@ -764,6 +783,9 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
       };
 
       const nextLogs = visitLogs.map((l) => (l.id === openSession.id ? completedLog : l));
+      try {
+        localStorage.setItem(STORAGE_KEY_VISIT_LOGS, JSON.stringify(nextLogs));
+      } catch {}
       setVisitLogs(nextLogs);
       broadcastSync('logs', nextLogs);
       void saveLabVisitLogToCloud(completedLog);
@@ -786,6 +808,9 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
         rotatedAt: new Date().toISOString(),
         rotatedBy,
       };
+      try {
+        localStorage.setItem(STORAGE_KEY_GATE_QR, JSON.stringify(newToken));
+      } catch {}
       setLabGateQr(newToken);
       broadcastSync('qr', newToken);
       void saveLabGateQrToCloud(newToken);
@@ -808,6 +833,9 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
         };
         return updatedTarget;
       });
+      try {
+        localStorage.setItem(STORAGE_KEY_VISIT_LOGS, JSON.stringify(nextLogs));
+      } catch {}
       setVisitLogs(nextLogs);
       broadcastSync('logs', nextLogs);
       if (updatedTarget) {
