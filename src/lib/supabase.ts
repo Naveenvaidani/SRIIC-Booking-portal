@@ -1,4 +1,12 @@
-import { Instrument, Booking, IncidentTicket, InstrumentCondition } from '../types';
+import {
+  Instrument,
+  Booking,
+  IncidentTicket,
+  InstrumentCondition,
+  LabGateQrToken,
+  LabVisitorProfile,
+  LabVisitLog,
+} from '../types';
 import { getCustomWorkerUrl } from '../services/emailService';
 
 const LEGACY_STORAGE_KEY_SUPABASE_URL = 'sriif_supabase_url_v1';
@@ -284,4 +292,151 @@ export async function fetchCooldownsFromCloud(): Promise<string[] | null> {
 
 export async function setCooldownInCloud(email: string, active: boolean): Promise<void> {
   await callDbProxy({ action: 'set_cooldown', email, active });
+}
+
+// -------------------------------------------------------------
+// Lab Gate QR, Visitor Profiles & Visit Logs Cloud Proxy
+// -------------------------------------------------------------
+
+function mapDbToGateQr(row: any): LabGateQrToken | null {
+  if (!row) return null;
+  const token = row.token;
+  const versionId = row.version_id || row.versionId;
+  if (!token || !versionId) return null;
+  return {
+    token,
+    versionId,
+    rotatedAt: row.rotated_at || row.rotatedAt || new Date().toISOString(),
+    rotatedBy: row.rotated_by || row.rotatedBy || 'Facility Superintendent',
+  };
+}
+
+function mapDbToVisitor(row: any): LabVisitorProfile {
+  return {
+    id: row.id,
+    fullName: row.full_name || row.fullName,
+    email: row.email,
+    uniqueId: row.unique_id || row.uniqueId,
+    role: row.role,
+    department: row.department,
+    phoneNumber: row.phone_number || row.phoneNumber || '—',
+    createdAt: row.created_at || row.createdAt || new Date().toISOString(),
+    lastLoginAt: row.last_login_at || row.lastLoginAt || new Date().toISOString(),
+  };
+}
+
+function mapDbToVisitLog(row: any): LabVisitLog {
+  return {
+    id: row.id,
+    visitorProfileId: row.visitor_profile_id || row.visitorProfileId,
+    visitorName: row.visitor_name || row.visitorName,
+    uniqueId: row.unique_id || row.uniqueId,
+    visitorEmail: row.visitor_email || row.visitorEmail,
+    role: row.role,
+    department: row.department,
+    phoneNumber: row.phone_number || row.phoneNumber || '—',
+    visitDate: row.visit_date || row.visitDate,
+    checkInTime: row.check_in_time || row.checkInTime || '—',
+    checkInIso: row.check_in_iso || row.checkInIso,
+    checkOutTime: row.check_out_time || row.checkOutTime || undefined,
+    checkOutIso: row.check_out_iso || row.checkOutIso || undefined,
+    totalDurationMinutes: row.total_duration_minutes ?? row.totalDurationMinutes ?? undefined,
+    purpose: row.purpose,
+    linkedBookingId: row.linked_booking_id || row.linkedBookingId || undefined,
+    exitNote: row.exit_note || row.exitNote || undefined,
+    status: row.status,
+    qrVersionUsed: row.qr_version_used || row.qrVersionUsed || 'QR-V01',
+    flagReason: row.flag_reason || row.flagReason || undefined,
+    flagTriggeredAt: row.flag_triggered_at || row.flagTriggeredAt || undefined,
+    flagResolved: Boolean(row.flag_resolved ?? row.flagResolved),
+    adminRemarks: row.admin_remarks || row.adminRemarks || undefined,
+    resolvedBy: row.resolved_by || row.resolvedBy || undefined,
+    resolvedAt: row.resolved_at || row.resolvedAt || undefined,
+  };
+}
+
+export async function fetchLabVisitStateFromCloud(): Promise<{
+  supported: boolean;
+  qr: LabGateQrToken | null;
+  visitors: LabVisitorProfile[];
+  logs: LabVisitLog[];
+}> {
+  const res = await callDbProxy<{
+    success: boolean;
+    qr?: any;
+    visitors?: any[];
+    logs?: any[];
+    error?: string;
+  }>({ action: 'fetch_lab_visit_state' });
+
+  if (!res || !res.success) {
+    return { supported: false, qr: null, visitors: [], logs: [] };
+  }
+
+  return {
+    supported: true,
+    qr: mapDbToGateQr(res.qr),
+    visitors: Array.isArray(res.visitors) ? res.visitors.map(mapDbToVisitor) : [],
+    logs: Array.isArray(res.logs) ? res.logs.map(mapDbToVisitLog) : [],
+  };
+}
+
+export async function saveLabGateQrToCloud(qr: LabGateQrToken): Promise<boolean> {
+  const row = {
+    id: 'MASTER',
+    token: qr.token,
+    version_id: qr.versionId,
+    rotated_at: qr.rotatedAt,
+    rotated_by: qr.rotatedBy,
+  };
+  const res = await callDbProxy<{ success: boolean }>({ action: 'save_lab_gate_qr', row });
+  return Boolean(res?.success);
+}
+
+export async function saveLabVisitorToCloud(v: LabVisitorProfile): Promise<boolean> {
+  const row = {
+    id: v.id,
+    full_name: v.fullName,
+    email: v.email,
+    unique_id: v.uniqueId,
+    role: v.role,
+    department: v.department,
+    phone_number: v.phoneNumber,
+    created_at: v.createdAt,
+    last_login_at: v.lastLoginAt,
+  };
+  const res = await callDbProxy<{ success: boolean }>({ action: 'save_lab_visitor', row });
+  return Boolean(res?.success);
+}
+
+export async function saveLabVisitLogToCloud(l: LabVisitLog): Promise<boolean> {
+  const row = {
+    id: l.id,
+    visitor_profile_id: l.visitorProfileId,
+    visitor_name: l.visitorName,
+    unique_id: l.uniqueId,
+    visitor_email: l.visitorEmail,
+    role: l.role,
+    department: l.department,
+    phone_number: l.phoneNumber,
+    visit_date: l.visitDate,
+    check_in_time: l.checkInTime,
+    check_in_iso: l.checkInIso,
+    check_out_time: l.checkOutTime || null,
+    check_out_iso: l.checkOutIso || null,
+    total_duration_minutes: l.totalDurationMinutes ?? null,
+    purpose: l.purpose,
+    linked_booking_id: l.linkedBookingId || null,
+    exit_note: l.exitNote || null,
+    status: l.status,
+    qr_version_used: l.qrVersionUsed,
+    flag_reason: l.flagReason || null,
+    flag_triggered_at: l.flagTriggeredAt || null,
+    flag_resolved: Boolean(l.flagResolved),
+    admin_remarks: l.adminRemarks || null,
+    resolved_by: l.resolvedBy || null,
+    resolved_at: l.resolvedAt || null,
+  };
+  const res = await callDbProxy<{ success: boolean }>({ action: 'save_lab_visit_log', row });
+  return Boolean(res?.success);
 }

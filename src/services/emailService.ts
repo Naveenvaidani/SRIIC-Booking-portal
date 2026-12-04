@@ -1,10 +1,11 @@
-import { Booking, Instrument, IncidentTicket } from '../types';
+import { Booking, Instrument, IncidentTicket, LabVisitLog } from '../types';
 import {
   generateBookingConfirmationHtml,
   generateRegistrationOtpHtml,
   generateBookingOtpHtml,
   generateIncidentAlertAdminHtml,
   generateBookingCancellationHtml,
+  generateLabVisitAdminAlertHtml,
 } from '../utils/emailTemplates';
 
 export interface EmailDispatchResult {
@@ -280,4 +281,46 @@ export async function sendBookingCancellationEmail(booking: Booking): Promise<Em
     html: htmlContent,
     bookingRef: booking.bookingRef,
   });
+}
+
+/**
+ * 6. Send Lab Check-In / Check-Out & Compliance Alert to Facility Superintendent Admin
+ */
+export async function sendLabVisitAdminEmail(
+  log: LabVisitLog,
+  eventType: 'CHECK_IN' | 'CHECK_OUT' | 'COMPLIANCE_FLAG'
+): Promise<EmailDispatchResult> {
+  const htmlContent = generateLabVisitAdminAlertHtml(log, eventType);
+  const subject =
+    eventType === 'COMPLIANCE_FLAG'
+      ? `🚨 LAB COMPLIANCE ALERT: ${log.visitorName} (${log.uniqueId}) — ${log.status}`
+      : eventType === 'CHECK_OUT'
+      ? `SRIIF Lab Check-Out: ${log.visitorName} (${log.uniqueId}) at ${log.checkOutTime}`
+      : `SRIIF Lab Check-In: ${log.visitorName} (${log.uniqueId}) at ${log.checkInTime}`;
+
+  const configuredAdminEmail = getAdminNotificationEmail();
+  const primaryAction = eventType === 'COMPLIANCE_FLAG' ? 'lab_compliance_alert' : 'lab_visit_activity';
+
+  const result = await dispatchToWorker({
+    action: primaryAction,
+    to: configuredAdminEmail,
+    recipientName: 'Chief Superintendent Admin',
+    subject,
+    html: htmlContent,
+    bookingRef: log.linkedBookingId || log.id,
+  });
+
+  // Backwards-compatibility fallback if deployed Cloudflare Worker has not yet been redeployed with new action names
+  if (!result.success && !configuredAdminEmail && result.message.includes('targetRecipient')) {
+    return dispatchToWorker({
+      action: 'incident_alert',
+      to: '',
+      recipientName: 'Chief Superintendent Admin',
+      subject,
+      html: htmlContent,
+      bookingRef: log.linkedBookingId || log.id,
+    });
+  }
+
+  return result;
 }

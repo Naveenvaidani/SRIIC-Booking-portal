@@ -10,11 +10,20 @@ import {
 import { useLab } from './LabContext';
 import { useAuth } from './AuthContext';
 import { parseSlotTimeRange, FACILITY_CLOSE_MINUTES } from '../utils/dateUtils';
+import {
+  fetchLabVisitStateFromCloud,
+  saveLabGateQrToCloud,
+  saveLabVisitorToCloud,
+  saveLabVisitLogToCloud,
+} from '../lib/supabase';
+import { sendLabVisitAdminEmail } from '../services/emailService';
 
 const STORAGE_KEY_GATE_QR = 'sriif_lab_gate_qr_v1';
 const STORAGE_KEY_VISITORS = 'sriif_lab_visitors_v1';
 const STORAGE_KEY_ACTIVE_VISITOR = 'sriif_active_lab_visitor_id_v1';
 const STORAGE_KEY_VISIT_LOGS = 'sriif_lab_visit_logs_v1';
+const STORAGE_KEY_NOTIFIED_FLAGS = 'sriif_notified_lab_flags_v1';
+const BROADCAST_CHANNEL_NAME = 'sriif_lab_visit_sync_v1';
 
 const DEFAULT_GATE_QR: LabGateQrToken = {
   token: 'SRIIF-GATE-2026-V01',
@@ -55,6 +64,50 @@ export function extractGateTokenFromScan(rawScan: string): string {
   return trimmed;
 }
 
+function logLifecycleRank(log: LabVisitLog): number {
+  let score = 0;
+  if (log.status === 'COMPLETED') score += 4;
+  else if (log.status.startsWith('FLAGGED')) score += 2;
+  else score += 1;
+  if (log.checkOutIso) score += 2;
+  if (log.flagResolved) score += 8;
+  return score;
+}
+
+function mergeVisitLogs(localList: LabVisitLog[], remoteList: LabVisitLog[]): LabVisitLog[] {
+  const map = new Map<string, LabVisitLog>();
+  for (const item of localList) {
+    if (item?.id) map.set(item.id, item);
+  }
+  for (const remote of remoteList) {
+    if (!remote?.id) continue;
+    const existing = map.get(remote.id);
+    if (!existing) {
+      map.set(remote.id, remote);
+    } else if (logLifecycleRank(remote) >= logLifecycleRank(existing)) {
+      map.set(remote.id, remote);
+    }
+  }
+  return Array.from(map.values()).sort(
+    (a, b) => new Date(b.checkInIso).getTime() - new Date(a.checkInIso).getTime()
+  );
+}
+
+function mergeVisitors(localList: LabVisitorProfile[], remoteList: LabVisitorProfile[]): LabVisitorProfile[] {
+  const map = new Map<string, LabVisitorProfile>();
+  for (const v of localList) {
+    if (v?.id) map.set(v.id, v);
+  }
+  for (const rv of remoteList) {
+    if (!rv?.id) continue;
+    const existing = map.get(rv.id);
+    if (!existing || new Date(rv.lastLoginAt).getTime() >= new Date(existing.lastLoginAt).getTime()) {
+      map.set(rv.id, rv);
+    }
+  }
+  return Array.from(map.values());
+}
+
 interface LabVisitContextType {
   labGateQr: LabGateQrToken;
   visitorProfiles: LabVisitorProfile[];
@@ -63,6 +116,8 @@ interface LabVisitContextType {
   visitLogs: LabVisitLog[];
   unresolvedFlags: LabVisitLog[];
   unresolvedFlagsCount: number;
+  isVisitCloudSynced: boolean;
+  lastVisitSyncAt: string | null;
 
   // Visitor Auth
   registerVisitor: (data: {
@@ -95,6 +150,7 @@ interface LabVisitContextType {
   // Admin QR & Compliance Controls
   rotateLabGateQr: (rotatedBy?: string) => LabGateQrToken;
   resolveComplianceFlag: (logId: string, remarks: string, resolvedBy?: string) => void;
+  refreshVisitLogsFromCloud: () => Promise<void>;
   resetVisitorDemoState: () => void;
 }
 
@@ -110,9 +166,19 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
   const [visitLogs, setVisitLogs] = useState<LabVisitLog[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [liveTick, setLiveTick] = useState(0);
-  const manualLoggedOutRef = useRef(false);
+  const [isVisitCloudSynced, setIsVisitCloudSynced] = useState(false);
+  const [lastVisitSyncAt, setLastVisitSyncAt] = useState<string | null>(null);
 
-  // Hydrate persisted visitor & QR state
+  const manualLoggedOutRef = useRef(false);
+  const broadcastRef = useRef<BroadcastChannel | null>(null);
+
+  const broadcastSync = useCallback((type: 'logs' | 'visitors' | 'qr', payload: any) => {
+    try {
+      broadcastRef.current?.postMessage({ type, payload });
+    } catch {}
+  }, []);
+
+  // Hydrate persisted visitor & QR state from localStorage
   useEffect(() => {
     try {
       const savedQr = localStorage.getItem(STORAGE_KEY_GATE_QR);
@@ -148,7 +214,108 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Persist updates
+  // Cloud DB Hydration & Bidirectional Merge
+  const refreshVisitLogsFromCloud = useCallback(async () => {
+    try {
+      const cloud = await fetchLabVisitStateFromCloud();
+      if (!cloud.supported) {
+        setIsVisitCloudSynced(false);
+        return;
+      }
+
+      setIsVisitCloudSynced(true);
+      setLastVisitSyncAt(new Date().toISOString());
+
+      if (cloud.qr) {
+        setLabGateQr((prev) =>
+          new Date(cloud.qr!.rotatedAt).getTime() >= new Date(prev.rotatedAt).getTime()
+            ? cloud.qr!
+            : prev
+        );
+      }
+
+      if (cloud.visitors.length > 0) {
+        setVisitorProfiles((prev) => mergeVisitors(prev, cloud.visitors));
+      }
+
+      if (cloud.logs.length > 0) {
+        setVisitLogs((prev) => mergeVisitLogs(prev, cloud.logs));
+      }
+    } catch (err) {
+      console.warn('Cloud lab visit sync failed:', err);
+    }
+  }, []);
+
+  // Initial Cloud Sync + 15s polling + Window Focus refresh
+  useEffect(() => {
+    if (!isLoaded) return;
+    refreshVisitLogsFromCloud();
+
+    const poll = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        refreshVisitLogsFromCloud();
+      }
+    }, 15000);
+
+    const onFocus = () => {
+      refreshVisitLogsFromCloud();
+    };
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      clearInterval(poll);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [isLoaded, refreshVisitLogsFromCloud]);
+
+  // Same-browser Cross-Tab Real-Time Sync (storage events + BroadcastChannel)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    try {
+      if ('BroadcastChannel' in window) {
+        const ch = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+        broadcastRef.current = ch;
+        ch.onmessage = (ev) => {
+          const { type, payload } = ev.data || {};
+          if (type === 'logs' && Array.isArray(payload)) {
+            setVisitLogs((prev) => mergeVisitLogs(prev, payload));
+          } else if (type === 'visitors' && Array.isArray(payload)) {
+            setVisitorProfiles((prev) => mergeVisitors(prev, payload));
+          } else if (type === 'qr' && payload?.token) {
+            setLabGateQr(payload);
+          }
+        };
+      }
+    } catch {}
+
+    const handleStorageChange = (e: StorageEvent) => {
+      if (!e.newValue) return;
+      try {
+        if (e.key === STORAGE_KEY_VISIT_LOGS) {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) setVisitLogs((prev) => mergeVisitLogs(prev, parsed));
+        } else if (e.key === STORAGE_KEY_VISITORS) {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) setVisitorProfiles((prev) => mergeVisitors(prev, parsed));
+        } else if (e.key === STORAGE_KEY_GATE_QR) {
+          const parsed = JSON.parse(e.newValue);
+          if (parsed?.token) setLabGateQr(parsed);
+        }
+      } catch {}
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      try {
+        broadcastRef.current?.close();
+      } catch {}
+      broadcastRef.current = null;
+    };
+  }, []);
+
+  // Persist updates to localStorage
   useEffect(() => {
     if (!isLoaded) return;
     try {
@@ -208,6 +375,7 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
       };
       setVisitorProfiles((prev) => [...prev, bridged]);
       setActiveVisitorId(bridged.id);
+      void saveLabVisitorToCloud(bridged);
     }
   }, [authUser, isLoaded, activeVisitorId, visitorProfiles]);
 
@@ -226,6 +394,8 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
     const now = new Date(currentDate.getTime());
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
+    let newlyFlaggedLogs: LabVisitLog[] = [];
+
     setVisitLogs((prevLogs) => {
       let changed = false;
       const updatedLogs = prevLogs.map((log) => {
@@ -240,15 +410,17 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
 
         if (isPastClosingToday || isPreviousDay || isExceededMax) {
           changed = true;
-          return {
+          const flagged: LabVisitLog = {
             ...log,
-            status: 'FLAGGED: MISSED CHECK-OUT' as const,
+            status: 'FLAGGED: MISSED CHECK-OUT',
             flagReason: isPreviousDay
               ? `Overstay / No Exit Scan recorded before closing on ${log.visitDate}`
               : 'Overstay / Missed Check-Out QR Scan past 18:00 hrs closing',
             flagTriggeredAt: now.toISOString(),
             flagResolved: false,
           };
+          newlyFlaggedLogs.push(flagged);
+          return flagged;
         }
         return log;
       });
@@ -301,14 +473,43 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
               flagTriggeredAt: now.toISOString(),
               flagResolved: false,
             };
+            newlyFlaggedLogs.push(newNoShowFlag);
             updatedLogs.unshift(newNoShowFlag);
           }
         }
       }
 
+      if (changed) {
+        broadcastSync('logs', updatedLogs);
+      }
       return changed ? updatedLogs : prevLogs;
     });
-  }, [isLoaded, currentDate, todayStr, bookings, liveTick, visitLogs.length]);
+
+    // Persist newly flagged violations to cloud + send Admin email alert once per flag id
+    if (newlyFlaggedLogs.length > 0) {
+      let notifiedSet = new Set<string>();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_NOTIFIED_FLAGS);
+        if (raw) notifiedSet = new Set(JSON.parse(raw));
+      } catch {}
+
+      let addedNotified = false;
+      for (const fl of newlyFlaggedLogs) {
+        void saveLabVisitLogToCloud(fl);
+        if (!notifiedSet.has(fl.id)) {
+          notifiedSet.add(fl.id);
+          addedNotified = true;
+          void sendLabVisitAdminEmail(fl, 'COMPLIANCE_FLAG');
+        }
+      }
+
+      if (addedNotified) {
+        try {
+          localStorage.setItem(STORAGE_KEY_NOTIFIED_FLAGS, JSON.stringify(Array.from(notifiedSet)));
+        } catch {}
+      }
+    }
+  }, [isLoaded, currentDate, todayStr, bookings, liveTick, visitLogs.length, broadcastSync]);
 
   const activeVisitor = useMemo(
     () => visitorProfiles.find((v) => v.id === activeVisitorId) || null,
@@ -382,11 +583,15 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
       };
 
       manualLoggedOutRef.current = false;
-      setVisitorProfiles((prev) => [...prev, newProfile]);
+      const nextProfiles = [...visitorProfiles, newProfile];
+      setVisitorProfiles(nextProfiles);
       setActiveVisitorId(newProfile.id);
+      broadcastSync('visitors', nextProfiles);
+      void saveLabVisitorToCloud(newProfile);
+
       return { success: true, profile: newProfile };
     },
-    [visitorProfiles]
+    [visitorProfiles, broadcastSync]
   );
 
   const loginReturningVisitor = useCallback(
@@ -403,12 +608,14 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
       if (found) {
         manualLoggedOutRef.current = false;
         const updated = { ...found, lastLoginAt: new Date().toISOString() };
-        setVisitorProfiles((prev) => prev.map((v) => (v.id === found.id ? updated : v)));
+        const nextProfiles = visitorProfiles.map((v) => (v.id === found.id ? updated : v));
+        setVisitorProfiles(nextProfiles);
         setActiveVisitorId(found.id);
+        broadcastSync('visitors', nextProfiles);
+        void saveLabVisitorToCloud(updated);
         return { success: true, profile: updated };
       }
 
-      // Check existing AuthContext seed accounts as convenience fallback
       const seedMatch = seedAccounts.find(
         (a) => a.email.toLowerCase() === q || (a.scholarId && a.scholarId.toLowerCase() === q)
       );
@@ -426,8 +633,11 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
           lastLoginAt: nowIso,
         };
         manualLoggedOutRef.current = false;
-        setVisitorProfiles((prev) => [...prev, imported]);
+        const nextProfiles = [...visitorProfiles, imported];
+        setVisitorProfiles(nextProfiles);
         setActiveVisitorId(imported.id);
+        broadcastSync('visitors', nextProfiles);
+        void saveLabVisitorToCloud(imported);
         return { success: true, profile: imported };
       }
 
@@ -436,7 +646,7 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
         error: 'No saved Lab Visitor profile found for this Email or Unique ID. Please use First-Time Registration.',
       };
     },
-    [visitorProfiles, seedAccounts]
+    [visitorProfiles, seedAccounts, broadcastSync]
   );
 
   const logoutVisitor = useCallback(() => {
@@ -502,10 +712,15 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
         qrVersionUsed: labGateQr.versionId,
       };
 
-      setVisitLogs((prev) => [newLog, ...prev]);
+      const nextLogs = [newLog, ...visitLogs];
+      setVisitLogs(nextLogs);
+      broadcastSync('logs', nextLogs);
+      void saveLabVisitLogToCloud(newLog);
+      void sendLabVisitAdminEmail(newLog, 'CHECK_IN');
+
       return { success: true, log: newLog };
     },
-    [activeVisitor, validateGateQr, visitLogs, currentDate, todayStr, labGateQr.versionId]
+    [activeVisitor, validateGateQr, visitLogs, currentDate, todayStr, labGateQr.versionId, broadcastSync]
   );
 
   const checkOutWithQr = useCallback(
@@ -548,15 +763,20 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
         qrVersionUsed: labGateQr.versionId,
       };
 
-      setVisitLogs((prev) => prev.map((l) => (l.id === openSession.id ? completedLog : l)));
+      const nextLogs = visitLogs.map((l) => (l.id === openSession.id ? completedLog : l));
+      setVisitLogs(nextLogs);
+      broadcastSync('logs', nextLogs);
+      void saveLabVisitLogToCloud(completedLog);
+      void sendLabVisitAdminEmail(completedLog, 'CHECK_OUT');
+
       return { success: true, log: completedLog };
     },
-    [activeVisitor, validateGateQr, visitLogs, currentDate, labGateQr.versionId]
+    [activeVisitor, validateGateQr, visitLogs, currentDate, labGateQr.versionId, broadcastSync]
   );
 
-  const rotateLabGateQr = useCallback((rotatedBy = 'Facility Superintendent') => {
-    setLabGateQr((prev) => {
-      const currentNumMatch = prev.versionId.match(/V(\d+)/i);
+  const rotateLabGateQr = useCallback(
+    (rotatedBy = 'Facility Superintendent') => {
+      const currentNumMatch = labGateQr.versionId.match(/V(\d+)/i);
       const nextNum = currentNumMatch ? parseInt(currentNumMatch[1], 10) + 1 : 2;
       const versionStr = `QR-V${String(nextNum).padStart(2, '0')}`;
       const randHex = Math.random().toString(36).substring(2, 6).toUpperCase();
@@ -566,29 +786,35 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
         rotatedAt: new Date().toISOString(),
         rotatedBy,
       };
+      setLabGateQr(newToken);
+      broadcastSync('qr', newToken);
+      void saveLabGateQrToCloud(newToken);
       return newToken;
-    });
-    // Note: callers read updated state reactively; also return expected value snapshot
-    return labGateQr;
-  }, [labGateQr]);
+    },
+    [labGateQr, broadcastSync]
+  );
 
   const resolveComplianceFlag = useCallback(
     (logId: string, remarks: string, resolvedBy = 'Facility Superintendent') => {
-      setVisitLogs((prev) =>
-        prev.map((l) =>
-          l.id === logId
-            ? {
-                ...l,
-                flagResolved: true,
-                adminRemarks: remarks.trim() || 'Reviewed and acknowledged by Superintendent',
-                resolvedBy,
-                resolvedAt: new Date().toISOString(),
-              }
-            : l
-        )
-      );
+      let updatedTarget: LabVisitLog | null = null;
+      const nextLogs = visitLogs.map((l) => {
+        if (l.id !== logId) return l;
+        updatedTarget = {
+          ...l,
+          flagResolved: true,
+          adminRemarks: remarks.trim() || 'Reviewed and acknowledged by Superintendent',
+          resolvedBy,
+          resolvedAt: new Date().toISOString(),
+        };
+        return updatedTarget;
+      });
+      setVisitLogs(nextLogs);
+      broadcastSync('logs', nextLogs);
+      if (updatedTarget) {
+        void saveLabVisitLogToCloud(updatedTarget);
+      }
     },
-    []
+    [visitLogs, broadcastSync]
   );
 
   const resetVisitorDemoState = useCallback(() => {
@@ -600,6 +826,7 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem(STORAGE_KEY_VISITORS);
     localStorage.removeItem(STORAGE_KEY_ACTIVE_VISITOR);
     localStorage.removeItem(STORAGE_KEY_VISIT_LOGS);
+    localStorage.removeItem(STORAGE_KEY_NOTIFIED_FLAGS);
   }, []);
 
   return (
@@ -612,6 +839,8 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
         visitLogs,
         unresolvedFlags,
         unresolvedFlagsCount: unresolvedFlags.length,
+        isVisitCloudSynced,
+        lastVisitSyncAt,
         registerVisitor,
         loginReturningVisitor,
         logoutVisitor,
@@ -620,6 +849,7 @@ export function LabVisitProvider({ children }: { children: React.ReactNode }) {
         checkOutWithQr,
         rotateLabGateQr,
         resolveComplianceFlag,
+        refreshVisitLogsFromCloud,
         resetVisitorDemoState,
       }}
     >

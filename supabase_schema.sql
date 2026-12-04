@@ -118,6 +118,70 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.bookings;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.incident_tickets;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;
 
+-- 8. DIGITAL LAB GATE QR, VISITORS & ENTRY/EXIT LEDGER
+CREATE TABLE IF NOT EXISTS public.lab_gate_qr (
+  id TEXT PRIMARY KEY DEFAULT 'MASTER',
+  token TEXT NOT NULL,
+  version_id TEXT NOT NULL,
+  rotated_at TIMESTAMPTZ NOT NULL,
+  rotated_by TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public.lab_visitors (
+  id TEXT PRIMARY KEY,
+  full_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  unique_id TEXT NOT NULL,
+  role TEXT NOT NULL,
+  department TEXT NOT NULL,
+  phone_number TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  last_login_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.lab_visit_logs (
+  id TEXT PRIMARY KEY,
+  visitor_profile_id TEXT NOT NULL,
+  visitor_name TEXT NOT NULL,
+  unique_id TEXT NOT NULL,
+  visitor_email TEXT NOT NULL,
+  role TEXT NOT NULL,
+  department TEXT NOT NULL,
+  phone_number TEXT,
+  visit_date TEXT NOT NULL,
+  check_in_time TEXT NOT NULL,
+  check_in_iso TEXT NOT NULL,
+  check_out_time TEXT,
+  check_out_iso TEXT,
+  total_duration_minutes INTEGER,
+  purpose TEXT NOT NULL,
+  linked_booking_id TEXT,
+  exit_note TEXT,
+  status TEXT NOT NULL,
+  qr_version_used TEXT NOT NULL,
+  flag_reason TEXT,
+  flag_triggered_at TEXT,
+  flag_resolved BOOLEAN DEFAULT FALSE,
+  admin_remarks TEXT,
+  resolved_by TEXT,
+  resolved_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_lab_visit_logs_date ON public.lab_visit_logs(visit_date);
+CREATE INDEX IF NOT EXISTS idx_lab_visit_logs_email ON public.lab_visit_logs(visitor_email);
+
+ALTER TABLE public.lab_gate_qr ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.lab_visitors ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.lab_visit_logs ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Allow anon all lab_gate_qr" ON public.lab_gate_qr FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow anon all lab_visitors" ON public.lab_visitors FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "Allow anon all lab_visit_logs" ON public.lab_visit_logs FOR ALL USING (true) WITH CHECK (true);
+
+ALTER PUBLICATION supabase_realtime ADD TABLE public.lab_gate_qr;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.lab_visitors;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.lab_visit_logs;
+
 -- ==============================================================================
 -- 8. PRE-SEED 30 CORE LABORATORY INSTRUMENTS
 -- ==============================================================================

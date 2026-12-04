@@ -31,10 +31,12 @@ export function AdminLabQrVisitorsPanel() {
   const {
     labGateQr,
     visitLogs,
-    unresolvedFlags,
     unresolvedFlagsCount,
+    isVisitCloudSynced,
+    lastVisitSyncAt,
     rotateLabGateQr,
     resolveComplianceFlag,
+    refreshVisitLogsFromCloud,
   } = useLabVisit();
   const { todayStr } = useLab();
   const { user } = useAuth();
@@ -42,9 +44,11 @@ export function AdminLabQrVisitorsPanel() {
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [copiedToken, setCopiedToken] = useState(false);
   const [isRotateConfirmOpen, setIsRotateConfirmOpen] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Daily Register Filter State
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
+  const [showAllDates, setShowAllDates] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'COMPLETED' | 'FLAGGED'>('ALL');
   const [remarkInputs, setRemarkInputs] = useState<Record<string, string>>({});
 
@@ -52,6 +56,17 @@ export function AdminLabQrVisitorsPanel() {
   useEffect(() => {
     setSelectedDate(todayStr);
   }, [todayStr]);
+
+  // Refresh latest responses whenever Admin opens this tab
+  useEffect(() => {
+    void refreshVisitLogsFromCloud();
+  }, [refreshVisitLogsFromCloud]);
+
+  const handleManualSync = async () => {
+    setIsRefreshing(true);
+    await refreshVisitLogsFromCloud();
+    setTimeout(() => setIsRefreshing(false), 350);
+  };
 
   // Render high-res QR code image for the active Gate Token
   useEffect(() => {
@@ -85,10 +100,10 @@ export function AdminLabQrVisitorsPanel() {
     } catch {}
   };
 
-  // Logs filtered by Selected Date
+  // Logs filtered by Selected Date or All Dates
   const logsForSelectedDate = useMemo(
-    () => visitLogs.filter((l) => l.visitDate === selectedDate),
-    [visitLogs, selectedDate]
+    () => (showAllDates ? visitLogs : visitLogs.filter((l) => l.visitDate === selectedDate)),
+    [visitLogs, selectedDate, showAllDates]
   );
 
   const dateSummary = useMemo(() => {
@@ -124,14 +139,54 @@ export function AdminLabQrVisitorsPanel() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => generateDailyVisitorsRegisterPDF(filteredDateLogs, selectedDate, dateSummary)}
-          className="px-4 py-2.5 rounded-xl bg-[#0a1630] hover:bg-[#1b60b1] text-white text-xs font-anton uppercase tracking-wider flex items-center gap-2 transition-colors shadow-xs cursor-pointer shrink-0"
-        >
-          <Download className="w-4 h-4" />
-          <span>Export Daily Visitors Register (PDF)</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleManualSync}
+            className="px-3.5 py-2.5 rounded-xl bg-white border border-[#d3dde8] hover:bg-[#eef4fb] text-[#0a1630] text-xs font-anton uppercase tracking-wider flex items-center gap-2 transition-colors cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-[#1b60b1] ${isRefreshing ? 'animate-spin' : ''}`} />
+            <span>Sync Latest Responses</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              generateDailyVisitorsRegisterPDF(
+                filteredDateLogs,
+                showAllDates ? 'ALL-DATES' : selectedDate,
+                dateSummary
+              )
+            }
+            className="px-4 py-2.5 rounded-xl bg-[#0a1630] hover:bg-[#1b60b1] text-white text-xs font-anton uppercase tracking-wider flex items-center gap-2 transition-colors shadow-xs cursor-pointer shrink-0"
+          >
+            <Download className="w-4 h-4" />
+            <span>Export Daily Visitors Register (PDF)</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Sync Mode Diagnostic Strip */}
+      <div className="px-4 py-2.5 rounded-2xl bg-[#eef4fb] border border-[#d3dde8] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-code">
+        <div className="flex items-center gap-2 text-[#0a1630]">
+          <span
+            className={`w-2 h-2 rounded-full ${
+              isVisitCloudSynced ? 'bg-[#009767]' : 'bg-amber-500'
+            }`}
+          />
+          <span>
+            {isVisitCloudSynced
+              ? `Cloud Gateway Connected • Cross-device visitor responses synced${
+                  lastVisitSyncAt
+                    ? ` (Last check: ${new Date(lastVisitSyncAt).toLocaleTimeString('en-IN')})`
+                    : ''
+                }`
+              : 'Local + Multi-Tab Sync Active • Deploy updated cloudflare-worker/worker.js to enable cross-device cloud sync'}
+          </span>
+        </div>
+        <span className="font-bold text-[#1b60b1]">
+          Total Records: {visitLogs.length}
+        </span>
       </div>
 
       {/* SECTION A: OFFICIAL LAB GATE QR MANAGER + COMPLIANCE ALERTS QUEUE */}
@@ -345,7 +400,7 @@ export function AdminLabQrVisitorsPanel() {
             <Users className="w-5 h-5 text-[#1b60b1]" />
             <div>
               <h4 className="font-anton text-xl text-[#0a1630] uppercase tracking-wide">
-                Daily Visitors Log ({selectedDate})
+                Daily Visitors Log ({showAllDates ? 'All Dates' : selectedDate})
               </h4>
               <p className="text-xs text-[#62748e]">
                 Total: <strong>{dateSummary.total}</strong> • Active: <strong className="text-[#009767]">{dateSummary.active}</strong> • Completed: <strong className="text-[#1b60b1]">{dateSummary.completed}</strong> • Flagged: <strong className="text-[#c0202a]">{dateSummary.flagged}</strong>
@@ -360,10 +415,25 @@ export function AdminLabQrVisitorsPanel() {
               <input
                 type="date"
                 value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
+                onChange={(e) => {
+                  setSelectedDate(e.target.value);
+                  setShowAllDates(false);
+                }}
                 className="bg-transparent text-xs font-mono-code font-bold text-[#0a1630] focus:outline-none"
               />
             </div>
+
+            <button
+              type="button"
+              onClick={() => setShowAllDates((v) => !v)}
+              className={`px-3 py-1.5 rounded-xl text-[11px] font-anton uppercase tracking-wider border transition-colors cursor-pointer ${
+                showAllDates
+                  ? 'bg-[#1b60b1] text-white border-[#1b60b1]'
+                  : 'bg-white text-[#0a1630] border-[#d3dde8] hover:bg-[#eef4fb]'
+              }`}
+            >
+              {showAllDates ? 'Showing All Dates' : `All Dates (${visitLogs.length})`}
+            </button>
 
             {/* Status Filter Pills */}
             <div className="flex flex-wrap gap-1.5 bg-[#f8fafc] border border-[#d3dde8] p-1 rounded-xl">
@@ -408,9 +478,20 @@ export function AdminLabQrVisitorsPanel() {
             <tbody className="divide-y divide-[#d3dde8]/70">
               {filteredDateLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-[#62748e]">
+                  <td colSpan={8} className="py-10 text-center text-[#62748e] space-y-2">
                     <FileText className="w-7 h-7 mx-auto mb-2 text-[#d3dde8]" />
-                    No visitor records matching filter on {selectedDate}.
+                    <p>
+                      No visitor records matching filter on {showAllDates ? 'any date' : selectedDate}.
+                    </p>
+                    {!showAllDates && visitLogs.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllDates(true)}
+                        className="mt-2 px-3.5 py-1.5 rounded-xl bg-[#1b60b1] text-white text-xs font-anton uppercase tracking-wider cursor-pointer"
+                      >
+                        View All {visitLogs.length} Logged Visits
+                      </button>
+                    )}
                   </td>
                 </tr>
               ) : (

@@ -1,4 +1,4 @@
-import { Booking, Instrument, IncidentTicket } from '../types';
+import { Booking, Instrument, IncidentTicket, LabVisitLog } from '../types';
 import { formatEditorialDate } from './dateUtils';
 
 const DEFAULT_PORTAL_URL = 'https://naveenvaidani.github.io/SRIIC-Booking-portal/';
@@ -521,6 +521,97 @@ export function generateBookingCancellationHtml(
               <p style="font-size: 14px; line-height: 1.6; color: #4b5563; margin: 0 0 16px 0;">
                 Dear <strong>${booking.researcherName}</strong>, your reservation pass <strong>${booking.bookingRef}</strong> for <strong>${booking.instrumentName}</strong> on <strong>${formattedDate} (${booking.slotLabel})</strong> has been successfully cancelled. The allocation window has been released.
               </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+/**
+ * 6. ADMIN LAB CHECK-IN / CHECK-OUT & COMPLIANCE NOTIFICATION EMAIL
+ */
+export function generateLabVisitAdminAlertHtml(
+  log: LabVisitLog,
+  eventType: 'CHECK_IN' | 'CHECK_OUT' | 'COMPLIANCE_FLAG',
+  portalUrl: string = DEFAULT_PORTAL_URL
+): string {
+  const isFlag = eventType === 'COMPLIANCE_FLAG';
+  const isCheckOut = eventType === 'CHECK_OUT';
+
+  const headerAccent = isFlag ? '#c0202a' : isCheckOut ? '#1b60b1' : '#009767';
+  const badgeText = isFlag
+    ? 'COMPLIANCE VIOLATION'
+    : isCheckOut
+    ? 'LAB CHECK-OUT LOGGED'
+    : 'ACTIVE IN LAB';
+  const headline = isFlag
+    ? 'Automated Lab Compliance Flag'
+    : isCheckOut
+    ? 'Visitor Lab Check-Out Logged'
+    : 'Visitor Lab Check-In Verified';
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SRIIF Lab Entry/Exit Response</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f4f5f7; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0a1630;">
+  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f4f5f7; padding: 28px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #d3dde8;">
+          <tr>
+            <td style="background-color: #0a1630; padding: 22px 28px; border-bottom: 4px solid ${headerAccent};">
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                <tr>
+                  <td>
+                    <span style="font-size: 20px; font-weight: 900; color: #ffffff; display: block;">
+                      SRIIF • DIGITAL LAB GATE
+                    </span>
+                    <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #eef4fb; margin-top: 4px; display: block;">
+                      BIRAC-BioNEST @ SRIHER
+                    </span>
+                  </td>
+                  <td align="right">
+                    <span style="background-color: ${headerAccent}; color: #ffffff; font-size: 10px; font-weight: 800; padding: 5px 10px; border-radius: 6px; text-transform: uppercase;">
+                      ${badgeText}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 26px 28px;">
+              <h2 style="font-size: 18px; font-weight: 800; color: #0a1630; margin: 0 0 12px 0; text-transform: uppercase;">
+                ${headline}
+              </h2>
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f8fafc; border: 1px solid #d3dde8; border-radius: 12px; font-size: 13px;">
+                <tr>
+                  <td style="padding: 16px;">
+                    <p style="margin: 0 0 6px 0;"><strong>Visitor:</strong> ${log.visitorName} (${log.uniqueId})</p>
+                    <p style="margin: 0 0 6px 0;"><strong>Role &amp; Dept:</strong> ${log.role} • ${log.department}</p>
+                    <p style="margin: 0 0 6px 0;"><strong>Email / Phone:</strong> ${log.visitorEmail} / ${log.phoneNumber || '—'}</p>
+                    <p style="margin: 0 0 6px 0;"><strong>Date:</strong> ${log.visitDate} &nbsp;|&nbsp; <strong>QR Version:</strong> ${log.qrVersionUsed}</p>
+                    <p style="margin: 0 0 6px 0;"><strong>Purpose / Booking:</strong> ${log.purpose}${log.linkedBookingId ? ` (${log.linkedBookingId})` : ''}</p>
+                    <p style="margin: 0 0 6px 0;"><strong>Check-In Time:</strong> ${log.checkInTime || '—'} &nbsp;|&nbsp; <strong>Check-Out Time:</strong> ${log.checkOutTime || '—'}</p>
+                    <p style="margin: 0;"><strong>Status:</strong> <strong style="color: ${headerAccent};">${log.status}</strong></p>
+                    ${log.exitNote ? `<p style="margin: 8px 0 0 0;"><strong>Exit Note:</strong> ${log.exitNote}</p>` : ''}
+                    ${log.flagReason ? `<p style="margin: 8px 0 0 0; color: #c0202a;"><strong>Flag Reason:</strong> ${log.flagReason}</p>` : ''}
+                  </td>
+                </tr>
+              </table>
+              <div style="margin-top: 20px; text-align: center;">
+                <a href="${portalUrl}#admin" style="background-color: #0a1630; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-size: 12px; font-weight: 800; text-transform: uppercase; display: inline-block;">
+                  View Admin Daily Visitors Register &rarr;
+                </a>
+              </div>
             </td>
           </tr>
         </table>

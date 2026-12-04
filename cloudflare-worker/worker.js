@@ -381,7 +381,11 @@ async function handleDbProxy(request, env, corsHeaders) {
       }
 
       case 'fetch_cooldowns': {
-        const res = await supabaseRest(env, 'cooldowns?select=email', 'GET');
+        const res = await supabaseRest(
+          env,
+          'cooldowns?select=email&email=not.like.__SRIIF_%',
+          'GET'
+        );
         return new Response(
           JSON.stringify({ success: res.ok, data: res.data || [], error: res.error }),
           { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -412,6 +416,150 @@ async function handleDbProxy(request, env, corsHeaders) {
             { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
+      }
+
+      case 'fetch_lab_visit_state': {
+        const [qrRes, visRes, logRes] = await Promise.all([
+          supabaseRest(env, 'lab_gate_qr?id=eq.MASTER&limit=1', 'GET'),
+          supabaseRest(env, 'lab_visitors?select=*&order=last_login_at.desc', 'GET'),
+          supabaseRest(env, 'lab_visit_logs?select=*&order=check_in_iso.desc', 'GET'),
+        ]);
+
+        const missingTable =
+          !logRes.ok && (logRes.code === '42P01' || logRes.status === 404 || (logRes.error || '').includes('does not exist'));
+
+        if (!missingTable && logRes.ok) {
+          return new Response(
+            JSON.stringify({
+              success: true,
+              storageMode: 'tables',
+              qr: Array.isArray(qrRes.data) && qrRes.data[0] ? qrRes.data[0] : null,
+              visitors: Array.isArray(visRes.data) ? visRes.data : [],
+              logs: Array.isArray(logRes.data) ? logRes.data : [],
+            }),
+            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        // Transparent fallback using cooldowns sentinel rows when dedicated SQL tables are not yet migrated
+        const fbRes = await supabaseRest(
+          env,
+          'cooldowns?select=email,reason&email=like.__SRIIF_%',
+          'GET'
+        );
+        if (!fbRes.ok) {
+          return new Response(
+            JSON.stringify({ success: false, error: fbRes.error || logRes.error }),
+            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        let qr = null;
+        const visitors = [];
+        const logs = [];
+        for (const row of fbRes.data || []) {
+          try {
+            const parsed = JSON.parse(row.reason || '{}');
+            if (row.email === '__SRIIF_GATE_QR__') qr = parsed;
+            else if (row.email.startsWith('__SRIIF_VISITOR__:')) visitors.push(parsed);
+            else if (row.email.startsWith('__SRIIF_VLOG__:')) logs.push(parsed);
+          } catch {}
+        }
+
+        return new Response(
+          JSON.stringify({
+            success: true,
+            storageMode: 'fallback',
+            qr,
+            visitors,
+            logs,
+          }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      case 'save_lab_gate_qr': {
+        const qrRow = body.row || {};
+        const res = await supabaseRest(
+          env,
+          'lab_gate_qr?on_conflict=id',
+          'POST',
+          { id: 'MASTER', ...qrRow },
+          'resolution=merge-duplicates'
+        );
+        if (!res.ok && (res.code === '42P01' || res.status === 404)) {
+          const fb = await supabaseRest(
+            env,
+            'cooldowns?on_conflict=email',
+            'POST',
+            { email: '__SRIIF_GATE_QR__', reason: JSON.stringify(qrRow) },
+            'resolution=merge-duplicates'
+          );
+          return new Response(
+            JSON.stringify({ success: fb.ok, error: fb.error }),
+            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Response(
+          JSON.stringify({ success: res.ok, error: res.error }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      case 'save_lab_visitor': {
+        const visRow = body.row || {};
+        const res = await supabaseRest(
+          env,
+          'lab_visitors?on_conflict=id',
+          'POST',
+          visRow,
+          'resolution=merge-duplicates'
+        );
+        if (!res.ok && (res.code === '42P01' || res.status === 404)) {
+          const fb = await supabaseRest(
+            env,
+            'cooldowns?on_conflict=email',
+            'POST',
+            { email: `__SRIIF_VISITOR__:${visRow.id}`, reason: JSON.stringify(visRow) },
+            'resolution=merge-duplicates'
+          );
+          return new Response(
+            JSON.stringify({ success: fb.ok, error: fb.error }),
+            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Response(
+          JSON.stringify({ success: res.ok, error: res.error }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      case 'save_lab_visit_log': {
+        const logRow = body.row || {};
+        const res = await supabaseRest(
+          env,
+          'lab_visit_logs?on_conflict=id',
+          'POST',
+          logRow,
+          'resolution=merge-duplicates'
+        );
+        if (!res.ok && (res.code === '42P01' || res.status === 404)) {
+          const fb = await supabaseRest(
+            env,
+            'cooldowns?on_conflict=email',
+            'POST',
+            { email: `__SRIIF_VLOG__:${logRow.id}`, reason: JSON.stringify(logRow) },
+            'resolution=merge-duplicates'
+          );
+          return new Response(
+            JSON.stringify({ success: fb.ok, error: fb.error }),
+            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Response(
+          JSON.stringify({ success: res.ok, error: res.error }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
       }
 
       default:
@@ -486,6 +634,8 @@ export default {
             'booking_confirmation',
             'incident_alert',
             'booking_cancellation',
+            'lab_visit_activity',
+            'lab_compliance_alert',
             'test',
           ],
         }),
@@ -543,7 +693,11 @@ export default {
       }
 
       const senderDisplayName = 'SRIIF Central Facility @ SRIHER';
-      const targetRecipient = action === 'incident_alert' ? (to || env.ADMIN_EMAIL || env.GMAIL_USER) : to;
+      const isAdminAlertAction =
+        action === 'incident_alert' ||
+        action === 'lab_visit_activity' ||
+        action === 'lab_compliance_alert';
+      const targetRecipient = isAdminAlertAction ? (to || env.ADMIN_EMAIL || env.GMAIL_USER) : to;
 
       if (!targetRecipient || !html) {
         return new Response(
@@ -561,6 +715,8 @@ export default {
         booking_confirmation: `SRIIF Form 404 Pass [${bookingRef || 'CONFIRMED'}]`,
         incident_alert: `🚨 CRITICAL ALERT: Hardware Incident Flagged [${bookingRef || 'INSPECTION REQUIRED'}]`,
         booking_cancellation: `SRIIF Reservation Cancelled [${bookingRef || 'REVOKED'}]`,
+        lab_visit_activity: `SRIIF Lab Entry / Exit Activity [${bookingRef || 'GATE LOG'}]`,
+        lab_compliance_alert: `🚨 SRIIF Lab Compliance Flag [${bookingRef || 'ACTION REQUIRED'}]`,
         test: 'SRIIF Mailer Gateway • Diagnostics Test Pass',
       };
 

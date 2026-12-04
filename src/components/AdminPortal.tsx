@@ -89,7 +89,7 @@ export const AdminPortal: React.FC = () => {
   } = useLab();
 
   const { user, isAuthenticated, logout, switchAccount, seedAccounts, openAuthModal } = useAuth();
-  const { unresolvedFlagsCount } = useLabVisit();
+  const { unresolvedFlagsCount, visitLogs } = useLabVisit();
 
   // Active Admin Tab:
   // 'instruments' | 'incidents' | 'bookings' | 'timewarp' | 'archival' | 'database' | 'smtp' | 'registry' | 'labqr'
@@ -449,6 +449,12 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
   const tomorrowBookings = bookings.filter((b) => b.bookingDate === tomorrowStr);
   const openIncidents = incidentTickets.filter((t) => t.status === 'Open');
 
+  const activeInLabCount = visitLogs.filter((l) => l.status === 'ACTIVE IN LAB').length;
+  const todaysCompletedCount = visitLogs.filter(
+    (l) => l.visitDate === todayStr && l.status === 'COMPLETED'
+  ).length;
+  const todaysVisitorsTotal = visitLogs.filter((l) => l.visitDate === todayStr).length;
+
   // -------------------------------------------------------------
   // ACCESS GATE: IF NOT AUTHENTICATED AS FACILITY ADMIN
   // -------------------------------------------------------------
@@ -565,6 +571,36 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
             {cooldownSuccessMsg}
           </div>
         )}
+
+        {/* Live Lab Entry / Exit Pulse Strip */}
+        <div className="mt-5 p-3.5 rounded-2xl bg-white border border-[#d3dde8] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="font-anton uppercase tracking-wider text-[#0a1630]">
+              Live Lab Gate Responses ({todayStr}):
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-[#009767]/30 text-[#009767] font-mono-code font-bold">
+              Active in Lab: {activeInLabCount}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#eef4fb] border border-[#d3dde8] text-[#1b60b1] font-mono-code font-bold">
+              Completed Today: {todaysCompletedCount}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#f8fafc] border border-[#d3dde8] text-[#0a1630] font-mono-code font-bold">
+              Total Logged Today: {todaysVisitorsTotal}
+            </span>
+            {unresolvedFlagsCount > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full bg-red-50 border border-[#c0202a]/35 text-[#c0202a] font-mono-code font-bold">
+                Compliance Alerts: {unresolvedFlagsCount}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab('labqr')}
+            className="px-3.5 py-1.5 rounded-xl bg-[#1b60b1] hover:bg-[#0a1630] text-white text-xs font-anton uppercase tracking-wider transition-colors cursor-pointer self-start sm:self-auto shrink-0"
+          >
+            Open Check-In / Out Register &rarr;
+          </button>
+        </div>
 
         {/* Navigation Tabs - High Contrast (QA-17, QA-18 Fix) */}
         <div className="mt-6 flex border border-[#d3dde8] rounded-2xl bg-white p-1.5 overflow-x-auto gap-1">
