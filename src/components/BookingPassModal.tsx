@@ -99,14 +99,14 @@ export const BookingPassModal: React.FC<BookingPassModalProps> = ({
             </div>
 
             {/* Email dispatch alert strip */}
-            <div className="mb-4 p-2.5 bg-[#f8f9fa] border border-[#d3dde8] rounded-xl flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2 text-[#0a1630]/80 truncate">
+            <div className="mb-4 p-2.5 bg-[#f8f9fa] border border-[#d3dde8] rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 text-[#0a1630]/80 min-w-0 flex-1">
                 <Mail className="w-4 h-4 text-[#1b60b1] shrink-0" />
                 <span className="truncate">Sent to: <strong>{booking.contactEmail}</strong></span>
               </div>
               <button
                 onClick={() => setIsEmailModalOpen(true)}
-                className="shrink-0 px-2.5 py-1 bg-[#0a1630] text-[#3d7fd6] text-[11px] font-anton uppercase tracking-wider rounded-lg hover:bg-neutral-800 transition-colors ml-2"
+                className="shrink-0 px-2.5 py-1 bg-[#0a1630] text-[#3d7fd6] text-[11px] font-anton uppercase tracking-wider rounded-lg hover:bg-neutral-800 transition-colors"
               >
                 View HTML Email
               </button>
@@ -117,10 +117,10 @@ export const BookingPassModal: React.FC<BookingPassModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#0a1630]/15">
                 <div className="p-3.5 bg-[#f8f9fa]">
                   <div className="font-mono-code text-[10px] uppercase text-[#0a1630]/50 font-bold">
-                    APPARATUS NAME & S.NO
+                    APPARATUS NAME
                   </div>
                   <div className="font-satoshi font-bold text-base text-[#0a1630] mt-0.5 tracking-tight">
-                    {booking.instrumentName} <span className="font-mono-code font-normal text-xs text-[#0a1630]/60">(#{String(booking.instrumentId).padStart(2, '0')})</span>
+                    {booking.instrumentName}
                   </div>
                 </div>
 
@@ -178,23 +178,23 @@ export const BookingPassModal: React.FC<BookingPassModalProps> = ({
 
             {/* Barcode & Verification Seals */}
             <div className="border border-[#d3dde8] rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#f8f9fa]">
-              <div>
+              <div className="max-w-full overflow-hidden text-center sm:text-left">
                 {/* Simulated crisp barcode */}
-                <div className="flex items-center gap-[2px] h-9 mb-1">
+                <div className="flex items-center justify-center sm:justify-start gap-[2px] h-9 mb-1">
                   {[4, 2, 6, 1, 3, 5, 2, 6, 2, 4, 1, 5, 3, 2, 4, 1, 3, 5, 2, 6, 2, 4, 1, 5, 3, 2].map((w, idx) => (
                     <div
                       key={idx}
-                      className="bg-[#0a1630] h-full"
+                      className="bg-[#0a1630] h-full shrink-0"
                       style={{ width: `${w * 1.4}px` }}
                     />
                   ))}
                 </div>
-                <div className="font-mono-code text-[10px] tracking-widest text-[#0a1630] font-bold">
+                <div className="font-mono-code text-[10px] tracking-widest text-[#0a1630] font-bold break-all">
                   *{booking.bookingRef}*
                 </div>
               </div>
 
-              <div className="text-right">
+              <div className="text-center sm:text-right">
                 <div className="inline-block border border-[#009767] bg-[#ecfdf5] text-[#009767] px-2.5 py-1 font-mono-code text-[10px] font-bold uppercase tracking-wider rounded-md">
                   VERIFIED ALLOCATION PASS
                 </div>

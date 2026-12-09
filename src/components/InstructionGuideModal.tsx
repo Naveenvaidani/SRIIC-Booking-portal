@@ -73,7 +73,7 @@ export const InstructionGuideModal: React.FC<InstructionGuideModalProps> = ({
               What This Website Is For
             </h3>
             <p className="text-[#0a1630]/70 leading-relaxed">
-              This portal serves as the authoritative digital ledger for all <strong>30 Core Laboratory Instruments</strong> at the Central Research Facility (SRIIF / BIRAC-BioNEST). It tracks real-time equipment status, manufacturer specs, and daily slots, eliminating paper logbook errors and preventing reservations on down machinery.
+              This portal serves as the authoritative digital ledger for all <strong>{stats.totalInstruments} Core Laboratory Instruments</strong> at the Central Research Facility (SRIIF / BIRAC-BioNEST). It tracks real-time equipment status, manufacturer specs, and daily slots, eliminating paper logbook errors and preventing reservations on down machinery.
             </p>
           </div>
 
@@ -124,7 +124,7 @@ export const InstructionGuideModal: React.FC<InstructionGuideModalProps> = ({
           </div>
 
           {/* Quick Metrics */}
-          <div className="grid grid-cols-3 gap-3 border-t border-[#d3dde8] pt-4 text-center">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-[#d3dde8] pt-4 text-center">
             <div className="bg-[#f8f9fa] p-3 rounded-xl border border-[#d3dde8]">
               <span className="text-[10px] text-[#0a1630]/50 block font-bold uppercase">TOTAL FLEET</span>
               <span className="font-anton text-2xl text-[#0a1630]">{stats.totalInstruments}</span>

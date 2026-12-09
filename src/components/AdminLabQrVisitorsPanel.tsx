@@ -204,15 +204,15 @@ export function AdminLabQrVisitorsPanel() {
           </div>
 
           <div className="p-6 flex-1 flex flex-col items-center justify-between space-y-4 bg-[#f8fafc]">
-            <div className="p-4 bg-white border-2 border-[#d3dde8] rounded-2xl shadow-xs">
+            <div className="p-3 sm:p-4 bg-white border-2 border-[#d3dde8] rounded-2xl shadow-xs max-w-full">
               {qrDataUrl ? (
                 <img
                   src={qrDataUrl}
                   alt="SRIIF Official Lab Gate QR Code"
-                  className="w-52 h-52 object-contain"
+                  className="w-44 h-44 sm:w-52 sm:h-52 max-w-full object-contain"
                 />
               ) : (
-                <div className="w-52 h-52 flex items-center justify-center text-xs text-[#62748e]">
+                <div className="w-44 h-44 sm:w-52 sm:h-52 max-w-full flex items-center justify-center text-xs text-[#62748e]">
                   Generating QR...
                 </div>
               )}
@@ -278,7 +278,7 @@ export function AdminLabQrVisitorsPanel() {
 
         {/* Compliance & Flagged Visitors Queue */}
         <div className="lg:col-span-7 bg-white border border-[#d3dde8] rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col">
-          <div className="flex items-center justify-between gap-3 border-b border-[#d3dde8] pb-4 mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d3dde8] pb-4 mb-4">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-xl bg-red-50 border border-[#c0202a]/25 flex items-center justify-center">
                 <ShieldAlert className="w-5 h-5 text-[#c0202a]" />

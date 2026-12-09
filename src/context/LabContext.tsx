@@ -158,8 +158,15 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return fresh
             ? {
                 ...item,
+                name: fresh.name,
+                company: fresh.company,
+                productCode: fresh.productCode,
+                category: fresh.category,
+                labLocation: fresh.labLocation,
+                specNotes: fresh.specNotes,
+                sopSummary: fresh.sopSummary,
+                safetyLevel: fresh.safetyLevel,
                 imageUrl: fresh.imageUrl,
-                ...(fresh.sNo === 31 ? { specNotes: fresh.specNotes, sopSummary: fresh.sopSummary } : {}),
                 calibrationDueDate: item.calibrationDueDate || fresh.calibrationDueDate || '2026-12-31',
               }
             : item;

@@ -58,22 +58,22 @@ export const EmailPreviewModal: React.FC<EmailPreviewModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs font-satoshi animate-in fade-in duration-150">
       <div className="bg-white border-2 border-[#0a1630] rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-[#d3dde8] bg-[#f8f9fa] flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#0a1630] text-[#3d7fd6] flex items-center justify-center">
+        <div className="p-4 sm:p-5 border-b border-[#d3dde8] bg-[#f8f9fa] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#0a1630] text-[#3d7fd6] flex items-center justify-center shrink-0">
               <Mail className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="font-mono-code text-[10px] font-bold uppercase text-[#0a1630]/60 block">
                 HTML EMAIL CONFIRMATION PASS
               </span>
-              <h3 className="font-anton text-xl uppercase text-[#0a1630]">
+              <h3 className="font-anton text-lg sm:text-xl uppercase text-[#0a1630] truncate">
                 Live Email Dispatch Preview
               </h3>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handleCopyHtml}
               className="px-3 py-1.5 bg-white border border-[#d3dde8] rounded-xl text-xs font-anton uppercase tracking-wider text-[#0a1630] hover:bg-neutral-100 flex items-center gap-1.5 shadow-xs"
@@ -121,11 +121,11 @@ export const EmailPreviewModal: React.FC<EmailPreviewModalProps> = ({
 
         {/* Rendered HTML Preview Frame */}
         <div className="flex-1 overflow-y-auto bg-[#f4f5f7] p-4 sm:p-6 flex justify-center">
-          <div className="w-full max-w-[620px] bg-white rounded-2xl shadow-md border border-[#d3dde8] overflow-hidden">
+          <div className="w-full max-w-[38.75rem] bg-white rounded-2xl shadow-md border border-[#d3dde8] overflow-hidden">
             <iframe
               srcDoc={html}
               title="HTML Email Preview"
-              className="w-full h-[520px] border-0"
+              className="w-full h-[min(65vh,32.5rem)] border-0"
             />
           </div>
         </div>

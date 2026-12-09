@@ -9,23 +9,16 @@ export default function NotFound() {
   const homeUrl = getAssetPath('/');
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-[#0a1630] flex flex-col justify-between selection:bg-[#1b60b1] selection:text-white">
+    <div className="min-h-dvh w-full max-w-full bg-[#f8fafc] text-[#0a1630] flex flex-col justify-between selection:bg-[#1b60b1] selection:text-white overflow-x-clip">
       {/* Top Header */}
-      <header className="h-20 border-b border-[#d3dde8] bg-white/95 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          {/* Dual Logos */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={getAssetPath('/sriher-logo.png')}
-            alt="SRIHER Emblem"
-            className="h-10 w-auto object-contain shrink-0"
-          />
-          <div className="h-7 w-[1px] bg-[#d3dde8]"></div>
+      <header className="min-h-[4.5rem] sm:min-h-[5rem] py-2 border-b border-[#d3dde8] bg-white/95 backdrop-blur-md px-4 sm:px-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          {/* SRIIF Logo */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={getAssetPath('/sriif-logo-c.png')}
             alt="SRIIF Emblem"
-            className="h-9 w-auto object-contain shrink-0"
+            className="h-8 sm:h-9 w-auto object-contain shrink-0"
           />
           <div className="hidden sm:flex flex-col ml-1">
             <div className="flex items-center gap-1.5">
@@ -86,15 +79,15 @@ export default function NotFound() {
           </div>
 
           <div className="space-y-2 text-xs font-mono-code text-[#45556c]">
-            <div className="flex justify-between">
+            <div className="flex flex-wrap justify-between gap-2">
               <span>Facility Zone:</span>
-              <span className="font-semibold text-[#0a1630]">SRIIF-BioNEST-SRIHER-CHN</span>
+              <span className="font-semibold text-[#0a1630] break-all">SRIIF-BioNEST-SRIHER-CHN</span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex flex-wrap justify-between gap-2">
               <span>Protocol Version:</span>
               <span className="font-semibold text-[#0a1630]">v2.4-STABLE</span>
             </div>
-            <div className="flex justify-between">
+            <div className="flex flex-wrap justify-between gap-2">
               <span>Resolution:</span>
               <span className="text-[#009767] font-semibold">Verify active instruments in inventory</span>
             </div>
@@ -115,7 +108,7 @@ export default function NotFound() {
             className="inline-flex items-center gap-2 px-6 py-3 bg-[#0a1630] hover:bg-[#1b60b1] text-white font-satoshi font-bold text-xs uppercase tracking-wider rounded-xl shadow-sm transition-all"
           >
             <Cpu className="w-4 h-4 text-[#3d7fd6]" />
-            <span>Apparatus Inventory (30)</span>
+            <span>Apparatus Inventory</span>
           </Link>
         </div>
       </main>

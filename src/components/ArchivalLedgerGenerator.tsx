@@ -209,7 +209,7 @@ export default function ArchivalLedgerGenerator({
           <p className="text-xs sm:text-sm text-[#0a1630]/70 font-satoshi mt-1 max-w-2xl">
             {isScholarView
               ? `Official audit ledger strictly reflecting analytical apparatus reservations, beamtime hours, and check-out compliance records for ${scholarName || 'Ananya Sengupta'}.`
-              : 'Generate verifiable, multi-page institutional usage ledgers for compliance audits, BIRAC-BioNEST reporting, and instrumentation beam-time accounting across all 30 instruments.'}
+              : `Generate verifiable, multi-page institutional usage ledgers for compliance audits, BIRAC-BioNEST reporting, and instrumentation beam-time accounting across all ${instruments.filter((i) => i.category !== 'Conference & Meeting Space').length} instruments.`}
           </p>
         </div>
 
@@ -314,7 +314,7 @@ export default function ArchivalLedgerGenerator({
               <option value="ALL">All My Apparatuses</option>
               {instruments.map((inst) => (
                 <option key={inst.sNo} value={inst.sNo}>
-                  #{inst.sNo} - {inst.name}
+                  {inst.name}
                 </option>
               ))}
             </select>
@@ -434,7 +434,7 @@ export default function ArchivalLedgerGenerator({
 
       {/* Ledger Table Preview */}
       <div className="border border-[#d3dde8] rounded-2xl bg-white overflow-hidden shadow-xs">
-        <div className="px-5 py-3.5 bg-[#f8f9fa] border-b border-[#d3dde8] flex items-center justify-between">
+        <div className="px-4 sm:px-5 py-3.5 bg-[#f8f9fa] border-b border-[#d3dde8] flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono-code text-xs font-bold text-[#0a1630] uppercase tracking-wider">
             {isScholarView ? `My Matching Ledger Records (${filteredBookings.length})` : `All Matching Facility Records (${filteredBookings.length})`}
           </span>
@@ -528,17 +528,17 @@ export default function ArchivalLedgerGenerator({
             </div>
 
             {/* Modal Body: Mock A4 Paper */}
-            <div className="p-6 overflow-y-auto flex-1 bg-neutral-100">
-              <div className="max-w-[760px] mx-auto bg-white border border-[#d3dde8] rounded-2xl p-8 shadow-sm font-satoshi text-[#0a1630] space-y-5">
+            <div className="p-3 sm:p-6 overflow-y-auto flex-1 bg-neutral-100">
+              <div className="max-w-[47.5rem] mx-auto bg-white border border-[#d3dde8] rounded-2xl p-4 sm:p-8 shadow-sm font-satoshi text-[#0a1630] space-y-5">
                 {/* Simulated Masthead */}
                 <div className="border-b border-[#d3dde8] pb-4 text-center">
-                  <h1 className="font-anton text-2xl tracking-tight uppercase text-[#0a1630]">
+                  <h1 className="font-anton text-xl sm:text-2xl tracking-tight uppercase text-[#0a1630]">
                     SRI RAMACHANDRA INSTITUTE OF HIGHER EDUCATION & RESEARCH
                   </h1>
                   <p className="text-[10px] font-mono-code tracking-widest text-[#0a1630]/70 uppercase mt-1">
                     SRIIF Central Research Instrumentation Directorate | BIRAC-BioNEST Facility
                   </p>
-                  <div className="mt-3 pt-3 border-t border-[#d3dde8] flex items-center justify-between text-xs font-mono-code">
+                  <div className="mt-3 pt-3 border-t border-[#d3dde8] flex flex-wrap items-center justify-between gap-2 text-xs font-mono-code">
                     <span className="font-bold text-[#c0202a]">
                       {isScholarView
                         ? 'FORM 404-S: INDIVIDUAL SCHOLAR BEAMTIME AUDIT'
@@ -551,7 +551,7 @@ export default function ArchivalLedgerGenerator({
                 </div>
 
                 {/* Simulated Summary Strip */}
-                <div className="grid grid-cols-4 gap-2 p-3 bg-[#f8f9fa] border border-[#d3dde8] rounded-xl text-center">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-[#f8f9fa] border border-[#d3dde8] rounded-xl text-center">
                   <div>
                     <span className="block text-[10px] font-mono-code uppercase text-[#0a1630]/60">
                       Sessions
@@ -560,7 +560,7 @@ export default function ArchivalLedgerGenerator({
                       {metrics.totalBookings}
                     </span>
                   </div>
-                  <div className="border-l border-[#d3dde8]">
+                  <div className="sm:border-l border-[#d3dde8]">
                     <span className="block text-[10px] font-mono-code uppercase text-[#0a1630]/60">
                       Beam Hours
                     </span>
@@ -568,7 +568,7 @@ export default function ArchivalLedgerGenerator({
                       {metrics.totalHours} hrs
                     </span>
                   </div>
-                  <div className="border-l border-[#d3dde8]">
+                  <div className="sm:border-l border-[#d3dde8]">
                     <span className="block text-[10px] font-mono-code uppercase text-[#0a1630]/60">
                       Division
                     </span>
@@ -576,7 +576,7 @@ export default function ArchivalLedgerGenerator({
                       {isScholarView ? 'Biotech' : metrics.uniqueDepartments}
                     </span>
                   </div>
-                  <div className="border-l border-[#d3dde8]">
+                  <div className="sm:border-l border-[#d3dde8]">
                     <span className="block text-[10px] font-mono-code uppercase text-[#0a1630]/60">
                       Incidents
                     </span>
@@ -587,7 +587,7 @@ export default function ArchivalLedgerGenerator({
                 </div>
 
                 {/* Simulated Table */}
-                <div className="border border-[#d3dde8] rounded-xl overflow-hidden">
+                <div className="border border-[#d3dde8] rounded-xl overflow-x-auto">
                   <table className="w-full text-left text-xs font-satoshi">
                     <thead className="bg-[#f8f9fa] border-b border-[#d3dde8] font-mono-code text-[11px] text-[#0a1630]/80 uppercase">
                       <tr>
@@ -619,7 +619,7 @@ export default function ArchivalLedgerGenerator({
                 </div>
 
                 {/* Simulated Institutional Signatures */}
-                <div className="pt-6 border-t border-[#d3dde8] grid grid-cols-3 gap-4 text-center text-[10px] font-mono-code text-[#0a1630]/60">
+                <div className="pt-6 border-t border-[#d3dde8] grid grid-cols-1 sm:grid-cols-3 gap-4 text-center text-[10px] font-mono-code text-[#0a1630]/60">
                   <div className="border-t border-[#d3dde8] pt-1.5">
                     {isScholarView ? 'Scholar Self-Declaration' : 'Floor Technical Officer'} <br />
                     (Verification & Bay Check)
@@ -637,7 +637,7 @@ export default function ArchivalLedgerGenerator({
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 py-4 bg-[#f8f9fa] border-t border-[#d3dde8] flex items-center justify-between">
+            <div className="px-4 sm:px-6 py-4 bg-[#f8f9fa] border-t border-[#d3dde8] flex flex-wrap items-center justify-between gap-3">
               <span className="text-xs font-mono-code text-[#0a1630]/60">
                 {isScholarView
                   ? 'Form 404-S is strictly limited to verified scholar beamtime records.'

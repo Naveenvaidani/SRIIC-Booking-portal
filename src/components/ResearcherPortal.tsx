@@ -57,6 +57,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
     setSelectedInstrument,
     setIsBookingModalOpen,
     tomorrowFormatted,
+    stats,
   } = useLab();
   const { visitLogs, activeVisitSession } = useLabVisit();
   const [previewBooking, setPreviewBooking] = useState<Booking | null>(null);
@@ -220,7 +221,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
               onClick={onGoToDirectory}
               className="px-5 py-2.5 bg-gradient-to-r from-[#1d5ba4] via-[#7d3765] to-[#c0202a] hover:brightness-110 text-white font-satoshi font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer"
             >
-              <Sparkles className="w-4 h-4 text-[#0a1630]" />
+              <Sparkles className="w-4 h-4 text-[#fee685]" />
               <span>Book New Apparatus</span>
             </button>
 
@@ -284,7 +285,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
         </div>
 
         {/* Verified Institutional Status */}
-        <div className="mt-4 pt-3 border-t border-[#d3dde8] flex items-center justify-between text-xs font-mono-code text-[#0a1630]/60">
+        <div className="mt-4 pt-3 border-t border-[#d3dde8] flex flex-wrap items-center justify-between gap-2 text-xs font-mono-code text-[#0a1630]/60">
           <span>Official Institutional Scholar Session</span>
           <span className="text-[#009767] font-bold">✓ Identity Verified: {user?.scholarId || 'JRF-2026-44'}</span>
         </div>
@@ -400,7 +401,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
             onClick={onGoToDirectory}
             className="text-xs font-anton uppercase text-[#1b60b1] hover:text-[#0a1630] flex items-center gap-1 cursor-pointer"
           >
-            <span>View All 30 Instruments &rarr;</span>
+            <span>View All {stats.totalInstruments} Instruments &rarr;</span>
           </button>
         </div>
 
@@ -415,7 +416,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
                 <div>
                   <div className="flex items-center justify-between text-xs mb-2">
                     <span className="font-mono-code text-[11px] font-bold text-[#0a1630]/60">
-                      #{String(inst.sNo).padStart(2, '0')} • {inst.company}
+                      {inst.company}
                     </span>
                     <span
                       className={`font-mono-code text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${isWorking
@@ -632,7 +633,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
       {/* Mandatory Check-Out Modal */}
       {checkingOutBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-satoshi animate-in fade-in duration-150">
-          <div className="bg-white border border-[#d3dde8] rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
+          <div className="bg-white border border-[#d3dde8] rounded-3xl w-full max-w-lg max-h-[90dvh] overflow-y-auto shadow-2xl flex flex-col">
             {/* Modal Header */}
             <div className="px-6 py-4 bg-[#0a1630] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -672,7 +673,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
                 <label className="block text-xs font-mono-code uppercase tracking-wider text-[#0a1630] font-bold mb-2">
                   1. Laboratory Session Outcome
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => setCheckOutOutcome('Clean & Ready')}
@@ -745,7 +746,7 @@ export const ResearcherPortal: React.FC<ResearcherPortalProps> = ({
               )}
 
               {/* Submit Buttons */}
-              <div className="pt-3 border-t border-[#d3dde8] flex items-center justify-end gap-2.5">
+              <div className="pt-3 border-t border-[#d3dde8] flex flex-wrap items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setCheckingOutBooking(null)}

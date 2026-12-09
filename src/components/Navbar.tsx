@@ -25,6 +25,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { user, isAuthenticated } = useAuth();
   const { activeVisitSession } = useLabVisit();
+  const { stats } = useLab();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -40,91 +41,86 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 h-18 sm:h-20 transition-all duration-300 ${isScrolled
+        className={`fixed top-0 left-0 right-0 z-50 min-h-[4.25rem] sm:min-h-[5rem] transition-all duration-300 ${isScrolled
             ? 'bg-white/95 backdrop-blur-md border-b border-[#d3dde8] shadow-xs'
             : 'bg-white/90 backdrop-blur-xs border-b border-[#d3dde8]/70'
           }`}
       >
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-          {/* Dual Institutional Logos: SRIHER & SRIIF */}
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto min-h-[4.25rem] sm:min-h-[5rem] px-3 sm:px-5 lg:px-6 xl:px-8 flex items-center justify-between gap-2 sm:gap-3">
+          {/* SRIIF Institutional Logo */}
+          <div className="flex items-center shrink-0">
             <a
               href="#"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigateTab?.('inventory');
               }}
-              className="flex items-center gap-2 sm:gap-3 group cursor-pointer"
+              className="flex items-center gap-2 sm:gap-2.5 group cursor-pointer shrink-0"
             >
-              {/* SRIHER University Emblem */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={getAssetPath('/sriher-logo.png')}
-                alt="SRIHER Emblem"
-                className="h-9 sm:h-11 w-auto object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
-              />
-
-              {/* Divider Line */}
-              <div className="h-6 sm:h-7 w-[1px] bg-[#d3dde8]"></div>
-
               {/* SRIIF Foundation Emblem */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={getAssetPath('/sriif-logo-c.png')}
                 alt="SRIIF Logo"
-                className="h-8 sm:h-10 w-auto object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
+                className="h-8 sm:h-9 xl:h-10 w-auto object-contain shrink-0 transition-transform duration-200 group-hover:scale-105"
               />
 
-              <div className="hidden sm:flex flex-col text-left ml-0.5">
+              <div className="hidden sm:flex flex-col text-left ml-0.5 shrink-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-anton text-lg sm:text-xl tracking-tight text-[#0a1630] uppercase leading-none">
+                  <span className="font-anton text-lg xl:text-xl tracking-tight text-[#0a1630] uppercase leading-none whitespace-nowrap">
                     SRIIF<span className="text-[#c0202a]">.</span>
                   </span>
-                  <span className="font-satoshi text-[9px] tracking-wider uppercase font-bold bg-[#fdeeee] text-[#c0202a] border border-[#c0202a]/20 px-1.5 py-0.2 rounded-full">
+                  <span className="font-satoshi text-[9px] tracking-wider uppercase font-bold bg-[#fdeeee] text-[#c0202a] border border-[#c0202a]/20 px-1.5 py-0.5 rounded-full whitespace-nowrap">
                     BioNEST
                   </span>
                 </div>
-                <span className="font-satoshi text-[9.5px] text-[#62748e] font-semibold uppercase tracking-wider">
+                <span className="font-satoshi text-[9.5px] text-[#62748e] font-semibold uppercase tracking-wider whitespace-nowrap">
                   Central Instrumentation Portal
                 </span>
               </div>
             </a>
           </div>
 
-          {/* Clean Primary Navigation (Only core essentials to keep header uncluttered) */}
-          <nav className="hidden md:flex items-center gap-5 lg:gap-7 font-satoshi text-xs sm:text-sm font-semibold text-[#0a1630]/80">
+          {/* Clean Primary Navigation (Compact at lg, full labels at xl) */}
+          <nav className="hidden lg:flex items-center gap-3.5 xl:gap-6 font-satoshi text-xs xl:text-sm font-semibold text-[#0a1630]/80 shrink-0">
             <button
               onClick={() => onNavigateTab?.('inventory')}
-              className="hover:text-[#1b60b1] transition-colors py-1 cursor-pointer flex items-center gap-1.5"
+              className="hover:text-[#1b60b1] transition-colors py-1 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
             >
-              <Cpu className="w-4 h-4 text-[#1b60b1]" />
-              <span>Fleet Inventory (30)</span>
+              <Cpu className="w-4 h-4 text-[#1b60b1] shrink-0" />
+              <span>
+                <span className="hidden xl:inline">Fleet </span>Inventory<span className="hidden xl:inline"> ({stats.totalInstruments})</span>
+              </span>
             </button>
             <button
               onClick={() => onNavigateTab?.('conference')}
-              className="hover:text-[#1b60b1] transition-colors py-1 cursor-pointer flex items-center gap-1.5"
+              className="hover:text-[#1b60b1] transition-colors py-1 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
             >
-              <Users className="w-4 h-4 text-[#c0202a]" />
-              <span>Conference Room</span>
+              <Users className="w-4 h-4 text-[#c0202a] shrink-0" />
+              <span>
+                Conference<span className="hidden xl:inline"> Room</span>
+              </span>
             </button>
             <button
               onClick={() => onNavigateTab?.('schedule')}
-              className="hover:text-[#1b60b1] transition-colors py-1 flex items-center gap-1.5 cursor-pointer"
+              className="hover:text-[#1b60b1] transition-colors py-1 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <span className="w-2 h-2 rounded-full bg-[#009767] animate-pulse"></span>
-              <span>Slot Schedule</span>
+              <span className="w-2 h-2 rounded-full bg-[#009767] animate-pulse shrink-0"></span>
+              <span>
+                <span className="hidden xl:inline">Slot </span>Schedule
+              </span>
             </button>
           </nav>
 
           {/* Right Controls: Book Button + Profile Menu + 3-Bar Menu */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* Quick Reserve Pill Button */}
             <button
               onClick={onOpenQuickReserve}
-              className="bg-gradient-to-r from-[#1d5ba4] via-[#7d3765] to-[#c0202a] hover:brightness-110 text-white font-satoshi font-bold text-xs sm:text-sm px-4 sm:px-5 py-2 sm:py-2.5 rounded-full transition-all duration-200 transform hover:scale-[1.02] shadow-xs tracking-wide flex items-center gap-1.5 cursor-pointer"
+              className="bg-gradient-to-r from-[#1d5ba4] via-[#7d3765] to-[#c0202a] hover:brightness-110 text-white font-satoshi font-bold text-[11px] sm:text-xs xl:text-sm px-2.5 sm:px-4 xl:px-5 py-2 sm:py-2.5 rounded-full transition-all duration-200 transform hover:scale-[1.02] shadow-xs tracking-wide flex items-center gap-1 sm:gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#fee685]" />
-              <span>Book Slot</span>
+              <Sparkles className="w-3.5 h-3.5 text-[#fee685] shrink-0" />
+              <span>Book<span className="hidden min-[380px]:inline"> Slot</span></span>
             </button>
 
             {/* Profile Menu Dropdown */}
@@ -134,7 +130,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={() => setDrawerOpen(true)}
               aria-label="Open Facility Navigation Menu"
-              className="p-2 sm:p-2.5 rounded-xl border border-[#d3dde8] bg-[#f8fafc] hover:bg-slate-100 text-[#0a1630] transition-colors shadow-2xs cursor-pointer flex items-center justify-center"
+              className="p-2 sm:p-2.5 rounded-xl border border-[#d3dde8] bg-[#f8fafc] hover:bg-slate-100 text-[#0a1630] transition-colors shadow-2xs cursor-pointer flex items-center justify-center shrink-0"
               title="Facility Navigation & Directorate Directory"
             >
               <Menu className="w-5 h-5 text-[#0a1630]" />
@@ -153,7 +149,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           />
 
           {/* Slide-out Menu Panel */}
-          <div className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col justify-between border-l border-[#d3dde8] z-10 animate-in slide-in-from-right duration-300">
+          <div className="relative w-full max-w-md bg-white h-full max-h-dvh shadow-2xl flex flex-col justify-between border-l border-[#d3dde8] z-10 animate-in slide-in-from-right duration-300">
             {/* Drawer Header */}
             <div className="p-5 sm:p-6 border-b border-[#d3dde8] bg-[#f8fafc] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -215,7 +211,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   >
                     <div className="flex items-center gap-3">
                       <Cpu className="w-4 h-4 text-[#1b60b1]" />
-                      <span className="font-semibold text-sm">Apparatus Inventory (30)</span>
+                      <span className="font-semibold text-sm">Apparatus Inventory ({stats.totalInstruments})</span>
                     </div>
                     <ArrowRight className="w-4 h-4 text-[#62748e] group-hover:text-[#1b60b1] transition-transform group-hover:translate-x-1" />
                   </button>

@@ -79,7 +79,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
       {/* Profile Trigger Button (Rightmost Header Pill beside Book Slot) */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`h-11 px-3.5 rounded-full border transition-all duration-200 flex items-center gap-2 shadow-xs cursor-pointer ${isAuthenticated
+        className={`min-h-[2.35rem] sm:min-h-[2.75rem] px-2 sm:px-3.5 py-1 rounded-full border transition-all duration-200 flex items-center gap-1.5 sm:gap-2 shadow-xs cursor-pointer ${isAuthenticated
           ? user?.role === 'admin'
             ? 'bg-[#0a1630] text-white border-[#ffe17c]/60 hover:bg-neutral-800'
             : 'bg-[#0a1630] text-white border-[#009767]/60 hover:bg-neutral-800'
@@ -131,7 +131,7 @@ export const ProfileMenu: React.FC<ProfileMenuProps> = ({ onNavigateTab }) => {
 
       {/* Profile Dropdown Menu in Pure Flux Theme */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-88 bg-white border border-[#d3dde8] rounded-3xl shadow-2xl overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150 font-satoshi">
+        <div className="fixed sm:absolute right-3 sm:right-0 top-[4.5rem] sm:top-auto sm:mt-2 w-[calc(100vw-1.5rem)] max-w-[22rem] bg-white border border-[#d3dde8] rounded-3xl shadow-2xl overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-150 font-satoshi">
           {/* Active User Header */}
           <div className="p-4 bg-[#f8f9fa] border-b border-[#d3dde8]">
             {isAuthenticated ? (

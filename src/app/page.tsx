@@ -182,7 +182,7 @@ function TrackingPortalContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-[#0a1630] selection:bg-[#1b60b1] selection:text-white font-satoshi overflow-x-hidden">
+    <div className="min-h-dvh w-full max-w-full bg-[#f8fafc] text-[#0a1630] selection:bg-[#1b60b1] selection:text-white font-satoshi overflow-x-clip">
       {/* 1. Fixed Institutional Navbar with Dual SRIHER + SRIIF Logos */}
       <Navbar
         onNavigateTab={(tab) => {
@@ -211,19 +211,19 @@ function TrackingPortalContent() {
 
       {/* If currently in a dedicated sub-view (Schedule, Manual, Admin, or Scholar), render sub-view header */}
       {activeView !== 'portal' && (
-        <div className="pt-24 pb-4 px-4 sm:px-6 lg:px-8 bg-white border-b border-[#d3dde8]">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <div className="pt-20 sm:pt-24 pb-4 px-4 sm:px-6 lg:px-8 bg-white border-b border-[#d3dde8]">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
             <button
               onClick={() => navigateToView('portal')}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0a1630] text-white hover:bg-[#1b60b1] text-xs font-anton uppercase tracking-wider transition-all shadow-xs cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4" />
+              <ArrowLeft className="w-4 h-4 shrink-0" />
               <span>Back to Portal Overview</span>
             </button>
 
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#009767] animate-pulse"></span>
-              <span className="font-mono-code text-xs font-bold text-[#0a1630]/75 uppercase tracking-wider">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-[#009767] animate-pulse shrink-0"></span>
+              <span className="font-mono-code text-[11px] sm:text-xs font-bold text-[#0a1630]/75 uppercase tracking-wider break-words">
                 SRIIF LIVE SYSTEM • {
                   activeView === 'manual'
                     ? 'SOP & PROTOCOL'

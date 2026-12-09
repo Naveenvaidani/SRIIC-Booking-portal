@@ -542,7 +542,7 @@ export function LabEntryPortal() {
             </div>
 
             {/* Live Elapsed Timer */}
-            <div className="px-6 py-4 rounded-2xl bg-[#0a1630] text-white text-center min-w-[200px]">
+            <div className="px-6 py-4 rounded-2xl bg-[#0a1630] text-white text-center w-full md:w-auto md:min-w-[12.5rem]">
               <div className="flex items-center justify-center gap-1.5 text-[10px] font-mono-code uppercase tracking-widest text-white/70 mb-1">
                 <Clock className="w-3.5 h-3.5 text-[#009767]" />
                 <span>LIVE LAB SESSION TIMER</span>
@@ -603,7 +603,7 @@ export function LabEntryPortal() {
 
       {/* Personal Visit History Table */}
       <div className="bg-white border border-[#d3dde8] rounded-3xl p-6 shadow-sm space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <FileText className="w-5 h-5 text-[#1b60b1]" />
             <h3 className="font-anton text-lg text-[#0a1630] uppercase tracking-wide">

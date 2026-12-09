@@ -18,7 +18,7 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({
   return (
     <section className="relative py-14 sm:py-20 px-4 sm:px-6 bg-[#eef4fb] text-[#0a1630] border-y border-[#d3dde8] overflow-hidden">
       {/* Subtle radial ambient glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[260px] bg-white/70 rounded-full blur-3xl pointer-events-none -z-0"></div>
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(90vw,37.5rem)] h-[clamp(10rem,28vw,16.25rem)] bg-white/70 rounded-full blur-3xl pointer-events-none -z-0"></div>
 
       <div className="max-w-3xl mx-auto text-center relative z-10">
         {/* Main Headline */}

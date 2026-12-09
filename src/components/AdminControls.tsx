@@ -156,7 +156,7 @@ export const AdminControls: React.FC = () => {
               {virtualDaysOffset !== 0 && (
                 <button
                   onClick={resetVirtualDate}
-                  className="px-3.5 py-2 bg-[#1b60b1] text-white font-anton text-xs uppercase tracking-wider rounded-xl hover:bg-[#fad866] transition-all"
+                  className="px-3.5 py-2 bg-[#1b60b1] text-white font-anton text-xs uppercase tracking-wider rounded-xl hover:bg-[#3d7fd6] transition-all cursor-pointer"
                   title="Reset to real device system clock"
                 >
                   Reset Clock
@@ -172,7 +172,7 @@ export const AdminControls: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="font-anton text-xl sm:text-2xl uppercase text-[#0a1630]">
-              Apparatus Operational Status Overrides (30 Total)
+              Apparatus Operational Status Overrides ({instruments.length} Total)
             </h3>
             <p className="text-xs text-[#0a1630]/60 font-satoshi">
               Switch apparatus between Operational and Maintenance Hold to dynamically update booking availability.
@@ -217,7 +217,7 @@ export const AdminControls: React.FC = () => {
                     }`}
                   >
                     <td className="py-3 px-3 text-center font-mono-code font-bold text-[#0a1630]/60">
-                      #{String(inst.sNo).padStart(2, '0')}
+                      {String(inst.sNo).padStart(2, '0')}
                     </td>
 
                     <td className="py-3 px-4 font-satoshi font-bold text-sm text-[#0a1630]">
@@ -303,7 +303,7 @@ export const AdminControls: React.FC = () => {
             </div>
 
             <p className="text-xs text-[#0a1630]/70 mb-5">
-              Apparatus: <strong className="text-[#0a1630] font-satoshi font-bold text-sm">#{editingInstrument.sNo} — {editingInstrument.name}</strong> ({editingInstrument.company})
+              Apparatus: <strong className="text-[#0a1630] font-satoshi font-bold text-sm">{editingInstrument.name}</strong> ({editingInstrument.company})
             </p>
 
             <div className="space-y-4 text-xs font-satoshi">

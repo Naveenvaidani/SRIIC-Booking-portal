@@ -79,7 +79,7 @@ export const InstructionPage: React.FC<InstructionPageProps> = ({
             </h1>
 
             <p className="font-satoshi text-base sm:text-lg text-[#0a1630]/70 mt-2 max-w-3xl leading-relaxed">
-              Standard operating procedures, strict reservation rules, automated safeguards, and laboratory safety mandates for researchers utilizing the 30 Core Analytical Apparatus fleet.
+              Standard operating procedures, strict reservation rules, automated safeguards, and laboratory safety mandates for researchers utilizing the {stats.totalInstruments} Core Analytical Apparatus fleet.
             </p>
           </div>
 
@@ -88,7 +88,7 @@ export const InstructionPage: React.FC<InstructionPageProps> = ({
               onClick={onGoToDirectory}
               className="px-5 py-2.5 bg-[#0a1630] text-white text-xs font-anton uppercase tracking-wider rounded-xl flex items-center gap-2 hover:bg-[#1b60b1] hover:text-white transition-all shadow-xs"
             >
-              <span>Explore 30 Instruments</span>
+              <span>Explore {stats.totalInstruments} Instruments</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
@@ -116,7 +116,7 @@ export const InstructionPage: React.FC<InstructionPageProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm leading-relaxed text-[#0a1630]/80 font-satoshi">
             <p>
-              The <strong>SRIIF Core Instrumentation Tracker</strong> is the official centralized digital record and allocation terminal for the Central Research Facility. It continuously tracks the real-time operational status, maintenance records, manufacturer metadata, and unique asset product codes for all <strong>30 Core Laboratory Instruments</strong>.
+              The <strong>SRIIF Core Instrumentation Tracker</strong> is the official centralized digital record and allocation terminal for the Central Research Facility. It continuously tracks the real-time operational status, maintenance records, manufacturer metadata, and unique asset product codes for all <strong>{stats.totalInstruments} Core Laboratory Instruments</strong>.
             </p>
             <p>
               By transitioning away from decentralized paper logbooks and informal messaging queues, this system eliminates double-booking conflicts, protects researchers from scheduling downtime on non-functioning machinery, and enforces fair, audited access to high-demand molecular, analytical, and cryo instruments.
@@ -288,7 +288,7 @@ export const InstructionPage: React.FC<InstructionPageProps> = ({
                   Audit the Catalog & Verify Equipment Health
                 </h4>
                 <p className="text-xs sm:text-sm text-[#0a1630]/70 mt-1 leading-relaxed">
-                  Browse the 30-instrument Directory or Visual Dossier. Check whether your target equipment is flagged as <span className="text-[#009767] font-bold">WORKING</span>. If it displays <span className="text-[#c0202a] font-bold">NOT WORKING</span>, examine the logged maintenance ticket and select an alternative station.
+                  Browse the {stats.totalInstruments}-instrument Directory or Visual Dossier. Check whether your target equipment is flagged as <span className="text-[#009767] font-bold">WORKING</span>. If it displays <span className="text-[#c0202a] font-bold">NOT WORKING</span>, examine the logged maintenance ticket and select an alternative station.
                 </p>
               </div>
             </div>
@@ -438,7 +438,7 @@ export const InstructionPage: React.FC<InstructionPageProps> = ({
                 >
                   <button
                     onClick={() => setActiveFaq(isOpen ? null : idx)}
-                    className="w-full flex items-center justify-between text-left p-4 sm:p-5 font-anton text-base sm:text-lg uppercase text-[#0a1630] hover:text-[#1b60b1] transition-colors"
+                    className="w-full flex items-center justify-between gap-3 text-left p-4 sm:p-5 font-anton text-sm sm:text-lg uppercase text-[#0a1630] hover:text-[#1b60b1] transition-colors"
                   >
                     <span>{faq.q}</span>
                     <span className="font-mono-code text-xs px-2.5 py-1 rounded-md bg-white border border-[#d3dde8] shrink-0 ml-3">

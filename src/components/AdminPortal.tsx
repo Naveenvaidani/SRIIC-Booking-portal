@@ -482,7 +482,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
 
           <div className="max-w-md mx-auto space-y-3">
             <div className="p-4 bg-white border border-[#d3dde8] rounded-2xl text-left space-y-2 shadow-xs">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono-code text-[10px] font-bold uppercase tracking-wider text-[#0a1630]/60">
                   DESIGNATED CHIEF SUPERINTENDENT
                 </span>
@@ -828,7 +828,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
           </div>
 
           {/* Viewport-Contained Scrollable Table with Sticky Header */}
-          <div className="max-h-[500px] overflow-y-auto border border-[#d3dde8] rounded-2xl bg-white shadow-xs">
+          <div className="overflow-x-auto max-h-[500px] overflow-y-auto border border-[#d3dde8] rounded-2xl bg-white shadow-xs">
             <table className="w-full text-left border-collapse text-xs font-satoshi">
               <thead className="sticky top-0 z-10 bg-[#f8f9fa] border-b border-[#d3dde8] shadow-xs">
                 <tr className="text-[10px] font-mono-code uppercase tracking-wider text-[#0a1630]/80">
@@ -1173,7 +1173,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.cooldowns;`;
             <div className="flex flex-wrap gap-3">
               <button
                 onClick={() => setVirtualDateOffset(virtualDaysOffset + 1)}
-                className="px-5 py-2.5 bg-[#1b60b1] text-white hover:bg-[#ffe17c] hover:text-[#0a1630] font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
+                className="px-5 py-2.5 bg-[#1b60b1] text-white hover:bg-[#3d7fd6] hover:text-white font-anton text-xs uppercase tracking-wider rounded-xl transition-all shadow-xs cursor-pointer"
               >
                 Advance +1 Day
               </button>
@@ -1432,17 +1432,17 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
               <label className="block text-xs font-mono-code uppercase font-bold text-[#0a1630]/80">
                 Custom Worker Webhook Endpoint:
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="url"
                   value={workerUrlInput}
                   onChange={(e) => setWorkerUrlInput(e.target.value)}
                   placeholder="https://sriif-booking-emailer.<your-subdomain>.workers.dev"
-                  className="flex-1 px-4 py-2 bg-white border border-[#d3dde8] rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#0a1630]"
+                  className="flex-1 min-w-0 px-4 py-2 bg-white border border-[#d3dde8] rounded-xl text-xs font-mono-code focus:outline-none focus:border-[#0a1630]"
                 />
                 <button
                   onClick={handleSaveWorkerUrl}
-                  className="px-5 py-2 bg-[#0a1630] text-white hover:bg-[#1b60b1] hover:text-white rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs"
+                  className="px-5 py-2 bg-[#0a1630] text-white hover:bg-[#1b60b1] hover:text-white rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs shrink-0"
                 >
                   {workerUrlSaved ? 'Saved!' : 'Save URL'}
                 </button>
@@ -1453,13 +1453,13 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
               <label className="block text-xs font-mono-code uppercase font-bold text-[#0a1630]/80">
                 Superintendent Incident Alert Recipient (Your Demo Email):
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="email"
                   value={adminAlertEmailInput}
                   onChange={(e) => setAdminAlertEmailInput(e.target.value)}
                   placeholder="Enter your personal email to receive incident alerts..."
-                  className="flex-1 px-4 py-2 bg-white border border-[#d3dde8] rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#0a1630]"
+                  className="flex-1 min-w-0 px-4 py-2 bg-white border border-[#d3dde8] rounded-xl text-xs font-satoshi focus:outline-none focus:border-[#0a1630]"
                 />
                 <button
                   type="button"
@@ -1468,7 +1468,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
                     setAdminAlertEmailSaved(true);
                     setTimeout(() => setAdminAlertEmailSaved(false), 2500);
                   }}
-                  className="px-5 py-2 bg-[#0a1630] text-white hover:bg-[#1b60b1] hover:text-white rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs"
+                  className="px-5 py-2 bg-[#0a1630] text-white hover:bg-[#1b60b1] hover:text-white rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs shrink-0"
                 >
                   {adminAlertEmailSaved ? 'Saved Email!' : 'Save Email'}
                 </button>
@@ -1615,7 +1615,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
                 <button
                   onClick={handleSendTestEmail}
                   disabled={isSendingTest}
-                  className="px-5 py-2 bg-[#1b60b1] text-white hover:bg-[#fad866] rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs disabled:opacity-50 flex items-center justify-center gap-2 shrink-0"
+                  className="px-5 py-2 bg-[#1b60b1] text-white hover:bg-[#0a1630] rounded-xl font-anton text-xs uppercase tracking-wider transition-all cursor-pointer shadow-xs disabled:opacity-50 flex items-center justify-center gap-2 shrink-0"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{isSendingTest ? 'Dispatching...' : `Dispatch ${testActionType.replace('_', ' ')}`}</span>
@@ -1813,7 +1813,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
       {/* ------------------------------------------------------------- */}
       {editingInstrument && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-satoshi animate-in fade-in duration-150">
-          <div className="bg-white border border-[#d3dde8] rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
+          <div className="bg-white border border-[#d3dde8] rounded-3xl w-full max-w-lg max-h-[90dvh] overflow-y-auto shadow-2xl">
             <div className="px-6 py-4 bg-[#0a1630] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Wrench className="w-5 h-5 text-[#3d7fd6]" />
@@ -1902,7 +1902,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.instruments, public.booking
       {/* ------------------------------------------------------------- */}
       {resolvingTicket && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-satoshi animate-in fade-in duration-150">
-          <div className="bg-white border border-[#d3dde8] rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden">
+          <div className="bg-white border border-[#d3dde8] rounded-3xl w-full max-w-lg max-h-[90dvh] overflow-y-auto shadow-2xl">
             <div className="px-6 py-4 bg-[#0a1630] text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <CheckCircle className="w-5 h-5 text-[#3d7fd6]" />

@@ -340,13 +340,13 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       <div className="w-full max-w-2xl bg-white border-l-2 border-[#0a1630] h-full overflow-y-auto flex flex-col justify-between shadow-2xl relative">
         {/* Drawer Header */}
         <div className="p-5 sm:p-6 border-b border-[#d3dde8] bg-[#f8f9fa] sticky top-0 z-10">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono-code text-[11px] font-bold uppercase tracking-wider bg-[#0a1630] text-[#3d7fd6] px-2.5 py-0.5 rounded-md">
                 {isConferenceRoom ? 'ROOM REQUISITION' : 'SLOT REQUISITION'}
               </span>
               <span className="font-mono-code text-xs text-[#0a1630]/60 font-semibold">
-                {isConferenceRoom ? 'FACILITY SUITE' : 'APPARATUS'} #{String(instrument.sNo).padStart(2, '0')}
+                {isConferenceRoom ? 'FACILITY SUITE • SUITE 104' : 'CORE APPARATUS'}
               </span>
             </div>
             <button
@@ -377,7 +377,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
               <div className="flex flex-wrap items-center gap-2 text-xs font-satoshi text-[#0a1630]/70 mt-1">
                 <span className="font-bold text-[#0a1630]">{instrument.company}</span>
                 <span>•</span>
-                <span className="font-mono-code bg-white border border-[#d3dde8] px-1.5 py-0.2 rounded-xs">
+                <span className="font-mono-code bg-white border border-[#d3dde8] px-1.5 py-0.5 rounded-xs">
                   CODE: {instrument.productCode}
                 </span>
                 <span>•</span>
@@ -391,7 +391,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         <div className="p-5 sm:p-6 space-y-6">
           {/* Reservation Window Session Banner */}
           <div className="bg-[#0a1630] text-white p-4 rounded-xl border border-[#3d7fd6]/40 shadow-sm">
-            <div className="flex items-center justify-between gap-2 mb-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
               <span className="font-anton text-sm uppercase tracking-wide text-[#3d7fd6] flex items-center gap-1.5">
                 <Lock className="w-4 h-4 text-[#3d7fd6]" />
                 {isConferenceRoom ? 'CONFERENCE ROOM REQUISITION SESSION' : 'APPARATUS REQUISITION SESSION'}
@@ -482,7 +482,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       setOtpError(null);
                     }}
                     placeholder="••••••"
-                    className="w-full text-center text-3xl font-mono-code font-bold tracking-[0.5em] py-3 px-4 bg-white border-2 border-[#0a1630] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1b60b1] text-[#0a1630]"
+                    className="w-full text-center text-2xl sm:text-3xl font-mono-code font-bold tracking-[0.35em] sm:tracking-[0.5em] py-3 px-4 bg-white border-2 border-[#0a1630] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1b60b1] text-[#0a1630]"
                     autoFocus
                   />
                 </div>
@@ -499,7 +499,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                   disabled={otpInput.length < 6 || isSubmitting}
                   className="w-full py-4 bg-gradient-to-r from-[#1b60b1] to-[#3d7fd6] hover:brightness-110 text-white font-anton text-xl rounded-xl border-2 border-[#0a1630] shadow-[3px_3px_0px_#0a1630] transition-all transform hover:scale-[1.01] active:translate-y-0.5 uppercase tracking-wide flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Sparkles className="w-5 h-5 text-[#0a1630]" />
+                  <Sparkles className="w-5 h-5 text-[#fee685]" />
                   <span>{isSubmitting ? 'Verifying & Reserving...' : 'Authorize & Issue Pass'}</span>
                 </button>
 
@@ -555,15 +555,15 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                           {slot.slotId.replace('slot-', 'SLOT ')}
                         </span>
                         {isBooked ? (
-                          <span className="font-satoshi text-[10px] uppercase font-bold text-red-500 bg-red-50 border border-red-200 px-1.5 py-0.2 rounded-xs">
+                          <span className="font-satoshi text-[10px] uppercase font-bold text-red-500 bg-red-50 border border-red-200 px-1.5 py-0.5 rounded-xs">
                             RESERVED
                           </span>
                         ) : isSelected ? (
-                          <span className="font-satoshi text-[10px] uppercase font-bold text-white bg-[#1b60b1] px-2 py-0.2 rounded-xs">
+                          <span className="font-satoshi text-[10px] uppercase font-bold text-white bg-[#1b60b1] px-2 py-0.5 rounded-xs">
                             SELECTED
                           </span>
                         ) : (
-                          <span className="font-satoshi text-[10px] uppercase font-bold text-[#009767] bg-[#ecfdf5] px-1.5 py-0.2 rounded-xs">
+                          <span className="font-satoshi text-[10px] uppercase font-bold text-[#009767] bg-[#ecfdf5] px-1.5 py-0.5 rounded-xs">
                             AVAILABLE
                           </span>
                         )}
@@ -623,7 +623,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
 
                 {selectedSlotId === 'custom' && (
                   <div className="mt-3 p-4 rounded-xl bg-[#f8fafc] border border-[#d3dde8] space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label className="block font-mono-code text-[10px] font-bold uppercase text-[#0a1630]/70 mb-1">
                           Start Time
@@ -709,9 +709,9 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       Active Custom Reservations Tomorrow:
                     </span>
                     {customBookingsTomorrow.map((cb) => (
-                      <div key={cb.id} className="flex items-center justify-between">
+                      <div key={cb.id} className="flex flex-wrap items-center justify-between gap-1.5">
                         <span>• {cb.slotLabel}</span>
-                        <span className="text-[#0a1630]/60 truncate max-w-[160px]">{cb.researcherName}</span>
+                        <span className="text-[#0a1630]/60 truncate max-w-full sm:max-w-[10rem]">{cb.researcherName}</span>
                       </div>
                     ))}
                   </div>

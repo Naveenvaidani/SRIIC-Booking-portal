@@ -1,9 +1,16 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import DevIndicatorSuppression from '../components/DevIndicatorSuppression';
 import { getAssetPath } from '../utils/assetPath';
 
 const iconUrl = getAssetPath('/sriif-logo-sm.png');
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  themeColor: '#0a1630',
+};
 
 export const metadata: Metadata = {
   title: 'SRIIF — Core Laboratory Instrument Tracking & Slot Booking Portal',
@@ -41,7 +48,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#f8fafc] text-[#0a1630] font-satoshi antialiased selection:bg-[#1b60b1] selection:text-white overflow-x-hidden">
+      <body className="bg-[#f8fafc] text-[#0a1630] font-satoshi antialiased selection:bg-[#1b60b1] selection:text-white min-h-screen w-full overflow-x-clip">
         <DevIndicatorSuppression />
         {children}
       </body>

@@ -89,10 +89,6 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
         {/* Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0a1630]/5 border border-[#d3dde8] text-xs font-satoshi font-bold text-[#0a1630] uppercase tracking-wider mb-4">
-              <span className="w-2 h-2 rounded-full bg-[#1b60b1]"></span>
-              LIVE INSTRUMENT FLEET • 30 ASSETS
-            </div>
             <h2 className="font-anton text-3xl sm:text-4xl md:text-5xl text-[#0a1630] uppercase leading-tight tracking-tight">
               CORE APPARATUS BENTO DIRECTORY<span className="text-[#1b60b1]">.</span>
             </h2>
@@ -102,7 +98,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
           </div>
 
           {/* Quick Counter Badges */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <span className="font-satoshi text-xs font-bold uppercase tracking-wider bg-[#0a1630] text-white px-3 py-2 rounded-lg">
               Showing {filteredInstruments.length} / {labInstruments.length}
             </span>
@@ -137,10 +133,10 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
           </div>
 
           {/* Condition Filter Pill Tabs */}
-          <div className="md:col-span-4 flex bg-white border border-[#d3dde8] p-1 rounded-lg">
+          <div className="md:col-span-4 flex flex-wrap sm:flex-nowrap bg-white border border-[#d3dde8] p-1 rounded-lg gap-1">
             <button
               onClick={() => setConditionFilter('ALL')}
-              className={`flex-1 py-1.5 px-3 rounded-md text-xs font-satoshi font-bold uppercase tracking-wider transition-all ${
+              className={`flex-1 min-w-[4.5rem] py-1.5 px-2.5 sm:px-3 rounded-md text-xs font-satoshi font-bold uppercase tracking-wider transition-all ${
                 conditionFilter === 'ALL'
                   ? 'bg-[#0a1630] text-white'
                   : 'text-[#0a1630]/70 hover:text-[#0a1630]'
@@ -150,7 +146,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
             </button>
             <button
               onClick={() => setConditionFilter('Working')}
-              className={`flex-1 py-1.5 px-3 rounded-md text-xs font-satoshi font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-w-[5rem] py-1.5 px-2.5 sm:px-3 rounded-md text-xs font-satoshi font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1 ${
                 conditionFilter === 'Working'
                   ? 'bg-[#009767] text-white'
                   : 'text-[#009767] hover:bg-neutral-100'
@@ -161,7 +157,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
             </button>
             <button
               onClick={() => setConditionFilter('Not Working')}
-              className={`flex-1 py-1.5 px-3 rounded-md text-xs font-satoshi font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-w-[5rem] py-1.5 px-2.5 sm:px-3 rounded-md text-xs font-satoshi font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1 ${
                 conditionFilter === 'Not Working'
                   ? 'bg-[#c0202a] text-white'
                   : 'text-[#c0202a] hover:bg-neutral-100'
@@ -227,8 +223,8 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                   }`}
                 >
                   <div>
-                    {/* Image Banner - Zoomed out with object-contain */}
-                    <div className="relative h-60 w-full overflow-hidden bg-white p-4 border-b border-[#d3dde8] flex items-center justify-center">
+                    {/* Image Banner - Zoomed out with object-contain and padded safe zones so badges never overlap */}
+                    <div className="relative min-h-[14rem] sm:min-h-[15rem] w-full overflow-hidden bg-white pt-11 pb-11 px-4 border-b border-[#d3dde8] flex items-center justify-center">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={getAssetPath(inst.imageUrl)}
@@ -237,15 +233,11 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                         onError={(e) => {
                           e.currentTarget.src = getAssetPath('/sriif-logo-c.png');
                         }}
-                        className="max-h-full max-w-full object-contain object-center group-hover:scale-105 transition-transform duration-300"
+                        className="max-h-40 sm:max-h-44 w-auto max-w-full object-contain object-center group-hover:scale-105 transition-transform duration-300"
                       />
 
                       {/* Floating Badges */}
-                      <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-                        <span className="font-mono-code text-[11px] font-bold bg-[#0a1630] text-white px-2.5 py-0.5 rounded-md shadow-sm">
-                          #{String(inst.sNo).padStart(2, '0')}
-                        </span>
-
+                      <div className="absolute top-2.5 left-3 right-3 flex flex-wrap items-center justify-end gap-1.5 pointer-events-none">
                         {isWorking ? (
                           <span className="inline-flex items-center gap-1 font-satoshi text-[11px] font-bold uppercase bg-[#009767] text-white px-2.5 py-0.5 rounded-full shadow-sm">
                             <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
@@ -260,7 +252,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                       </div>
 
                       {/* Bottom Floating Info */}
-                      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
+                      <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2">
                         {inst.safetyLevel && (
                           <span className="font-satoshi text-[10px] font-bold uppercase bg-white/90 backdrop-blur-xs text-[#0a1630] px-2 py-0.5 rounded-md shadow-xs">
                             {inst.safetyLevel}
@@ -279,10 +271,10 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                     {/* Card Content */}
                     <div className="p-5">
                       {/* Product Code Strip */}
-                      <div className="flex items-center justify-between text-xs font-mono-code mb-2">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-mono-code mb-2">
                         <span className="text-[#0a1630]/50 uppercase font-semibold">CODE:</span>
                         {inst.productCode !== 'N/A' ? (
-                          <span className="font-bold bg-[#eef4fb] text-[#1b60b1] border border-[#1b60b1]/30 px-2 py-0.5 rounded-md">
+                          <span className="font-bold bg-[#eef4fb] text-[#1b60b1] border border-[#1b60b1]/30 px-2 py-0.5 rounded-md break-all">
                             {inst.productCode}
                           </span>
                         ) : (
@@ -291,14 +283,14 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                       </div>
 
                       {/* Instrument Name */}
-                      <h3 className="font-satoshi font-bold text-lg sm:text-xl text-[#0a1630] tracking-tight leading-snug line-clamp-2 min-h-[3.25rem]" title={inst.name}>
+                      <h3 className="font-satoshi font-bold text-lg sm:text-xl text-[#0a1630] tracking-tight leading-snug line-clamp-2 min-h-[3.25rem] break-words" title={inst.name}>
                         {inst.name}
                       </h3>
 
                       {/* Manufacturer & Location */}
-                      <div className="mt-2 flex items-center justify-between text-xs font-satoshi text-[#0a1630]/70">
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-xs font-satoshi text-[#0a1630]/70">
                         <span className="font-bold text-[#0a1630]">{inst.company}</span>
-                        <span className="bg-white border border-[#d3dde8] px-2 py-0.5 rounded-md">
+                        <span className="bg-white border border-[#d3dde8] px-2 py-0.5 rounded-md max-w-full truncate">
                           {inst.category}
                         </span>
                       </div>
@@ -330,7 +322,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                       {/* Slot Grid */}
                       {isWorking && (
                         <div className="mt-4 pt-3 border-t border-[#d3dde8]">
-                          <div className="text-[11px] font-satoshi uppercase text-[#0a1630]/60 mb-2 flex justify-between font-bold">
+                          <div className="text-[11px] font-satoshi uppercase text-[#0a1630]/60 mb-2 flex flex-wrap justify-between gap-1 font-bold">
                             <span>Slot Availability</span>
                             <span className="text-[#009767]">
                               {openSlots} / {slots.length} Free
@@ -384,7 +376,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                     ) : (
                       <button
                         onClick={() => onReserveClick(inst)}
-                        className="w-full py-3 bg-[#0a1630] hover:bg-[#1b60b1] hover:text-[#0a1630] text-white font-anton text-base rounded-xl uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 group-hover:bg-[#1b60b1] group-hover:text-[#0a1630]"
+                        className="w-full py-3 bg-[#0a1630] hover:bg-[#1b60b1] hover:text-white text-white font-anton text-base rounded-xl uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 group-hover:bg-[#1b60b1] group-hover:text-white cursor-pointer"
                       >
                         <span>Book Slot</span>
                         <ArrowRight className="w-4 h-4" />
@@ -402,31 +394,31 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
       {inspectInstrument && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
           <div className="bg-white border-2 border-[#0a1630] rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
-            <div className="border-b border-[#d3dde8] p-5 flex items-center justify-between">
-              <div>
+            <div className="border-b border-[#d3dde8] p-4 sm:p-5 flex items-start justify-between gap-3">
+              <div className="min-w-0">
                 <span className="font-mono-code text-xs text-[#0a1630]/60 font-bold uppercase">
-                  APPARATUS #{String(inspectInstrument.sNo).padStart(2, '0')}
+                  CORE APPARATUS
                 </span>
-                <h3 className="font-satoshi font-bold text-xl sm:text-2xl text-[#0a1630] tracking-tight leading-snug mt-0.5">
+                <h3 className="font-satoshi font-bold text-lg sm:text-2xl text-[#0a1630] tracking-tight leading-snug mt-0.5 break-words">
                   {inspectInstrument.name}
                 </h3>
               </div>
               <button
                 onClick={() => setInspectInstrument(null)}
-                className="p-2 hover:bg-neutral-100 rounded-lg text-[#0a1630]"
+                className="p-2 hover:bg-neutral-100 rounded-lg text-[#0a1630] shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="h-72 sm:h-96 w-full overflow-hidden bg-white p-6 flex items-center justify-center relative border-b border-[#d3dde8]">
+            <div className="min-h-[15rem] h-[clamp(15rem,42vw,24rem)] w-full overflow-hidden bg-white pt-12 pb-4 px-4 sm:px-6 flex items-center justify-center relative border-b border-[#d3dde8]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={getAssetPath(inspectInstrument.imageUrl)}
                 alt={inspectInstrument.name}
                 className="max-h-full max-w-full object-contain object-center"
               />
-              <div className="absolute top-4 left-4 flex gap-2">
+              <div className="absolute top-3 left-3 right-3 flex flex-wrap gap-2">
                 <span className="font-mono-code text-xs font-bold bg-[#0a1630] text-[#1b60b1] px-2.5 py-1 rounded-md">
                   CODE: {inspectInstrument.productCode}
                 </span>
@@ -440,8 +432,8 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
               </div>
             </div>
 
-            <div className="p-6 space-y-4 font-satoshi text-sm">
-              <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="p-4 sm:p-6 space-y-4 font-satoshi text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="p-3 bg-[#f8f9fa] rounded-xl border border-[#d3dde8]">
                   <span className="text-[#0a1630]/50 block font-bold uppercase">MANUFACTURER</span>
                   <span className="font-bold text-[#0a1630] text-sm">{inspectInstrument.company}</span>
@@ -479,7 +471,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
               )}
             </div>
 
-            <div className="border-t border-[#d3dde8] p-5 flex items-center justify-between">
+            <div className="border-t border-[#d3dde8] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
               <button
                 onClick={() => setInspectInstrument(null)}
                 className="px-5 py-2.5 bg-neutral-100 hover:bg-neutral-200 text-[#0a1630] font-anton text-xs rounded-lg uppercase"

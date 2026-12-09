@@ -2,6 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { X, Sparkles, UserCheck, Calendar, ArrowRight, ShieldCheck } from 'lucide-react';
+import { useLab } from '../context/LabContext';
 
 interface WelcomeModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
   onBookSlot,
   onCheckInOut,
 }) => {
+  const { stats } = useLab();
   // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -35,10 +37,10 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
       <div className="fixed inset-0 -z-10" onClick={onClose} />
 
       {/* Modal Card matching official SRIIF Popup Layout */}
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl overflow-hidden grid grid-cols-1 md:grid-cols-12 border border-slate-200 relative animate-in zoom-in-95 duration-200">
+      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90dvh] overflow-y-auto grid grid-cols-1 md:grid-cols-12 border border-slate-200 relative animate-in zoom-in-95 duration-200">
         
         {/* Left Column (7 cols): Dark Institutional Navy with glowing ambient mesh */}
-        <div className="md:col-span-7 bg-[#071021] text-white p-7 sm:p-9 lg:p-10 flex flex-col justify-between relative overflow-hidden">
+        <div className="md:col-span-7 bg-[#071021] text-white p-6 sm:p-9 lg:p-10 flex flex-col justify-between relative overflow-hidden">
           {/* Subtle laboratory ambient bokeh overlay */}
           <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-[#1b60b1]/25 rounded-full blur-3xl pointer-events-none"></div>
           <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-64 h-64 bg-[#c0202a]/20 rounded-full blur-3xl pointer-events-none"></div>
@@ -57,7 +59,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
 
             {/* Explanatory Body (Scoped to SRIIF & SRIHER, no "across India") */}
             <p className="mt-4 text-xs sm:text-sm text-slate-300 leading-relaxed font-satoshi">
-              Accredited SRIHER scholars, faculty researchers, and incubated startups can reserve all <strong>30 core analytical research instruments</strong> and the <strong>Executive Conference Room</strong> at Sri Ramachandra Innovation Incubation Foundation (BIRAC-BioNEST @ SRIHER).
+              Accredited SRIHER scholars, faculty researchers, and incubated startups can reserve all <strong>{stats.totalInstruments} core analytical research instruments</strong> and the <strong>Executive Conference Room</strong> at Sri Ramachandra Innovation Incubation Foundation (BIRAC-BioNEST @ SRIHER).
             </p>
 
             <p className="mt-2 text-xs sm:text-sm text-slate-400 leading-relaxed font-satoshi">
@@ -95,7 +97,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
         </div>
 
         {/* Right Column (5 cols): Clean White with Coming Up Events matching Image 2 */}
-        <div className="md:col-span-5 bg-white p-7 sm:p-8 lg:p-9 flex flex-col justify-between relative">
+        <div className="md:col-span-5 bg-white p-6 sm:p-8 lg:p-9 flex flex-col justify-between relative">
           
           {/* Top Row: Eyebrow + Close Button */}
           <div className="flex items-center justify-between mb-5">
@@ -117,7 +119,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
           <div className="space-y-4 my-auto">
             {/* Event 1 (Matching Image 2: 10 DEC Incubation applications close) */}
             <div className="flex items-start gap-3.5">
-              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-[#0a1630] text-white flex flex-col items-center justify-center shrink-0 shadow-xs">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#0a1630] text-white flex flex-col items-center justify-center shrink-0 shadow-xs">
                 <span className="font-anton text-lg leading-none">10</span>
                 <span className="text-[9px] font-mono-code uppercase font-bold text-slate-300 mt-0.5">DEC</span>
               </div>
@@ -133,7 +135,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
 
             {/* Event 2 (Matching Image 2: 11 DEC Hands-on HPLC workshop) */}
             <div className="flex items-start gap-3.5">
-              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-[#0a1630] text-white flex flex-col items-center justify-center shrink-0 shadow-xs">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#0a1630] text-white flex flex-col items-center justify-center shrink-0 shadow-xs">
                 <span className="font-anton text-lg leading-none">11</span>
                 <span className="text-[9px] font-mono-code uppercase font-bold text-slate-300 mt-0.5">DEC</span>
               </div>
@@ -147,10 +149,10 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
               </div>
             </div>
 
-            {/* Feature 3: Live Telemetry across 30 Core Apparatus & Conference Room */}
+            {/* Feature 3: Live Telemetry across Core Apparatus & Conference Room */}
             <div className="flex items-start gap-3.5">
-              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-[#0a1630] text-white flex flex-col items-center justify-center shrink-0 shadow-xs">
-                <span className="font-anton text-base leading-none">30+1</span>
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#0a1630] text-white flex flex-col items-center justify-center shrink-0 shadow-xs">
+                <span className="font-anton text-base leading-none">{stats.totalInstruments}+1</span>
                 <span className="text-[9px] font-mono-code uppercase font-bold text-[#f87171] mt-0.5">ASSETS</span>
               </div>
               <div className="pt-0.5">

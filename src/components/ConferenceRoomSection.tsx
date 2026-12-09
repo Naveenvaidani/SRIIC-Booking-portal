@@ -9,7 +9,6 @@ import {
   Monitor,
   Users,
   Wifi,
-  MapPin,
   Clock,
   Maximize2,
   X,
@@ -56,10 +55,6 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
         {/* Section Header matching BentoGrid styling */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#eef4fb] border border-[#1b60b1]/20 text-xs font-satoshi font-bold text-[#1b60b1] uppercase tracking-wider mb-4">
-              <span className="w-2 h-2 rounded-full bg-[#c0202a]"></span>
-              FACILITY COLLABORATION SUITE • ROOM #31
-            </div>
             <h2 className="font-anton text-3xl sm:text-4xl md:text-5xl text-[#0a1630] uppercase leading-tight tracking-tight">
               CONFERENCE ROOM BOOKING<span className="text-[#c0202a]">.</span>
             </h2>
@@ -68,7 +63,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-3 self-start lg:self-auto">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 self-start lg:self-auto">
             <span className="font-satoshi text-xs font-bold uppercase tracking-wider bg-[#0a1630] text-white px-3.5 py-2 rounded-lg">
               25+ Seat Boardroom
             </span>
@@ -87,7 +82,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
         {/* Main Showcase Card matching Main Page Template */}
         <div className="bg-white border border-[#d3dde8] rounded-3xl overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 grid grid-cols-1 lg:grid-cols-12 group">
           {/* Left Column: High-Res Conference Room Image */}
-          <div className="lg:col-span-6 relative min-h-[280px] sm:min-h-[360px] lg:min-h-full bg-[#0a1630] overflow-hidden border-b lg:border-b-0 lg:border-r border-[#d3dde8]">
+          <div className="lg:col-span-6 relative min-h-[16rem] sm:min-h-[22rem] lg:min-h-full aspect-[4/3] lg:aspect-auto bg-[#0a1630] overflow-hidden border-b lg:border-b-0 lg:border-r border-[#d3dde8] flex items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={getAssetPath(conferenceRoom.imageUrl)}
@@ -95,38 +90,33 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
               onError={(e) => {
                 e.currentTarget.src = getAssetPath('/sriif-logo-c.png');
               }}
-              className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+              className={
+                conferenceRoom.imageUrl.includes('sriif-logo')
+                  ? 'max-h-40 w-auto object-contain p-4 bg-white rounded-2xl shadow-md'
+                  : 'w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500'
+              }
             />
 
             {/* Subtle dark gradient overlay at edges for badge readability */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/30 pointer-events-none" />
 
             {/* Floating Top Badges */}
-            <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2 pointer-events-none">
-              <span className="font-mono-code text-xs font-bold bg-[#0a1630]/95 text-white px-3 py-1 rounded-md shadow-sm border border-white/15">
-                #{String(conferenceRoom.sNo).padStart(2, '0')} • SUITE 104
-              </span>
-
+            <div className="absolute top-3 sm:top-4 left-3 sm:left-4 right-3 sm:right-4 flex flex-wrap items-center justify-end gap-2 pointer-events-none">
               {isWorking ? (
-                <span className="inline-flex items-center gap-1.5 font-satoshi text-[11px] font-bold uppercase bg-[#009767] text-white px-3 py-1 rounded-full shadow-sm">
+                <span className="inline-flex items-center gap-1.5 font-satoshi text-[10px] sm:text-[11px] font-bold uppercase bg-[#009767] text-white px-2.5 sm:px-3 py-1 rounded-full shadow-sm">
                   <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
                   OPERATIONAL
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 font-satoshi text-[11px] font-bold uppercase bg-[#c0202a] text-white px-3 py-1 rounded-full shadow-sm">
+                <span className="inline-flex items-center gap-1 font-satoshi text-[10px] sm:text-[11px] font-bold uppercase bg-[#c0202a] text-white px-2.5 sm:px-3 py-1 rounded-full shadow-sm">
                   <AlertTriangle className="w-3 h-3" />
                   MAINTENANCE
                 </span>
               )}
             </div>
 
-            {/* Bottom Floating Location & Expand Button */}
-            <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1.5 font-satoshi text-xs font-bold bg-white/95 backdrop-blur-xs text-[#0a1630] px-3 py-1.5 rounded-lg shadow-xs">
-                <MapPin className="w-3.5 h-3.5 text-[#c0202a]" />
-                <span>{conferenceRoom.labLocation}</span>
-              </div>
-
+            {/* Bottom Floating Expand Button */}
+            <div className="absolute bottom-3 sm:bottom-4 left-3 sm:left-4 right-3 sm:right-4 flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setIsInspectOpen(true)}
@@ -162,7 +152,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
               </p>
 
               {/* 4 Key Room Specifications Grid */}
-              <div className="mt-5 grid grid-cols-2 gap-3 text-xs font-satoshi">
+              <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-satoshi">
                 <div className="p-3 rounded-xl bg-[#f8fafc] border border-[#d3dde8] flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-white border border-[#d3dde8] flex items-center justify-center shrink-0">
                     <Users className="w-4 h-4 text-[#1b60b1]" />
@@ -224,9 +214,9 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
 
               {/* Live Tomorrow Slot Availability Grid */}
               <div className="mt-5 pt-4 border-t border-[#d3dde8]">
-                <div className="text-xs font-satoshi uppercase text-[#0a1630]/70 mb-2.5 flex items-center justify-between font-bold">
+                <div className="text-xs font-satoshi uppercase text-[#0a1630]/70 mb-2.5 flex flex-wrap items-center justify-between gap-2 font-bold">
                   <span className="flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-[#1b60b1]" />
+                    <Clock className="w-3.5 h-3.5 text-[#1b60b1] shrink-0" />
                     <span>Schedule Window: {tomorrowFormatted}</span>
                   </span>
                   <span className="text-[#009767] font-mono-code">
@@ -234,7 +224,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-4 gap-2">
                   {slots.map((s) => (
                     <div
                       key={s.slotId}
@@ -252,7 +242,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
                       <div className="font-mono-code text-[10px] font-bold uppercase">
                         {s.slotId.replace('slot-', 'SLOT ')}
                       </div>
-                      <div className="font-mono-code text-[11px] font-bold mt-0.5 whitespace-nowrap">
+                      <div className="font-mono-code text-[10px] sm:text-[11px] font-bold mt-0.5">
                         {s.label}
                       </div>
                       <div className="text-[9px] font-satoshi font-bold uppercase mt-0.5 opacity-80">
@@ -316,7 +306,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
             <div className="border-b border-[#d3dde8] p-5 flex items-center justify-between">
               <div>
                 <span className="font-mono-code text-xs text-[#0a1630]/60 font-bold uppercase">
-                  FACILITY SUITE #{String(conferenceRoom.sNo).padStart(2, '0')}
+                  FACILITY SUITE • SUITE 104
                 </span>
                 <h3 className="font-satoshi font-bold text-xl sm:text-2xl text-[#0a1630] tracking-tight leading-snug mt-0.5">
                   {conferenceRoom.name}
@@ -330,14 +320,18 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
               </button>
             </div>
 
-            <div className="h-72 sm:h-96 w-full overflow-hidden bg-[#0a1630] relative border-b border-[#d3dde8]">
+            <div className="min-h-[15rem] h-[clamp(15rem,42vw,24rem)] w-full overflow-hidden bg-[#0a1630] relative border-b border-[#d3dde8] flex items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={getAssetPath(conferenceRoom.imageUrl)}
                 alt={conferenceRoom.name}
-                className="w-full h-full object-cover object-center"
+                className={
+                  conferenceRoom.imageUrl.includes('sriif-logo')
+                    ? 'max-h-40 w-auto object-contain p-4 bg-white rounded-2xl shadow-md'
+                    : 'w-full h-full object-cover object-center'
+                }
               />
-              <div className="absolute top-4 left-4 flex gap-2">
+              <div className="absolute top-3 left-3 right-3 flex flex-wrap gap-2">
                 <span className="font-mono-code text-xs font-bold bg-[#0a1630] text-white px-2.5 py-1 rounded-md">
                   CODE: {conferenceRoom.productCode}
                 </span>
@@ -351,8 +345,8 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
               </div>
             </div>
 
-            <div className="p-6 space-y-4 font-satoshi text-sm">
-              <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="p-4 sm:p-6 space-y-4 font-satoshi text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="p-3 bg-[#f8f9fa] rounded-xl border border-[#d3dde8]">
                   <span className="text-[#0a1630]/50 block font-bold uppercase">SEATING &amp; CAPACITY</span>
                   <span className="font-bold text-[#0a1630] text-sm">25+ Table &amp; Gallery Seats</span>
@@ -390,7 +384,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
               )}
             </div>
 
-            <div className="border-t border-[#d3dde8] p-5 flex items-center justify-between">
+            <div className="border-t border-[#d3dde8] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
               <button
                 onClick={() => setIsInspectOpen(false)}
                 className="px-5 py-2.5 bg-neutral-100 hover:bg-neutral-200 text-[#0a1630] font-anton text-xs rounded-lg uppercase cursor-pointer"

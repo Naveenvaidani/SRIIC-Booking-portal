@@ -46,14 +46,7 @@ export const PrintLedger: React.FC<PrintLedgerProps> = ({ onBack }) => {
       <div className="border-2 border-[#0a1630] rounded-2xl p-6 sm:p-8 bg-white print:border-black print:rounded-none print:p-0">
         {/* Document Header */}
         <div className="border-b-2 border-[#0a1630] pb-6 text-center">
-          <div className="flex items-center justify-center gap-3 mb-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={getAssetPath('/sriher-logo.png')}
-              alt="SRIHER Crest"
-              className="h-11 w-auto object-contain"
-            />
-            <div className="h-7 w-[1px] bg-slate-300"></div>
+          <div className="flex flex-wrap items-center justify-center gap-3 mb-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={getAssetPath('/sriif-logo-c.png')}
@@ -88,16 +81,16 @@ export const PrintLedger: React.FC<PrintLedgerProps> = ({ onBack }) => {
         </div>
 
         {/* Executive Audit Strip */}
-        <div className="grid grid-cols-4 border-b-2 border-[#0a1630] text-center divide-x-2 divide-[#0a1630] bg-[#f8f9fa]">
-          <div className="p-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 border-b-2 border-[#0a1630] text-center sm:divide-x-2 print:divide-x-2 divide-[#0a1630] bg-[#f8f9fa]">
+          <div className="p-3 border-b sm:border-b-0 print:border-b-0 border-r sm:border-r-0 border-[#0a1630]">
             <div className="text-[10px] font-mono-code uppercase text-[#0a1630]/60 font-bold">Total Indexed</div>
             <div className="font-anton text-2xl text-[#0a1630]">{stats.totalInstruments}</div>
           </div>
-          <div className="p-3">
+          <div className="p-3 border-b sm:border-b-0 print:border-b-0 border-[#0a1630]">
             <div className="text-[10px] font-mono-code uppercase text-[#009767] font-bold">Operational</div>
             <div className="font-anton text-2xl text-[#009767]">{stats.operationalCount}</div>
           </div>
-          <div className="p-3">
+          <div className="p-3 border-r sm:border-r-0 border-[#0a1630]">
             <div className="text-[10px] font-mono-code uppercase text-[#c0202a] font-bold">Out of Service</div>
             <div className="font-anton text-2xl text-[#c0202a]">{stats.outOfServiceCount}</div>
           </div>
@@ -108,6 +101,7 @@ export const PrintLedger: React.FC<PrintLedgerProps> = ({ onBack }) => {
         </div>
 
         {/* 30-Item Manifest Table */}
+        <div className="overflow-x-auto print:overflow-visible">
         <table className="w-full text-left border-collapse border-b-2 border-[#0a1630] text-xs font-satoshi mt-0">
           <thead>
             <tr className="border-b-2 border-[#0a1630] bg-[#f8f9fa] font-mono-code uppercase text-[10px] font-bold text-[#0a1630]">
@@ -125,7 +119,7 @@ export const PrintLedger: React.FC<PrintLedgerProps> = ({ onBack }) => {
               return (
                 <tr key={inst.sNo} className={!isWorking ? 'bg-neutral-100/60' : ''}>
                   <td className="py-2.5 px-2 border-r border-[#0a1630] text-center font-mono-code font-bold">
-                    #{String(inst.sNo).padStart(2, '0')}
+                    {String(inst.sNo).padStart(2, '0')}
                   </td>
                   <td className="py-2.5 px-3 border-r border-[#0a1630] font-satoshi font-bold text-xs text-[#0a1630]">
                     {inst.name}
@@ -153,9 +147,10 @@ export const PrintLedger: React.FC<PrintLedgerProps> = ({ onBack }) => {
             })}
           </tbody>
         </table>
+        </div>
 
         {/* Verification Signatures */}
-        <div className="mt-8 pt-6 border-t-2 border-[#0a1630] grid grid-cols-3 gap-6 text-xs font-mono-code text-center">
+        <div className="mt-8 pt-6 border-t-2 border-[#0a1630] grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-6 text-xs font-mono-code text-center">
           <div>
             <div className="h-10 border-b border-dashed border-[#0a1630] mb-1"></div>
             <div className="font-bold uppercase text-[#0a1630]">Laboratory Superintendent</div>

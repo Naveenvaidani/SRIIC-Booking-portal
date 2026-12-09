@@ -108,7 +108,7 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start lg:self-auto">
+          <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
             <button
               onClick={exportScheduleCSV}
               disabled={filteredBookings.length === 0}
@@ -143,10 +143,10 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({
             />
           </div>
 
-          <div className="md:col-span-6 flex border border-[#d3dde8] rounded-xl bg-[#f8f9fa] p-1">
+          <div className="md:col-span-6 flex flex-wrap sm:flex-nowrap border border-[#d3dde8] rounded-xl bg-[#f8f9fa] p-1 gap-1 overflow-x-auto">
             <button
               onClick={() => setSlotFilter('ALL')}
-              className={`flex-1 py-1.5 px-2 text-xs font-anton uppercase tracking-wider text-center rounded-lg transition-colors ${
+              className={`flex-1 min-w-[5.5rem] py-1.5 px-2 text-xs font-anton uppercase tracking-wider text-center rounded-lg transition-colors whitespace-nowrap ${
                 slotFilter === 'ALL'
                   ? 'bg-[#0a1630] text-white'
                   : 'text-[#0a1630]/70 hover:bg-neutral-200'
@@ -160,7 +160,7 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({
                 <button
                   key={s.id}
                   onClick={() => setSlotFilter(s.id)}
-                  className={`flex-1 py-1.5 px-2 text-xs font-anton uppercase tracking-wider text-center rounded-lg transition-colors ${
+                  className={`flex-1 min-w-[3.5rem] py-1.5 px-2 text-xs font-anton uppercase tracking-wider text-center rounded-lg transition-colors whitespace-nowrap ${
                     slotFilter === s.id
                       ? 'bg-[#0a1630] text-white'
                       : 'text-[#0a1630]/70 hover:bg-neutral-200'
@@ -172,7 +172,7 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({
             })}
             <button
               onClick={() => setSlotFilter('custom')}
-              className={`flex-1 py-1.5 px-2 text-xs font-anton uppercase tracking-wider text-center rounded-lg transition-colors whitespace-nowrap ${
+              className={`flex-1 min-w-[5rem] py-1.5 px-2 text-xs font-anton uppercase tracking-wider text-center rounded-lg transition-colors whitespace-nowrap ${
                 slotFilter === 'custom'
                   ? 'bg-[#0a1630] text-white'
                   : 'text-[#0a1630]/70 hover:bg-neutral-200'
@@ -201,9 +201,9 @@ export const TomorrowSchedule: React.FC<TomorrowScheduleProps> = ({
             </p>
             <button
               onClick={onGoToDirectory}
-              className="mt-5 px-6 py-2.5 bg-[#1b60b1] text-white font-anton text-sm rounded-xl uppercase tracking-wider hover:bg-[#fad866] transition-colors"
+              className="mt-5 px-6 py-2.5 bg-[#1b60b1] text-white font-anton text-sm rounded-xl uppercase tracking-wider hover:bg-[#0a1630] transition-colors cursor-pointer"
             >
-              Browse 30 Instruments & Book
+              Browse {instruments.filter((i) => i.category !== 'Conference & Meeting Space').length} Instruments & Book
             </button>
           </div>
         ) : (

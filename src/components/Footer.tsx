@@ -4,6 +4,7 @@ import React from 'react';
 import { ArrowUpRight, Mail, Phone, MapPin, Shield, User, FileText, ExternalLink } from 'lucide-react';
 import { getAssetPath } from '../utils/assetPath';
 import { useAuth } from '../context/AuthContext';
+import { useLab } from '../context/LabContext';
 
 interface FooterProps {
   onNavigateTab?: (tab: 'inventory' | 'conference' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print') => void;
@@ -12,6 +13,7 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onNavigateTab, onOpenManual }) => {
   const { user, isAuthenticated, openAuthModal } = useAuth();
+  const { stats } = useLab();
   const isAdmin = isAuthenticated && user?.role === 'admin';
   const isScholar = isAuthenticated && user?.role === 'researcher';
 
@@ -30,15 +32,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateTab, onOpenManual }) =
           
           {/* Column 1: Institutional Identity */}
           <div className="space-y-4">
-            {/* Dual Logos presentation */}
-            <div className="flex items-center gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={getAssetPath('/sriher-logo.png')}
-                alt="SRIHER Crest"
-                className="h-11 w-auto object-contain bg-white rounded-lg p-1 shadow-sm"
-              />
-              <div className="h-8 w-[1px] bg-white/20"></div>
+            {/* SRIIF Logo presentation */}
+            <div className="flex flex-wrap items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={getAssetPath('/sriif-logo-c.png')}
@@ -98,7 +93,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateTab, onOpenManual }) =
                   className="hover:text-white transition-colors text-slate-300 cursor-pointer text-left flex items-center gap-1.5 group"
                 >
                   <span className="text-slate-500 group-hover:text-[#3d7fd6] transition-colors">›</span>
-                  <span>Apparatus Inventory (30)</span>
+                  <span>Apparatus Inventory ({stats.totalInstruments})</span>
                 </button>
               </li>
               <li>
@@ -262,13 +257,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateTab, onOpenManual }) =
         </div>
 
         {/* Footer Bottom Strip */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4 text-center sm:text-left">
           <div>
             © 2026 Sri Ramachandra Innovation Incubation Foundation • All rights reserved.
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
             <span className="font-mono-code text-[11px]">FORM 404-B REGULATION v2.4</span>
-            <span>•</span>
+            <span className="hidden min-[380px]:inline">•</span>
             <span className="font-mono-code text-[11px]">SRIHER PORUR, CHENNAI</span>
           </div>
         </div>

@@ -13,6 +13,12 @@ div[data-nextjs-dev-tools-indicator] {
 @import "tailwindcss";
 
 @layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   :root {
     /* Exact Official SRIIF Theme Colors (matching https://jeyadev-jd.github.io/sriif-web/) */
     --color-brand: #1b60b1;          /* Royal Brand Blue */
@@ -31,6 +37,16 @@ div[data-nextjs-dev-tools-indicator] {
     --color-card-bg: #ffffff;
     --brand-blue: #1b60b1;
     --brand-red: #c0202a;
+
+    /* Fluid Responsive Spacing & Typography Scale */
+    --container-pad: clamp(1rem, 3vw, 2rem);
+    --section-space: clamp(3rem, 6vw, 5.5rem);
+  }
+
+  html {
+    max-width: 100%;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
@@ -39,7 +55,40 @@ div[data-nextjs-dev-tools-indicator] {
     font-family: 'Plus Jakarta Sans', 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     margin: 0;
     padding: 0;
+    width: 100%;
+    max-width: 100%;
+    min-height: 100dvh;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
+  }
+
+  img,
+  picture,
+  video,
+  canvas,
+  iframe {
+    max-width: 100%;
+  }
+
+  img {
+    height: auto;
+  }
+
+  svg {
+    max-width: 100%;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  span,
+  a,
+  button,
+  td,
+  th {
+    overflow-wrap: break-word;
   }
 }
 
@@ -74,7 +123,7 @@ div[data-nextjs-dev-tools-indicator] {
 .highlight-rotate-15 {
   position: relative;
   display: inline-block;
-  white-space: nowrap;
+  max-width: 100%;
 }
 
 .highlight-rotate-15::before {
@@ -91,6 +140,7 @@ div[data-nextjs-dev-tools-indicator] {
 .highlight-rotate-accent {
   position: relative;
   display: inline-block;
+  max-width: 100%;
 }
 
 .highlight-rotate-accent::before {
@@ -102,6 +152,58 @@ div[data-nextjs-dev-tools-indicator] {
   transform: rotate(-2deg);
   z-index: 0;
   border-radius: 6px;
+}
+
+/* Responsive Layout & Typography Safeguards */
+.responsive-container {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: var(--container-pad);
+}
+
+.responsive-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+/* Tablet Breakpoint (< 1024px) */
+@media (max-width: 1023px) {
+  .responsive-stack-tablet {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hide-scrollbar-tablet {
+    scrollbar-width: thin;
+  }
+}
+
+/* Mobile Breakpoint (< 768px) */
+@media (max-width: 767px) {
+  :root {
+    --container-pad: 1rem;
+    --section-space: 2.5rem;
+  }
+
+  .highlight-rotate-15::before {
+    inset: -2px -6px;
+  }
+
+  .highlight-rotate-accent::before {
+    inset: -3px -8px;
+  }
+
+  .responsive-stack-mobile {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Ensure touch-friendly scrolling for wide data tables on small screens */
+  table {
+    font-size: 0.75rem;
+  }
 }
 
 /* Micro-interaction transition standard: 300ms cubic-bezier(0.4, 0, 0.2, 1) */

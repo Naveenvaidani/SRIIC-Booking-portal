@@ -271,7 +271,7 @@ export const AuthModal: React.FC = () => {
               </button>
 
               <div className="p-4 bg-[#f8f9fa] border-2 border-[#0a1630] rounded-2xl space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono-code text-[10px] font-bold uppercase tracking-wider bg-[#0a1630] text-[#3d7fd6] px-2 py-0.5 rounded-md flex items-center gap-1">
                     <KeyRound className="w-3 h-3" />
                     ACCOUNT VERIFICATION
@@ -310,7 +310,7 @@ export const AuthModal: React.FC = () => {
                       setErrorMsg(null);
                     }}
                     placeholder="••••••"
-                    className="w-full text-center text-2xl font-mono-code font-bold tracking-[0.5em] py-2.5 px-3 bg-white border-2 border-[#0a1630] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1b60b1] text-[#0a1630]"
+                    className="w-full text-center text-xl sm:text-2xl font-mono-code font-bold tracking-[0.35em] sm:tracking-[0.5em] py-2.5 px-3 bg-white border-2 border-[#0a1630] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1b60b1] text-[#0a1630]"
                     autoFocus
                   />
                 </div>
@@ -347,7 +347,7 @@ export const AuthModal: React.FC = () => {
             <>
               {/* Institutional Domain Banner (Password Leak Fixed - QA-02) */}
           <div className="p-3.5 bg-[#f8f9fa] border border-[#d3dde8] rounded-2xl text-xs font-satoshi space-y-1">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono-code text-[10px] font-bold uppercase tracking-wider text-[#0a1630]/60">
                 INSTITUTIONAL DIRECTORY DOMAIN
               </span>

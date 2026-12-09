@@ -190,9 +190,9 @@ export function QrScannerModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0a1630]/80 backdrop-blur-xs">
-      <div className="bg-white border-2 border-[#0a1630] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-white border-2 border-[#0a1630] rounded-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto shadow-2xl animate-in fade-in zoom-in-95 duration-200">
         {/* Top Masthead */}
-        <div className="bg-[#0a1630] px-6 py-4 text-white flex items-center justify-between">
+        <div className="bg-[#0a1630] px-4 sm:px-6 py-4 text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center ${
@@ -223,7 +223,7 @@ export function QrScannerModal({
         </div>
 
         {/* Mode Switcher */}
-        <div className="px-6 pt-4 pb-2 bg-[#f8fafc] border-b border-[#d3dde8] flex gap-2">
+        <div className="px-4 sm:px-6 pt-4 pb-2 bg-[#f8fafc] border-b border-[#d3dde8] flex flex-col sm:flex-row gap-2">
           <button
             type="button"
             onClick={() => {
