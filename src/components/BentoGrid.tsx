@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Instrument, TimeSlotId } from '../types';
 import { useLab } from '../context/LabContext';
 import { getAssetPath } from '../utils/assetPath';
@@ -38,6 +38,42 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
   const [conditionFilter, setConditionFilter] = useState<'ALL' | 'Working' | 'Not Working'>(initialConditionFilter);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [inspectInstrument, setInspectInstrument] = useState<Instrument | null>(null);
+  const inspectDialogRef = useRef<HTMLDialogElement>(null);
+
+  // Open/close native <dialog> modal and attach light-dismiss fallback for browsers without closedby
+  useEffect(() => {
+    const dialog = inspectDialogRef.current;
+    if (!dialog) return;
+
+    if (inspectInstrument) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [inspectInstrument]);
+
+  useEffect(() => {
+    const dialog = inspectDialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+
+    const handleClick = (event: MouseEvent) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const isDialogContent =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!isDialogContent) {
+        dialog.close();
+      }
+    };
+
+    dialog.addEventListener('click', handleClick);
+    return () => dialog.removeEventListener('click', handleClick);
+  }, []);
 
   // Sync external search query
   React.useEffect(() => {
@@ -119,7 +155,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter by name, maker, code (e.g. 'DB BIB', 'IMPLEN', 'Celfrost')..."
+              placeholder="Filter by name, maker, code (e.g. 'DB-BIB-20', 'IMPLEN', 'Celfrost')..."
               className="w-full pl-10 pr-8 py-2.5 bg-white border border-[#d3dde8] rounded-lg text-sm font-satoshi text-[#0a1630] placeholder-[#0a1630]/40 focus:outline-none focus:border-[#0a1630] focus:ring-1 focus:ring-[#1b60b1]"
             />
             {searchQuery && (
@@ -230,6 +266,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
                         src={getAssetPath(inst.imageUrl)}
                         alt={inst.name}
                         loading="lazy"
+                        decoding="async"
                         onError={(e) => {
                           e.currentTarget.src = getAssetPath('/sriif-logo-c.png');
                         }}
@@ -390,22 +427,34 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
         )}
       </div>
 
-      {/* Lightbox / High-Res Spec Modal */}
-      {inspectInstrument && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-          <div className="bg-white border-2 border-[#0a1630] rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
+      {/* Lightbox / High-Res Spec Modal (native top-layer <dialog>) */}
+      <dialog
+        ref={inspectDialogRef}
+        aria-labelledby="inspect-instrument-title"
+        onClose={() => setInspectInstrument(null)}
+        {...({ closedby: 'any' } as Record<string, string>)}
+        className="m-auto p-0 bg-white border-2 border-[#0a1630] rounded-2xl shadow-2xl w-[calc(100%-2rem)] max-w-2xl max-h-[92vh] overflow-y-auto"
+      >
+        {inspectInstrument && (
+          <div>
             <div className="border-b border-[#d3dde8] p-4 sm:p-5 flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <span className="font-mono-code text-xs text-[#0a1630]/60 font-bold uppercase">
                   CORE APPARATUS
                 </span>
-                <h3 className="font-satoshi font-bold text-lg sm:text-2xl text-[#0a1630] tracking-tight leading-snug mt-0.5 break-words">
+                <h1
+                  id="inspect-instrument-title"
+                  className="font-satoshi font-bold text-lg sm:text-2xl text-[#0a1630] tracking-tight leading-snug mt-0.5 break-words"
+                >
                   {inspectInstrument.name}
-                </h3>
+                </h1>
               </div>
               <button
+                type="button"
+                autoFocus
+                aria-label="Close apparatus details"
                 onClick={() => setInspectInstrument(null)}
-                className="p-2 hover:bg-neutral-100 rounded-lg text-[#0a1630] shrink-0"
+                className="p-2 hover:bg-neutral-100 rounded-lg text-[#0a1630] shrink-0 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -416,6 +465,7 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
               <img
                 src={getAssetPath(inspectInstrument.imageUrl)}
                 alt={inspectInstrument.name}
+                decoding="async"
                 className="max-h-full max-w-full object-contain object-center"
               />
               <div className="absolute top-3 left-3 right-3 flex flex-wrap gap-2">
@@ -473,28 +523,30 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
 
             <div className="border-t border-[#d3dde8] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
               <button
+                type="button"
                 onClick={() => setInspectInstrument(null)}
-                className="px-5 py-2.5 bg-neutral-100 hover:bg-neutral-200 text-[#0a1630] font-anton text-xs rounded-lg uppercase"
+                className="px-5 py-2.5 bg-neutral-100 hover:bg-neutral-200 text-[#0a1630] font-anton text-xs rounded-lg uppercase cursor-pointer"
               >
                 Close
               </button>
 
               {inspectInstrument.condition === 'Working' && (
                 <button
+                  type="button"
                   onClick={() => {
                     const inst = inspectInstrument;
                     setInspectInstrument(null);
                     onReserveClick(inst);
                   }}
-                  className="px-6 py-2.5 bg-[#0a1630] hover:bg-[#1b60b1] text-white hover:text-white font-anton text-sm rounded-lg uppercase transition-colors"
+                  className="px-6 py-2.5 bg-[#0a1630] hover:bg-[#1b60b1] text-white hover:text-white font-anton text-sm rounded-lg uppercase transition-colors cursor-pointer"
                 >
                   Book Slot →
                 </button>
               )}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </dialog>
     </section>
   );
 };

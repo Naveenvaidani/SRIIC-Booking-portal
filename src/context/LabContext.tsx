@@ -153,25 +153,25 @@ export const LabProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const storedInst = localStorage.getItem(STORAGE_KEY_INSTRUMENTS);
       if (storedInst) {
         const parsed: Instrument[] = JSON.parse(storedInst);
-        const updated = parsed.map((item) => {
-          const fresh = INITIAL_INSTRUMENTS.find((i) => i.sNo === item.sNo);
-          return fresh
-            ? {
-                ...item,
-                name: fresh.name,
-                company: fresh.company,
-                productCode: fresh.productCode,
-                category: fresh.category,
-                labLocation: fresh.labLocation,
-                specNotes: fresh.specNotes,
-                sopSummary: fresh.sopSummary,
-                safetyLevel: fresh.safetyLevel,
-                imageUrl: fresh.imageUrl,
-                calibrationDueDate: item.calibrationDueDate || fresh.calibrationDueDate || '2026-12-31',
-              }
-            : item;
-        });
-        // Merge any newly introduced facility items (e.g., #31 Conference Room)
+        const updated = parsed
+          .filter((item) => INITIAL_INSTRUMENTS.some((i) => i.sNo === item.sNo))
+          .map((item) => {
+            const fresh = INITIAL_INSTRUMENTS.find((i) => i.sNo === item.sNo)!;
+            return {
+              ...item,
+              name: fresh.name,
+              company: fresh.company,
+              productCode: fresh.productCode,
+              category: fresh.category,
+              labLocation: fresh.labLocation,
+              specNotes: fresh.specNotes,
+              sopSummary: fresh.sopSummary,
+              safetyLevel: fresh.safetyLevel,
+              imageUrl: fresh.imageUrl,
+              calibrationDueDate: item.calibrationDueDate || fresh.calibrationDueDate || '2026-12-31',
+            };
+          });
+        // Merge any newly introduced items from INITIAL_INSTRUMENTS
         const existingSnos = new Set(updated.map((i) => i.sNo));
         const missingFromInit = INITIAL_INSTRUMENTS.filter((i) => !existingSnos.has(i.sNo));
         setInstruments([...updated, ...missingFromInit]);

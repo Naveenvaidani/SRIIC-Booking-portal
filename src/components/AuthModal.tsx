@@ -453,11 +453,15 @@ export const AuthModal: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-[11px] font-mono-code uppercase font-bold text-[#0a1630]/70 mb-1">
+              <label htmlFor="auth-email" className="block text-[11px] font-mono-code uppercase font-bold text-[#0a1630]/70 mb-1">
                 Academic or Gmail Address
               </label>
               <input
+                id="auth-email"
+                name="email"
                 type="email"
+                autoComplete="username"
+                spellCheck={false}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -467,11 +471,14 @@ export const AuthModal: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-mono-code uppercase font-bold text-[#0a1630]/70 mb-1">
+              <label htmlFor="auth-password" className="block text-[11px] font-mono-code uppercase font-bold text-[#0a1630]/70 mb-1">
                 Password
               </label>
               <input
+                id="auth-password"
+                name="password"
                 type="password"
+                autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

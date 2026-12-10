@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useLab } from '../context/LabContext';
 import { Instrument } from '../types';
 import { getAssetPath } from '../utils/assetPath';
@@ -31,6 +31,41 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
     tomorrowFormatted,
   } = useLab();
   const [isInspectOpen, setIsInspectOpen] = useState(false);
+  const inspectDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = inspectDialogRef.current;
+    if (!dialog) return;
+
+    if (isInspectOpen) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [isInspectOpen]);
+
+  useEffect(() => {
+    const dialog = inspectDialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+
+    const handleClick = (event: MouseEvent) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const isDialogContent =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!isDialogContent) {
+        dialog.close();
+      }
+    };
+
+    dialog.addEventListener('click', handleClick);
+    return () => dialog.removeEventListener('click', handleClick);
+  }, []);
 
   // Locate Conference Room (#31) from shared facility registry
   const conferenceRoom = instruments.find(
@@ -87,6 +122,8 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
             <img
               src={getAssetPath(conferenceRoom.imageUrl)}
               alt={conferenceRoom.name}
+              loading="lazy"
+              decoding="async"
               onError={(e) => {
                 e.currentTarget.src = getAssetPath('/sriif-logo-c.png');
               }}
@@ -299,20 +336,32 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
         </div>
       </div>
 
-      {/* High-Res Room Inspection Modal */}
-      {isInspectOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-          <div className="bg-white border-2 border-[#0a1630] rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
+      {/* High-Res Room Inspection Modal (native top-layer <dialog>) */}
+      <dialog
+        ref={inspectDialogRef}
+        aria-labelledby="conference-room-dialog-title"
+        onClose={() => setIsInspectOpen(false)}
+        {...({ closedby: 'any' } as Record<string, string>)}
+        className="m-auto p-0 bg-white border-2 border-[#0a1630] rounded-2xl shadow-2xl w-[calc(100%-2rem)] max-w-2xl max-h-[92vh] overflow-y-auto"
+      >
+        {isInspectOpen && (
+          <div>
             <div className="border-b border-[#d3dde8] p-5 flex items-center justify-between">
               <div>
                 <span className="font-mono-code text-xs text-[#0a1630]/60 font-bold uppercase">
                   FACILITY SUITE • SUITE 104
                 </span>
-                <h3 className="font-satoshi font-bold text-xl sm:text-2xl text-[#0a1630] tracking-tight leading-snug mt-0.5">
+                <h1
+                  id="conference-room-dialog-title"
+                  className="font-satoshi font-bold text-xl sm:text-2xl text-[#0a1630] tracking-tight leading-snug mt-0.5"
+                >
                   {conferenceRoom.name}
-                </h3>
+                </h1>
               </div>
               <button
+                type="button"
+                autoFocus
+                aria-label="Close conference room details"
                 onClick={() => setIsInspectOpen(false)}
                 className="p-2 hover:bg-neutral-100 rounded-lg text-[#0a1630] cursor-pointer"
               >
@@ -325,6 +374,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
               <img
                 src={getAssetPath(conferenceRoom.imageUrl)}
                 alt={conferenceRoom.name}
+                decoding="async"
                 className={
                   conferenceRoom.imageUrl.includes('sriif-logo')
                     ? 'max-h-40 w-auto object-contain p-4 bg-white rounded-2xl shadow-md'
@@ -386,6 +436,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
 
             <div className="border-t border-[#d3dde8] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
               <button
+                type="button"
                 onClick={() => setIsInspectOpen(false)}
                 className="px-5 py-2.5 bg-neutral-100 hover:bg-neutral-200 text-[#0a1630] font-anton text-xs rounded-lg uppercase cursor-pointer"
               >
@@ -394,6 +445,7 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
 
               {isWorking && !isFullyBooked && (
                 <button
+                  type="button"
                   onClick={() => {
                     setIsInspectOpen(false);
                     onReserveClick(conferenceRoom);
@@ -405,8 +457,8 @@ export const ConferenceRoomSection: React.FC<ConferenceRoomSectionProps> = ({
               )}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </dialog>
     </section>
   );
 };
