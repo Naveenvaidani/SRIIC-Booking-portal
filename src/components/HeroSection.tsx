@@ -21,7 +21,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onFilterByCondition,
   onGoToSchedule,
 }) => {
-  const { tomorrowFormatted, stats, virtualDaysOffset } = useLab();
+  const { instruments, stats } = useLab();
+  const hasConferenceRoom = instruments.some((i) => i.category === 'Conference & Meeting Space');
   const [searchInput, setSearchInput] = useState('');
 
   const handleSearch = (e: React.FormEvent) => {
@@ -37,7 +38,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       <div className="max-w-6xl mx-auto text-center relative z-10">
         {/* Display Headline in Bricolage / Anton with modern brand highlight */}
         <h1 className="font-anton text-[clamp(1.65rem,4.5vw,2.5rem)] text-[#0a1630] uppercase leading-[1.15] tracking-tight max-w-3xl mx-auto">
-          <span className="block">INSTRUMENTS &amp; CONFERENCE ROOM.</span>
+          <span className="block">
+            {hasConferenceRoom ? 'INSTRUMENTS & CONFERENCE ROOM.' : 'CORE LABORATORY INSTRUMENTS.'}
+          </span>
           <span className="block mt-1.5">
             RESERVE YOUR{' '}
             <span className="relative inline-block px-2.5 sm:px-3.5 mx-1 text-white">
@@ -58,7 +61,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
         {/* Subheadline in Plus Jakarta Sans */}
         <p className="mt-5 sm:mt-6 font-satoshi text-sm sm:text-base text-[#45556c] max-w-2xl mx-auto leading-relaxed">
-          Seamless 24-hour slot reservations for <strong>{stats.totalInstruments} Core Research Instruments</strong> and our <strong>Executive Conference Facility</strong> at SRIIF · BioNEST @ SRIHER.
+          {hasConferenceRoom ? (
+            <>
+              Seamless 24-hour slot reservations for <strong>{stats.totalInstruments} Core Research Instruments</strong> and our <strong>Executive Conference Facility</strong> at SRIIF · BioNEST @ SRIHER.
+            </>
+          ) : (
+            <>
+              Seamless 24-hour slot reservations for <strong>{stats.totalInstruments} Core Research Instruments</strong> at SRIIF · BioNEST @ SRIHER.
+            </>
+          )}
         </p>
 
         {/* Quick Search / Requisition Form: Brand styled */}
@@ -72,7 +83,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search apparatus or Conference Room..."
+                placeholder={hasConferenceRoom ? 'Search apparatus or Conference Room...' : 'Search apparatus by name, maker, or code...'}
                 className="w-full pl-11 pr-4 py-3.5 bg-white border border-[#d3dde8] rounded-xl font-satoshi text-sm sm:text-base text-[#0a1630] placeholder-[#90a1b9] focus:outline-none focus:border-[#1b60b1] focus:ring-3 focus:ring-[#1b60b1]/20 transition-all shadow-xs"
               />
             </div>

@@ -25,7 +25,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { user, isAuthenticated } = useAuth();
   const { activeVisitSession } = useLabVisit();
-  const { stats } = useLab();
+  const { instruments, stats } = useLab();
+  const hasConferenceRoom = instruments.some((i) => i.category === 'Conference & Meeting Space');
 
   useEffect(() => {
     const handleScroll = () => {
@@ -92,15 +93,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="hidden xl:inline">Fleet </span>Inventory<span className="hidden xl:inline"> ({stats.totalInstruments})</span>
               </span>
             </button>
-            <button
-              onClick={() => onNavigateTab?.('conference')}
-              className="hover:text-[#1b60b1] transition-colors py-1 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
-            >
-              <Users className="w-4 h-4 text-[#c0202a] shrink-0" />
-              <span>
-                Conference<span className="hidden xl:inline"> Room</span>
-              </span>
-            </button>
+            {hasConferenceRoom && (
+              <button
+                onClick={() => onNavigateTab?.('conference')}
+                className="hover:text-[#1b60b1] transition-colors py-1 cursor-pointer flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <Users className="w-4 h-4 text-[#c0202a] shrink-0" />
+                <span>
+                  Conference<span className="hidden xl:inline"> Room</span>
+                </span>
+              </button>
+            )}
             <button
               onClick={() => onNavigateTab?.('schedule')}
               className="hover:text-[#1b60b1] transition-colors py-1 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
@@ -216,19 +219,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <ArrowRight className="w-4 h-4 text-[#62748e] group-hover:text-[#1b60b1] transition-transform group-hover:translate-x-1" />
                   </button>
 
-                  <button
-                    onClick={() => {
-                      onNavigateTab?.('conference');
-                      setDrawerOpen(false);
-                    }}
-                    className="w-full text-left p-3 rounded-xl hover:bg-[#eef4fb] text-[#0a1630] transition-colors flex items-center justify-between group cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Users className="w-4 h-4 text-[#c0202a]" />
-                      <span className="font-semibold text-sm">Conference Room Booking</span>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-[#62748e] group-hover:text-[#1b60b1] transition-transform group-hover:translate-x-1" />
-                  </button>
+                  {hasConferenceRoom && (
+                    <button
+                      onClick={() => {
+                        onNavigateTab?.('conference');
+                        setDrawerOpen(false);
+                      }}
+                      className="w-full text-left p-3 rounded-xl hover:bg-[#eef4fb] text-[#0a1630] transition-colors flex items-center justify-between group cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Users className="w-4 h-4 text-[#c0202a]" />
+                        <span className="font-semibold text-sm">Conference Room Booking</span>
+                      </div>
+                      <ArrowRight className="w-4 h-4 text-[#62748e] group-hover:text-[#1b60b1] transition-transform group-hover:translate-x-1" />
+                    </button>
+                  )}
 
                   <button
                     onClick={() => {
