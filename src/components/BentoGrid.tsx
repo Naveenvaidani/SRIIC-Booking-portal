@@ -23,13 +23,17 @@ import {
 interface BentoGridProps {
   onReserveClick: (instrument: Instrument) => void;
   externalSearchQuery?: string;
+  externalSearchSeq?: number;
   initialConditionFilter?: 'ALL' | 'Working' | 'Not Working';
+  conditionFilterSeq?: number;
 }
 
 export const BentoGrid: React.FC<BentoGridProps> = ({
   onReserveClick,
   externalSearchQuery = '',
+  externalSearchSeq = 0,
   initialConditionFilter = 'ALL',
+  conditionFilterSeq = 0,
 }) => {
   const { instruments, getInstrumentSlotsTomorrow, getInstrumentCustomBookingsTomorrow, tomorrowFormatted, stats } = useLab();
 
@@ -77,17 +81,17 @@ export const BentoGrid: React.FC<BentoGridProps> = ({
 
   // Sync external search query
   React.useEffect(() => {
-    if (externalSearchQuery) {
+    if (externalSearchSeq > 0 || externalSearchQuery) {
       setSearchQuery(externalSearchQuery);
     }
-  }, [externalSearchQuery]);
+  }, [externalSearchQuery, externalSearchSeq]);
 
   // Sync initial condition filter when changed from outside (e.g. Hero KPI card clicks)
   React.useEffect(() => {
-    if (initialConditionFilter) {
+    if (conditionFilterSeq > 0 || initialConditionFilter) {
       setConditionFilter(initialConditionFilter);
     }
-  }, [initialConditionFilter]);
+  }, [initialConditionFilter, conditionFilterSeq]);
 
   // Scope Bento Grid directory to the 30 laboratory apparatus (Conference Room #31 has its dedicated section below)
   const labInstruments = useMemo(() => {

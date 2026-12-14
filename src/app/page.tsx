@@ -41,7 +41,9 @@ function TrackingPortalContent() {
   // Active view: 'portal' (default full Flux tracking experience) or dedicated sub-views
   const [activeView, setActiveView] = useState<'portal' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print' | 'checkin'>('portal');
   const [heroSearchQuery, setHeroSearchQuery] = useState('');
+  const [heroSearchSeq, setHeroSearchSeq] = useState(0);
   const [initialConditionFilter, setInitialConditionFilter] = useState<'ALL' | 'Working' | 'Not Working'>('ALL');
+  const [conditionFilterSeq, setConditionFilterSeq] = useState(0);
   const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
   const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState(false);
   const { isAuthenticated, openAuthModal } = useAuth();
@@ -123,6 +125,7 @@ function TrackingPortalContent() {
   // Redirect and smoothly scroll user to the equipments inventory directory
   const handleScrollToEquipments = (conditionFilter: 'ALL' | 'Working' | 'Not Working' = 'ALL') => {
     setInitialConditionFilter(conditionFilter);
+    setConditionFilterSeq((s) => s + 1);
     if (activeView !== 'portal') {
       setActiveView('portal');
       window.history.pushState(null, '', '#inventory');
@@ -166,6 +169,7 @@ function TrackingPortalContent() {
     }
 
     setHeroSearchQuery(query);
+    setHeroSearchSeq((s) => s + 1);
     if (activeView !== 'portal') {
       setActiveView('portal');
       window.history.pushState(null, '', '#inventory');
@@ -260,7 +264,9 @@ function TrackingPortalContent() {
           <BentoGrid
             onReserveClick={handleReserveClick}
             externalSearchQuery={heroSearchQuery}
+            externalSearchSeq={heroSearchSeq}
             initialConditionFilter={initialConditionFilter}
+            conditionFilterSeq={conditionFilterSeq}
           />
 
           {/* Executive Conference Room Booking Section */}

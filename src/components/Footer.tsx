@@ -20,7 +20,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigateTab, onOpenManual }) =
   const handleNav = (tab: 'inventory' | 'conference' | 'schedule' | 'manual' | 'admin' | 'researcher' | 'print') => {
     if (onNavigateTab) {
       onNavigateTab(tab);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (tab !== 'inventory' && tab !== 'conference') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
   };
 
